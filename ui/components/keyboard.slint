@@ -1,0 +1,147 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Keyboard } from "../state.slint";
+import { Pressable } from "basics.slint";
+
+global Layouts {
+    // Three rows of letters per layout, as single-character strings.
+    out property <[[string]]> uz-latin: [
+        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "ʻ"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l", "ʼ"],
+        ["z", "x", "c", "v", "b", "n", "m"],
+    ];
+    out property <[[string]]> russian: [
+        ["й", "ц", "у", "к", "е", "н", "г", "ш", "щ", "з", "х", "ъ"],
+        ["ф", "ы", "в", "а", "п", "р", "о", "л", "д", "ж", "э"],
+        ["я", "ч", "с", "м", "и", "т", "ь", "б", "ю", "ё"],
+    ];
+    out property <[[string]]> uz-cyrillic: [
+        ["й", "ц", "у", "к", "е", "н", "г", "ш", "ў", "з", "х", "ъ"],
+        ["ф", "қ", "в", "а", "п", "р", "о", "л", "д", "ж", "э"],
+        ["я", "ч", "с", "м", "и", "т", "ғ", "б", "ю", "ҳ"],
+    ];
+    out property <[[string]]> english: [
+        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+        ["z", "x", "c", "v", "b", "n", "m"],
+    ];
+    out property <[[string]]> symbols: [
+        ["-", "/", ":", ";", "(", ")", "\"", "'", "@", "&"],
+        [".", ",", "?", "!", "#", "+", "=", "_", "%", "*"],
+        ["№", "«", "»", "<", ">", "[", "]"],
+    ];
+    out property <[string]> names: ["Oʻzbek", "Русский", "Ўзбек", "English"];
+    public pure function rows(layout: int, symbols: bool) -> [[string]] {
+        return symbols ? self.symbols : layout == 1 ? self.russian : layout == 2 ? self.uz-cyrillic : layout == 3 ? self.english : self.uz-latin;
+    }
+}
+
+component Key inherits Pressable {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> dark: false;
+    in property <bool> active: false;
+    border-radius: 9px;
+    background: root.active ? Theme.accent : root.pressed ? Theme.line-strong : (root.dark ? Theme.sunken : Theme.surface);
+    drop-shadow-offset-y: 1px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-blur: Theme.motion > 0 ? 1px : 0px;
+    if root.icon.width > 0: Image { source: root.icon; colorize: root.active ? Theme.text-on-accent : Theme.text; width: 20px; height: 20px; }
+    if root.icon.width == 0: Text {
+        text: root.label;
+        color: root.active ? Theme.text-on-accent : Theme.text;
+        font-size: root.label.character-count > 1 ? Theme.fs-small + 1px : Theme.fs-headline;
+        font-weight: 600;
+    }
+}
+
+component Letters inherits Rectangle {
+    in property <[string]> keys;
+    in property <length> key-w;
+    in property <length> gap;
+    // Keys keep their width unless the row has to squeeze in.
+    property <length> w: min(root.key-w, (root.width - (root.keys.length - 1) * root.gap) / max(1, root.keys.length));
+    for k[i] in root.keys: Key {
+        x: (root.width - root.keys.length * (root.w + root.gap) + root.gap) / 2 + i * (root.w + root.gap);
+        width: root.w;
+        height: root.height;
+        label: Keyboard.shift ? k.to-uppercase() : k;
+        clicked => { Keyboard.key(Keyboard.shift ? k.to-uppercase() : k); }
+    }
+}
+
+// Docked at the bottom while a text field has focus.
+export component VirtualKeyboard inherits Rectangle {
+    in property <length> area-height;
+    property <bool> up: Keyboard.up;
+    property <length> gap: 6px;
+    property <length> row-h: (Keyboard.height - 24px - 4 * root.gap) / 5;
+    property <length> key-w: (root.width - 40px - 11 * root.gap) / 12;
+    property <[[string]]> rows: Layouts.rows(Keyboard.layout, Keyboard.symbols);
+    height: Keyboard.height;
+    y: up ? root.area-height - self.height : root.area-height + 10px;
+    visible: up;
+    background: Theme.canvas.darker(4%);
+    border-width: 1px;
+    border-color: Theme.line;
+    animate y { duration: Theme.base; easing: ease-out; }
+    TouchArea { }
+    VerticalLayout {
+        padding: 12px;
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: root.gap;
+        // Digits are always on top: phones, flats, prices.
+        Letters { height: root.row-h; keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]; key-w: root.key-w; gap: root.gap; }
+        Letters { height: root.row-h; keys: root.rows[0]; key-w: root.key-w; gap: root.gap; }
+        Letters { height: root.row-h; keys: root.rows[1]; key-w: root.key-w; gap: root.gap; }
+        Rectangle {
+            height: root.row-h;
+            Key {
+                x: 0px;
+                width: root.key-w * 1.5;
+                height: parent.height;
+                dark: true;
+                active: Keyboard.shift;
+                icon: Icons.chevron-up;
+                clicked => { Keyboard.shift = !Keyboard.shift; }
+            }
+            Letters {
+                x: root.key-w * 1.5 + root.gap;
+                width: parent.width - 2 * (root.key-w * 1.5 + root.gap);
+                height: parent.height;
+                keys: root.rows[2];
+                key-w: root.key-w;
+                gap: root.gap;
+            }
+            Key {
+                x: parent.width - self.width;
+                width: root.key-w * 1.5;
+                height: parent.height;
+                dark: true;
+                icon: Icons.delete;
+                clicked => { Keyboard.key("back"); }
+            }
+        }
+        HorizontalLayout {
+            height: root.row-h;
+            spacing: root.gap;
+            Key { width: root.key-w * 1.6; dark: true; label: Keyboard.symbols ? "ABC" : "?123"; clicked => { Keyboard.symbols = !Keyboard.symbols; } }
+            Key {
+                width: root.key-w * 2.2;
+                dark: true;
+                label: Layouts.names[Keyboard.layout];
+                clicked => {
+                    Keyboard.layout = mod(Keyboard.layout + 1, 4);
+                    Keyboard.symbols = false;
+                    Keyboard.layout-picked(Keyboard.layout);
+                }
+            }
+            Key { horizontal-stretch: 1; label: " "; clicked => { Keyboard.key(" "); } }
+            Key { width: root.key-w; label: ","; clicked => { Keyboard.key(","); } }
+            Key { width: root.key-w; label: "."; clicked => { Keyboard.key("."); } }
+            Key { width: root.key-w * 1.6; dark: true; icon: Icons.check; clicked => { Keyboard.key("enter"); } }
+            Key { width: root.key-w * 1.2; dark: true; icon: Icons.chevron-down; clicked => { Keyboard.hidden = true; } }
+        }
+    }
+}

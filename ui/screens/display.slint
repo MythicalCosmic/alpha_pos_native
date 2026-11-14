@@ -1,0 +1,245 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Display, DisplayLine } from "../state.slint";
+
+// The customer's side: big type, calm colours, nothing to tap.
+
+component Brand inherits HorizontalLayout {
+    spacing: 14px;
+    Rectangle {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        background: Theme.accent;
+        Text { text: "α"; color: Theme.text-on-accent; font-size: 34px; font-weight: 800; y: 3px; }
+    }
+    VerticalLayout {
+        alignment: center;
+        Text { text: Display.brand; color: Theme.text; font-size: 30px; font-weight: 800; }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    VerticalLayout {
+        alignment: center;
+        Text { text: Display.clock; color: Theme.text-3; font-size: 24px; font-weight: 700; }
+    }
+}
+
+component LineRow inherits HorizontalLayout {
+    in property <DisplayLine> data;
+    spacing: 16px;
+    height: 58px;
+    Text { text: root.data.qty + "×"; color: Theme.text-3; font-size: 26px; font-weight: 700; vertical-alignment: center; min-width: 56px; }
+    Text { horizontal-stretch: 1; text: root.data.name; color: Theme.text; font-size: 26px; font-weight: 650; vertical-alignment: center; overflow: elide; }
+    Text { text: root.data.total; color: Theme.text; font-size: 26px; font-weight: 750; vertical-alignment: center; }
+}
+
+component Mirror inherits HorizontalLayout {
+    padding: 40px;
+    spacing: 40px;
+    // The order takes the larger part; long texts on the right must not
+    // squeeze it.
+    VerticalLayout {
+        width: (root.width - 120px) * 0.56;
+        spacing: 24px;
+        Brand { }
+        if Display.state == "idle": VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            spacing: 18px;
+            Text { text: @tr("Welcome!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+            Text { text: @tr("Your order will show up here"); color: Theme.text-2; font-size: 28px; }
+        }
+        if Display.state == "order": list := Flickable {
+            vertical-stretch: 1;
+            content-height: rows.preferred-height;
+            // The newest line stays in view.
+            content-y: min(0px, self.height - rows.preferred-height);
+            rows := VerticalLayout {
+                width: list.width;
+                spacing: 4px;
+                for l in Display.lines: LineRow { data: l; }
+            }
+        }
+        if Display.state == "paid": VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            spacing: 18px;
+            Rectangle {
+                width: 110px;
+                height: 110px;
+                border-radius: 55px;
+                background: Theme.success-soft;
+                Image { source: Icons.circle-check; colorize: Theme.success; width: 60px; height: 60px; }
+            }
+            Text { text: @tr("Thank you!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+            Text { text: @tr("Your order number") + " " + Display.paid-number; color: Theme.text-2; font-size: 34px; font-weight: 700; }
+            if Display.paid-change != "": Text { text: @tr("Change") + ": " + Display.paid-change; color: Theme.accent-text; font-size: 34px; font-weight: 800; }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 22px;
+        if Display.member: Rectangle {
+            height: 170px;
+            border-radius: 26px;
+            background: @linear-gradient(125deg, Theme.ink 0%, Theme.ink-2 100%);
+            clip: true;
+            Rectangle { x: parent.width - 180px; y: -70px; width: 260px; height: 260px; border-radius: 130px; background: Display.member-tone.with-alpha(18%); }
+            VerticalLayout {
+                padding: 26px;
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Text { text: Display.member-name; color: #FFFFFF; font-size: 28px; font-weight: 800; overflow: elide; }
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: 28px;
+                            width: lvl.preferred-width + 22px;
+                            border-radius: 14px;
+                            background: Display.member-tone;
+                            lvl := Text { text: Display.member-level; color: #1A1200; font-size: 15px; font-weight: 800; }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Image { source: Icons.coins; colorize: Theme.coin; width: 34px; image-fit: contain; }
+                    Text { text: Display.member-balance; color: #FFFFFF; font-size: 48px; font-weight: 800; vertical-alignment: center; }
+                    Text { text: @tr("coins"); color: #FFFFFF99; font-size: 22px; vertical-alignment: center; }
+                }
+            }
+        }
+        if !Display.member && Display.join-text != "": Rectangle {
+            border-radius: 26px;
+            background: Theme.coin-soft;
+            height: 220px;
+            HorizontalLayout {
+                padding: 22px;
+                spacing: 20px;
+                Rectangle {
+                    width: 176px;
+                    border-radius: 16px;
+                    background: #FFFFFF;
+                    Image { source: Display.join-qr; width: 156px; height: 156px; image-rendering: pixelated; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    Text { text: "Smart Coin"; color: #8A5A00; font-size: 20px; font-weight: 800; }
+                    Text { text: Display.join-text; color: #3A2A00; font-size: 22px; font-weight: 650; wrap: word-wrap; }
+                }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        if Display.state == "order": VerticalLayout {
+            spacing: 10px;
+            if Display.discount != "": HorizontalLayout {
+                Text { horizontal-stretch: 1; text: @tr("Discount"); color: Theme.text-2; font-size: 24px; }
+                Text { text: Display.discount; color: Theme.danger; font-size: 24px; font-weight: 750; }
+            }
+            Rectangle {
+                height: 150px;
+                border-radius: 26px;
+                background: Theme.ink;
+                VerticalLayout {
+                    padding: 26px;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        Text { horizontal-stretch: 1; text: @tr("Total"); color: #FFFFFFB3; font-size: 24px; font-weight: 700; }
+                        Text { text: Display.items; color: #FFFFFF80; font-size: 20px; }
+                    }
+                    Text { text: Display.total + " " + @tr("sum"); color: #FFFFFF; font-size: 60px; font-weight: 800; }
+                }
+            }
+        }
+    }
+}
+
+component NumberTile inherits Rectangle {
+    in property <string> number;
+    in property <bool> ready;
+    height: 96px;
+    border-radius: 22px;
+    background: root.ready ? Theme.success : Theme.surface;
+    border-width: root.ready ? 0px : 2px;
+    border-color: Theme.line;
+    Text { text: root.number; color: root.ready ? #FFFFFF : Theme.text; font-size: 52px; font-weight: 800; }
+}
+
+component Queue inherits VerticalLayout {
+    padding: 40px;
+    spacing: 28px;
+    Brand { }
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 40px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 18px;
+            HorizontalLayout {
+                spacing: 12px;
+                Image { source: Icons.chef-hat; colorize: Theme.warning; width: 34px; image-fit: contain; }
+                Text { text: @tr("Preparing"); color: Theme.text; font-size: 38px; font-weight: 800; }
+            }
+            prep := Rectangle {
+                vertical-stretch: 1;
+                property <int> cols: 3;
+                property <length> gap: 14px;
+                property <length> w: (self.width - 2 * self.gap) / 3;
+                for n[i] in Display.preparing: NumberTile {
+                    x: mod(i, prep.cols) * (prep.w + prep.gap);
+                    y: floor(i / prep.cols) * (96px + prep.gap);
+                    width: prep.w;
+                    number: n;
+                }
+            }
+        }
+        Rectangle { width: 2px; background: Theme.line; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 18px;
+            HorizontalLayout {
+                spacing: 12px;
+                Image { source: Icons.bell-ring; colorize: Theme.success; width: 34px; image-fit: contain; }
+                Text { text: @tr("Ready — please collect"); color: Theme.text; font-size: 38px; font-weight: 800; }
+            }
+            ready := Rectangle {
+                vertical-stretch: 1;
+                property <int> cols: 3;
+                property <length> gap: 14px;
+                property <length> w: (self.width - 2 * self.gap) / 3;
+                for n[i] in Display.ready: NumberTile {
+                    x: mod(i, ready.cols) * (ready.w + ready.gap);
+                    y: floor(i / ready.cols) * (96px + ready.gap);
+                    width: ready.w;
+                    number: n;
+                    ready: true;
+                }
+            }
+        }
+    }
+}
+
+export component CustomerWindow inherits Window {
+    title: "Alpha POS — " + Display.brand;
+    icon: @image-url("../../assets/brand/alpha-pos.png");
+    default-font-family: Theme.font;
+    background: Theme.canvas;
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    if Display.mode == "queue": Queue { }
+    if Display.mode != "queue": Mirror { }
+    // A number that just became ready, for everyone in the hall to see.
+    if Display.mode == "queue" && Display.takeover != "": Rectangle {
+        background: Theme.success;
+        VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            Text { text: @tr("Ready — please collect"); color: #FFFFFFD9; font-size: 46px; font-weight: 800; horizontal-alignment: center; }
+            Text { text: Display.takeover; color: #FFFFFF; font-size: 260px; font-weight: 800; horizontal-alignment: center; }
+        }
+    }
+}

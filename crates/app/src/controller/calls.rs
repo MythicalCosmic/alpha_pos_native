@@ -1,0 +1,555 @@
+//! Operator phones: the cafe's Android phones (the operator app) report
+//! their calls over the LAN (`alpha_pos_link`). A new caller pops up with
+//! their Smart Coin card and open orders, and one tap starts their order with
+//! the phone on it, so their coins are credited.
+//!
+//! When something pops up follows the old till: only with someone signed
+//! in, only for phones in the operator role; a waiting call, or a caller who
+//! rings while an order is being entered, gets a quiet banner instead.
+
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use alpha_pos_core::model::{MemberLookup, OrderStatus};
+use alpha_pos_core::time;
+use alpha_pos_link::{Call, CallChange, CallState, Direction, LinkConfig, LinkEvent, LinkHandle, LinkSettings, Role};
+use alpha_pos_print::{Doc, RenderOptions};
+use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
+
+use super::orders::{status_key, status_label};
+use super::{App, member::member_card};
+use crate::config;
+use crate::i18n::tr;
+use crate::worker::{Lane, spawn};
+use crate::{AppWindow, CallRow, CallerOrder, Calls, Nav, Payment, Screen, Session};
+
+/// Ended calls stay in "Recently" this long (the phones keep ten minutes).
+const RECENT_MS: u64 = 10 * 60 * 1000;
+
+#[derive(Default)]
+pub(super) struct CallsState {
+    link: Option<LinkHandle>,
+    phones: usize,
+    /// Live calls and recently ended ones, newest first.
+    calls: Vec<Call>,
+    /// The call the caller popup shows.
+    caller: Option<String>,
+    /// The call the banner shows.
+    banner: Option<String>,
+    /// The caller's Smart Coin lookup, for "New order".
+    lookup: Option<MemberLookup>,
+}
+
+pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
+    let c = ui.global::<Calls>();
+    on!(app, c, on_toggle, |app, on| {
+        if !app.can_manage() {
+            app.toast(
+                &tr(
+                    "Telefonlarni faqat menejer yoqadi yoki oʻchiradi",
+                    "Телефоны включает и выключает только менеджер",
+                    "Only a manager can switch the phones",
+                ),
+                "bad",
+            );
+            app.render_calls();
+            return;
+        }
+        app.set_operator(on);
+    });
+    on!(app, c, on_new_key, |app| app.new_pairing_key());
+    on!(app, c, on_open_panel, |app| {
+        app.render_calls();
+        app.ui().global::<Calls>().set_panel_open(true);
+    });
+    on!(app, c, on_close_panel, |app| app.ui().global::<Calls>().set_panel_open(false));
+    on!(app, c, on_open_qr, |app| {
+        // The QR holds the secret the phones connect with: managers only.
+        if !app.can_manage() {
+            app.toast(&tr("Telefonni faqat menejer ulaydi", "Телефон подключает только менеджер", "Only a manager can connect a phone"), "bad");
+            return;
+        }
+        app.show_pairing_qr();
+    });
+    on!(app, c, on_close_qr, |app| app.ui().global::<Calls>().set_qr_open(false));
+    on!(app, c, on_pick, |app, id| {
+        app.ui().global::<Calls>().set_panel_open(false);
+        app.open_caller(&id);
+    });
+    on!(app, c, on_caller_close, |app| app.close_caller());
+    on!(app, c, on_caller_new_order, |app| app.caller_new_order());
+    on!(app, c, on_caller_to_ticket, |app| app.caller_to_ticket());
+    on!(app, c, on_caller_show_orders, |app| {
+        app.close_caller();
+        app.show_board_filter(0);
+    });
+    on!(app, c, on_banner_open, |app| {
+        let id = app.calls.borrow_mut().banner.take();
+        app.ui().global::<Calls>().set_banner(false);
+        if let Some(id) = id {
+            app.open_caller(&id);
+        }
+    });
+    on!(app, c, on_banner_close, |app| {
+        app.calls.borrow_mut().banner = None;
+        app.ui().global::<Calls>().set_banner(false);
+    });
+
+    // The first start on a PC that ran Smart POS: phones it had switched on
+    // stay on.
+    if !app.settings.borrow().operator_decided {
+        let was_on = LinkSettings::load_or_create(&link_dir()).is_ok_and(|s| s.enabled);
+        let mut s = app.settings.borrow_mut();
+        s.operator_decided = true;
+        if was_on {
+            s.operator = true;
+            log::info!("operator phones were on in Smart POS: on here too");
+        }
+        s.save();
+    }
+    if app.settings.borrow().operator {
+        app.start_link();
+    }
+    app.render_calls();
+}
+
+impl App {
+    // --- the link -------------------------------------------------------------
+
+    /// Starts listening for the phones. The pairing (id and secret) lives
+    /// where Smart POS kept it, so phones paired with it keep working.
+    fn start_link(self: &Rc<Self>) {
+        if self.calls.borrow().link.is_some() {
+            return;
+        }
+        let dir = link_dir();
+        let started = LinkSettings::load_or_create(&dir).and_then(|mut settings| {
+            settings.enabled = true;
+            let _ = settings.save(&dir);
+            let name = {
+                let s = self.settings.borrow();
+                if s.device_name.trim().is_empty() { alpha_pos_link::computer_name() } else { s.device_name.trim().to_string() }
+            };
+            let mut config = LinkConfig::new(&settings, name, &dir);
+            // Tests keep the link on this computer only.
+            if let Some(ip) = std::env::var("ALPHA_POS_LINK_BIND").ok().and_then(|v| v.parse().ok()) {
+                config.bind_ip = ip;
+            }
+            alpha_pos_link::start(config, move |event| {
+                let _ = slint::invoke_from_event_loop(move || super::with_app(|app| app.on_link(event)));
+            })
+        });
+        match started {
+            Ok(handle) => self.calls.borrow_mut().link = Some(handle),
+            Err(e) => self.toast(
+                &format!("{}: {e}", tr("Telefonlar bilan ulanib boʻlmadi", "Не удалось включить связь с телефонами", "Could not start the phone link")),
+                "bad",
+            ),
+        }
+        self.render_calls();
+    }
+
+    fn stop_link(&self) {
+        let handle = self.calls.borrow_mut().link.take();
+        if let Some(h) = handle {
+            h.stop();
+        }
+        let mut st = self.calls.borrow_mut();
+        st.calls.clear();
+        st.phones = 0;
+        st.banner = None;
+    }
+
+    fn set_operator(self: &Rc<Self>, on: bool) {
+        {
+            let mut s = self.settings.borrow_mut();
+            s.operator = on;
+            s.save();
+        }
+        if on {
+            self.start_link();
+        } else {
+            self.stop_link();
+            let dir = link_dir();
+            if let Ok(mut settings) = LinkSettings::load_or_create(&dir) {
+                settings.enabled = false;
+                let _ = settings.save(&dir);
+            }
+            self.ui().global::<Calls>().set_banner(false);
+        }
+        self.render_calls();
+    }
+
+    fn on_link(self: &Rc<Self>, event: LinkEvent) {
+        match event {
+            LinkEvent::Status(_) => {}
+            LinkEvent::PhoneConnected(_) | LinkEvent::PhoneUpdated(_) | LinkEvent::PhoneDisconnected(_) => {
+                let n = self.calls.borrow().link.as_ref().map_or(0, |l| l.phones().len());
+                self.calls.borrow_mut().phones = n;
+            }
+            LinkEvent::Call { change, call } => self.on_call(change, call),
+            LinkEvent::CallRecord { .. } => {}
+        }
+        self.render_calls();
+    }
+
+    fn on_call(self: &Rc<Self>, change: CallChange, call: Call) {
+        let id = call.id.clone();
+        {
+            let mut st = self.calls.borrow_mut();
+            match st.calls.iter_mut().find(|c| c.id == id) {
+                Some(slot) => *slot = call.clone(),
+                None => st.calls.insert(0, call.clone()),
+            }
+            let now = now_ms();
+            st.calls.retain(|c| c.state != CallState::Ended || now.saturating_sub(c.ended_at_ms.unwrap_or(now)) < RECENT_MS);
+            if change == CallChange::Ended && st.banner.as_deref() == Some(id.as_str()) {
+                st.banner = None;
+                self.ui().global::<Calls>().set_banner(false);
+            }
+        }
+        if self.ui().global::<Calls>().get_caller_open() && self.calls.borrow().caller.as_deref() == Some(id.as_str()) {
+            self.render_caller_head();
+        }
+        if change != CallChange::Started || self.s.borrow().user.is_none() || call.number.is_empty() {
+            return;
+        }
+        if call.role == Role::Cashier && !call.legacy {
+            return;
+        }
+        let busy = !self.s.borrow().ticket.is_empty() || self.ui().global::<Payment>().get_open();
+        let pops = call.legacy || (call.direction == Direction::Incoming && call.state == CallState::Ringing) || call.direction == Direction::Outgoing;
+        if call.state == CallState::Waiting || (pops && busy && !call.legacy) {
+            self.show_banner(&call);
+        } else if pops {
+            self.open_caller(&id);
+        }
+    }
+
+    fn show_banner(&self, call: &Call) {
+        self.calls.borrow_mut().banner = Some(call.id.clone());
+        let ui = self.ui();
+        let c = ui.global::<Calls>();
+        let number = pretty_number(&call.number);
+        c.set_banner_text(
+            match (call.direction, call.state) {
+                (Direction::Outgoing, _) => format!("📞 {number} {}", tr("raqamiga qoʻngʻiroq qilinmoqda", "— исходящий звонок", "— calling out")),
+                (_, CallState::Waiting) => format!("📞 {number} {}", tr("kutmoqda", "ждёт на линии", "is waiting")),
+                _ => format!("📞 {number} {}", tr("qoʻngʻiroq qilmoqda", "звонит", "is calling")),
+            }
+            .into(),
+        );
+        c.set_banner_name(call.customer_name.clone().unwrap_or_default().into());
+        c.set_banner(true);
+    }
+
+    pub(super) fn render_calls(&self) {
+        let ui = self.ui();
+        let c = ui.global::<Calls>();
+        let st = self.calls.borrow();
+        let enabled = self.settings.borrow().operator;
+        c.set_enabled(enabled);
+        let status = st.link.as_ref().map(|l| l.status());
+        let (key, label) = match (&status, enabled) {
+            (_, false) => ("off", tr("Oʻchiq", "Выключено", "Off").to_string()),
+            (Some(s), _) if s.error.is_some() => ("problem", s.error.clone().unwrap_or_default()),
+            (Some(s), _) if s.listening => (
+                "on",
+                match st.phones {
+                    0 => tr("Yoqilgan · telefon ulanmagan", "Включено · телефон не подключён", "On · no phone connected").to_string(),
+                    n => format!("{} · {n} {}", tr("Yoqilgan", "Включено", "On"), tr("ta telefon ulangan", "телефон(а) подключено", "phone(s) connected")),
+                },
+            ),
+            _ => ("off", tr("Ishga tushmoqda…", "Запускается…", "Starting…").to_string()),
+        };
+        c.set_status(key.into());
+        c.set_status_label(label.into());
+        c.set_phones(st.phones as i32);
+        let live: Vec<CallRow> = st.calls.iter().filter(|x| x.state != CallState::Ended).map(call_row).collect();
+        let recent: Vec<CallRow> = st.calls.iter().filter(|x| x.state == CallState::Ended).take(5).map(call_row).collect();
+        ui.global::<Session>().set_calls(live.len() as i32);
+        c.set_live(ModelRc::new(VecModel::from(live)));
+        c.set_recent(ModelRc::new(VecModel::from(recent)));
+    }
+
+    /// A new pairing secret: every phone must scan the new QR.
+    fn new_pairing_key(self: &Rc<Self>) {
+        if !self.can_manage() {
+            return;
+        }
+        let dir = link_dir();
+        let result = LinkSettings::load_or_create(&dir).and_then(|mut s| {
+            s.new_secret()?;
+            s.save(&dir)
+        });
+        match result {
+            Ok(()) => {
+                log::warn!("operator link: a new pairing secret; every phone must scan the new QR");
+                // The link restarts with the new secret.
+                if self.calls.borrow().link.is_some() {
+                    self.stop_link();
+                    self.start_link();
+                }
+                self.show_pairing_qr();
+                self.toast(
+                    &tr(
+                        "Yangi kalit: har bir telefon yangi QR ni skanerlasin",
+                        "Новый ключ: каждый телефон должен отсканировать новый QR",
+                        "New key: every phone must scan the new QR",
+                    ),
+                    "good",
+                );
+            }
+            Err(e) => self.toast(&e.to_string(), "bad"),
+        }
+    }
+
+    fn show_pairing_qr(&self) {
+        let dir = link_dir();
+        let pairing = match self.calls.borrow().link.as_ref() {
+            Some(l) => Some(l.pairing()),
+            None => LinkSettings::load_or_create(&dir).ok().map(|s| LinkConfig::new(&s, alpha_pos_link::computer_name(), &dir).pairing()),
+        };
+        let Some(pairing) = pairing else { return };
+        let ui = self.ui();
+        let c = ui.global::<Calls>();
+        c.set_qr(qr_image(&pairing.qr_text()));
+        c.set_qr_name(pairing.name.clone().into());
+        c.set_qr_open(true);
+    }
+
+    // --- the caller -----------------------------------------------------------
+
+    fn open_caller(self: &Rc<Self>, id: &str) {
+        let Some(call) = self.calls.borrow().calls.iter().find(|c| c.id == id).cloned() else {
+            return;
+        };
+        {
+            let mut st = self.calls.borrow_mut();
+            st.caller = Some(id.to_string());
+            st.lookup = None;
+            if st.banner.as_deref() == Some(id) {
+                st.banner = None;
+            }
+        }
+        let ui = self.ui();
+        ui.global::<Calls>().set_ticket_open(!self.s.borrow().ticket.lines.is_empty());
+        let c = ui.global::<Calls>();
+        c.set_banner(false);
+        c.set_caller_member(Default::default());
+        self.render_caller_head();
+        self.render_caller_orders(&call.number);
+        c.set_caller_open(true);
+
+        self.load_history(&call.number);
+        // Smart Coin and the customer's name, by phone.
+        let digits = digits(&call.number);
+        if digits.len() < 9 {
+            return;
+        }
+        c.set_caller_loading(true);
+        let till = self.till();
+        let weak = Rc::downgrade(self);
+        let number = call.number.clone();
+        let known_name = call.customer_name.clone();
+        spawn(
+            Lane::Side,
+            move || till.member_by_phone(&digits),
+            move |res| {
+                let Some(app) = weak.upgrade() else { return };
+                let ui = app.ui();
+                let c = ui.global::<Calls>();
+                c.set_caller_loading(false);
+                let Ok(member) = res else { return };
+                let name = member
+                    .coins
+                    .as_ref()
+                    .and_then(|x| x.name.clone())
+                    .or_else(|| member.client.as_ref().and_then(|x| x.name.clone()))
+                    .filter(|n| !n.trim().is_empty());
+                if let Some(name) = &name {
+                    if known_name.as_deref() != Some(name.as_str())
+                        && let Some(link) = app.calls.borrow().link.as_ref()
+                    {
+                        let _ = link.send_customer_name(&number, name);
+                    }
+                    c.set_caller_name(name.clone().into());
+                }
+                if member.coins.as_ref().is_some_and(|x| x.found) {
+                    c.set_caller_member(member_card(Some(&member)));
+                }
+                app.calls.borrow_mut().lookup = Some(member);
+            },
+        );
+    }
+
+    fn render_caller_head(&self) {
+        let st = self.calls.borrow();
+        let Some(call) = st.caller.as_ref().and_then(|id| st.calls.iter().find(|c| &c.id == id)) else {
+            return;
+        };
+        let ui = self.ui();
+        let c = ui.global::<Calls>();
+        c.set_caller_number(pretty_number(&call.number).into());
+        if let Some(name) = &call.customer_name {
+            c.set_caller_name(name.clone().into());
+        } else if st.lookup.is_none() {
+            c.set_caller_name(SharedString::new());
+        }
+        c.set_caller_incoming(call.direction == Direction::Incoming);
+        c.set_caller_state(call.state.as_str().into());
+        c.set_caller_state_label(state_label(call.state));
+    }
+
+    /// The caller's orders still in play, from the board.
+    fn render_caller_orders(&self, number: &str) {
+        let tail: String = digits(number).chars().rev().take(9).collect::<Vec<_>>().into_iter().rev().collect();
+        let rows: Vec<CallerOrder> = self
+            .board_orders()
+            .into_iter()
+            .filter(|o| o.status != OrderStatus::Cancelled && (!o.is_paid || o.status != OrderStatus::Ready))
+            .filter(|o| !matches!(o.status, OrderStatus::Completed) || !o.is_paid)
+            .filter(|o| {
+                let phone = o.phone_number.as_deref().or(o.customer.as_ref().and_then(|c| c.phone.as_deref())).unwrap_or("");
+                tail.len() == 9 && digits(phone).ends_with(&tail)
+            })
+            .take(5)
+            .map(|o| CallerOrder {
+                id: o.id as i32,
+                number: o.number().into(),
+                status: status_key(o.status).into(),
+                status_label: status_label(o.status),
+                total: o.total_amount.display().into(),
+                paid: o.is_paid,
+            })
+            .collect();
+        self.ui().global::<Calls>().set_caller_orders(ModelRc::new(VecModel::from(rows)));
+    }
+
+    fn close_caller(&self) {
+        self.calls.borrow_mut().caller = None;
+        self.ui().global::<Calls>().set_caller_open(false);
+    }
+
+    /// "New order": a fresh ticket with the caller's phone (and Smart Coin
+    /// card) on it; a draft being built is set aside, as from the board.
+    pub(super) fn caller_new_order(self: &Rc<Self>) {
+        let (number, lookup) = {
+            let st = self.calls.borrow();
+            let number = st.caller.as_ref().and_then(|id| st.calls.iter().find(|c| &c.id == id)).map(|c| c.number.clone());
+            (number, st.lookup.clone())
+        };
+        self.close_caller();
+        let Some(number) = number else { return };
+        self.fresh_ticket_keeping_draft();
+        match lookup {
+            Some(member) => self.attach_member(member),
+            None => {
+                let phone = digits(&number);
+                self.s.borrow_mut().ticket.phone = Some(if phone.len() == 9 { format!("998{phone}") } else { phone });
+                self.render_ticket();
+            }
+        }
+        self.ui().global::<Nav>().set_screen(Screen::Order);
+    }
+
+    /// The caller's number goes on the order being typed (a phone order
+    /// taken while they are still on the line), with their Smart Coin card.
+    fn caller_to_ticket(self: &Rc<Self>) {
+        let (number, lookup) = {
+            let st = self.calls.borrow();
+            let number = st.caller.as_ref().and_then(|id| st.calls.iter().find(|c| &c.id == id)).map(|c| c.number.clone());
+            (number, st.lookup.clone())
+        };
+        self.close_caller();
+        let Some(number) = number else { return };
+        let phone = digits(&number);
+        let phone = if phone.len() == 9 { format!("998{phone}") } else { phone };
+        let order = {
+            let mut s = self.s.borrow_mut();
+            s.ticket.phone = Some(phone.clone());
+            s.ticket.order_id
+        };
+        // Already on the till: the till gets the number too.
+        if let Some(order_id) = order {
+            let p = phone.clone();
+            self.edit_on_till(move |till| till.set_phone(order_id, &p), order_id);
+        }
+        match lookup {
+            Some(member) => self.attach_member(member),
+            None => self.render_ticket(),
+        }
+        log::info!("caller's number put on the order being typed");
+        self.toast(
+            &format!("{} · {}", tr("Raqam buyurtmaga qoʻshildi", "Номер добавлен в заказ", "Number added to the order"), pretty_number(&number)),
+            "good",
+        );
+        self.ui().global::<Nav>().set_screen(Screen::Order);
+    }
+
+    /// Tells the phones an order was made for their caller.
+    pub(super) fn tell_phones_order(&self, phone: &str, order_id: i64) {
+        if let Some(link) = self.calls.borrow().link.as_ref() {
+            let number = if phone.len() == 12 { format!("+{phone}") } else { phone.to_string() };
+            link.send_order_created(&number, order_id.max(0) as u64);
+        }
+    }
+}
+
+/// Where the phone pairing lives: Smart POS kept it in
+/// %PROGRAMDATA%\AlphaPOS, so paired phones keep working after the switch.
+fn link_dir() -> PathBuf {
+    match std::env::var("PROGRAMDATA") {
+        Ok(p) if cfg!(windows) => PathBuf::from(p).join("AlphaPOS"),
+        _ => config::dir(),
+    }
+}
+
+fn call_row(call: &Call) -> CallRow {
+    let when = if call.state == CallState::Ended { call.ended_at_ms.unwrap_or(call.first_seen_ms) } else { call.first_seen_ms };
+    CallRow {
+        id: call.id.clone().into(),
+        number: pretty_number(&call.number).into(),
+        name: call.customer_name.clone().unwrap_or_default().into(),
+        state: call.state.as_str().into(),
+        state_label: state_label(call.state),
+        incoming: call.direction == Direction::Incoming,
+        time: time::hm((when / 1000) as i64).into(),
+    }
+}
+
+fn state_label(s: CallState) -> SharedString {
+    match s {
+        CallState::Ringing => tr("Qoʻngʻiroq qilmoqda", "Звонит", "Ringing"),
+        CallState::Active => tr("Suhbatda", "Разговор", "Talking"),
+        CallState::Waiting => tr("Kutmoqda", "Ждёт", "Waiting"),
+        CallState::Ended => tr("Tugadi", "Завершён", "Ended"),
+    }
+}
+
+fn digits(text: &str) -> String {
+    text.chars().filter(char::is_ascii_digit).collect()
+}
+
+/// "+998901234567" -> "+998 90 123 45 67".
+fn pretty_number(number: &str) -> String {
+    let d = digits(number);
+    match d.len() {
+        12 if d.starts_with("998") => format!("+998 {} {} {} {}", &d[3..5], &d[5..8], &d[8..10], &d[10..12]),
+        9 => format!("{} {} {} {}", &d[0..2], &d[2..5], &d[5..7], &d[7..9]),
+        _ => number.to_string(),
+    }
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+/// A QR code as a crisp picture, drawn by the receipt engine.
+pub(super) fn qr_image(text: &str) -> Image {
+    let mut doc = Doc::new();
+    doc.qr(text.to_string(), 100);
+    let bitmap = alpha_pos_print::render(&doc, &RenderOptions { width_dots: 300, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 });
+    let rgba = bitmap.to_rgba();
+    Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba, bitmap.width, bitmap.height))
+}

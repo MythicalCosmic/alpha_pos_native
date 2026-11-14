@@ -1,0 +1,127 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+
+// One meaning, one colour, on every screen: order statuses, where an order
+// came from and how it leaves the cafe.
+export global Tones {
+    public pure function status(s: string) -> color {
+        return s == "open" ? Theme.info
+            : s == "preparing" ? Theme.warning
+            : s == "ready" ? Theme.success
+            : s == "cancelled" ? Theme.danger
+            : Theme.text-3;
+    }
+    public pure function status-soft(s: string) -> color {
+        return s == "open" ? Theme.info-soft
+            : s == "preparing" ? Theme.warning-soft
+            : s == "ready" ? Theme.success-soft
+            : s == "cancelled" ? Theme.danger-soft
+            : Theme.sunken;
+    }
+    public pure function origin-icon(o: string) -> image {
+        return o == "telegram" ? Icons.send : o == "qr" ? Icons.qr-code : Icons.store;
+    }
+    public pure function origin-tone(o: string) -> color {
+        return o == "telegram" ? Theme.info : o == "qr" ? #7A5AC8 : Theme.text-2;
+    }
+    public pure function kind-icon(k: int) -> image {
+        return k == 1 ? Icons.shopping-bag : k == 2 ? Icons.bike : Icons.utensils;
+    }
+}
+
+// A status with its coloured dot: "● Tayyor".
+export component StatusPill inherits Rectangle {
+    in property <string> status;
+    in property <string> text;
+    in property <length> h: 24px;
+    height: root.h;
+    width: row.preferred-width;
+    border-radius: root.h / 2;
+    background: Tones.status-soft(root.status);
+    row := HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 11px;
+        spacing: 6px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 7px;
+                height: 7px;
+                border-radius: 3.5px;
+                background: Tones.status(root.status);
+            }
+        }
+        Text {
+            text: root.text;
+            color: Tones.status(root.status);
+            font-size: Theme.fs-caption + 0.5px;
+            font-weight: 750;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// The quiet "nothing here" block every list shows when it is empty.
+export component EmptyState inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> text;
+    VerticalLayout {
+        alignment: center;
+        spacing: 10px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 64px;
+                height: 64px;
+                border-radius: 22px;
+                background: Theme.sunken;
+                Image { source: root.icon; colorize: Theme.text-3; width: 28px; height: 28px; }
+            }
+        }
+        Text {
+            text: root.title;
+            color: Theme.text;
+            font-size: Theme.fs-title;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: Theme.text-3;
+            font-size: Theme.fs-small;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// A labelled value on a detail panel: icon, small label, the value.
+export component InfoRow inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> label;
+    in property <string> value;
+    in property <color> tone: Theme.text;
+    spacing: 10px;
+    VerticalLayout {
+        padding-top: 1px;
+        alignment: start;
+        Image { source: root.icon; colorize: Theme.text-3; width: 16px; height: 16px; }
+    }
+    Text {
+        width: 84px;
+        text: root.label;
+        color: Theme.text-3;
+        font-size: Theme.fs-small;
+        vertical-alignment: top;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.value;
+        color: root.tone;
+        font-size: Theme.fs-small + 0.5px;
+        font-weight: 600;
+        wrap: word-wrap;
+        vertical-alignment: top;
+    }
+}

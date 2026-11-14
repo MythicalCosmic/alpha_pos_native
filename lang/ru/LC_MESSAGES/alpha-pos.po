@@ -1,0 +1,1315 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+
+msgid "4 digits"
+msgstr "4 цифры"
+
+msgid "A PIN is set. Type a new one to change it."
+msgstr "PIN задан. Чтобы сменить, введите новый."
+
+msgid "A beep on the kitchen screen for each new order"
+msgstr "Сигнал на экране кухни на каждый новый заказ"
+
+msgid "A chime at the till when an online order comes in"
+msgstr "Звонок на кассе, когда приходит онлайн-заказ"
+
+msgid "A chime on the order numbers board when a number is ready"
+msgstr "Звонок на табло номеров, когда номер готов"
+
+msgid "A closed shift cannot be opened again."
+msgstr "Закрытую смену нельзя открыть снова."
+
+msgid "A closed shift cannot be opened again. Enter your PIN to close it."
+msgstr "Закрытую смену нельзя открыть снова. Введите свой PIN, чтобы закрыть её."
+
+msgid "A kitchen screen shows the orders to cook instead of the till"
+msgstr "Экран кухни показывает заказы для готовки вместо кассы"
+
+msgid "A new shift opens when you sign in"
+msgstr "При входе откроется новая смена"
+
+msgid "A note for a dish: pick it, then tap or type"
+msgstr "Комментарий к блюду: выберите его, затем нажмите или впишите"
+
+msgid "A private bot sends the owner the day's sales, cashiers and orders, and a report every morning. Run it on one computer only."
+msgstr "Личный бот присылает владельцу продажи за день, кассиров и заказы, а каждое утро — отчёт. Включайте его только на одном компьютере."
+
+msgid "A shift opens when a cashier signs in"
+msgstr "Смена открывается, когда кассир входит"
+
+msgid "A virtual printer saves each receipt as a picture, to try everything out."
+msgstr "Виртуальный принтер сохраняет каждый чек картинкой — чтобы всё опробовать."
+
+msgid "About"
+msgstr "О программе"
+
+msgid "Accent colour"
+msgstr "Основной цвет"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Add a printer"
+msgstr "Добавить принтер"
+
+msgid "Address"
+msgstr "Адрес"
+
+msgid "Address and phone, one per line"
+msgstr "Адрес и телефон, каждый с новой строки"
+
+msgid "After closing, the shift cannot be opened again. The report prints and you sign out."
+msgstr "После закрытия смену нельзя открыть снова. Отчёт напечатается, и вы выйдете."
+
+msgid "After payment"
+msgstr "После оплаты"
+
+msgid "Amount"
+msgstr "Сумма"
+
+msgid "Animations"
+msgstr "Анимация"
+
+msgid "Another member"
+msgstr "Другой участник"
+
+msgid "Any receipt printer works: USB, network, COM or Bluetooth, with or without a driver"
+msgstr "Подойдёт любой чековый принтер: USB, сеть, COM или Bluetooth, с драйвером или без"
+
+msgid "Appearance"
+msgstr "Внешний вид"
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "As loud as the kitchen needs; the computer's own volume counts too"
+msgstr "Насколько громко нужно на кухне; громкость самого компьютера тоже влияет"
+
+msgid "Ask a manager to sign in to change this"
+msgstr "Чтобы изменить, пусть войдёт менеджер"
+
+msgid "At"
+msgstr "Время"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Auto fits the screen"
+msgstr "Авто — по ширине экрана"
+
+msgid "Auto switches to Night after 19:00"
+msgstr "Авто после 19:00 включает ночной вид"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Back to cooking"
+msgstr "Вернуть на кухню"
+
+msgid "Back to the names; you come back with your PIN. The shift stays open."
+msgstr "Возврат к списку имён; вернуться можно по PIN. Смена остаётся открытой."
+
+msgid "Big order number"
+msgstr "Крупный номер заказа"
+
+msgid "Bill"
+msgstr "Счёт"
+
+msgid "Bot token from @BotFather"
+msgstr "Токен бота от @BotFather"
+
+msgid "Bottom of the receipt"
+msgstr "Низ чека"
+
+msgid "Bread, taxi, small purchases: record them here"
+msgstr "Хлеб, такси, мелкие покупки — записывайте здесь"
+
+msgid "Busiest"
+msgstr "Пик"
+
+msgid "By dishes"
+msgstr "По блюдам"
+
+msgid "By hand"
+msgstr "Вручную"
+
+msgid "Cafe name"
+msgstr "Название кафе"
+
+msgid "Callers show up here as the phones ring"
+msgstr "Звонящие появятся здесь, когда зазвонит телефон"
+
+msgid "Calls"
+msgstr "Звонки"
+
+msgid "Calm"
+msgstr "Спокойно"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Cash"
+msgstr "Наличные"
+
+msgid "Cash drawer"
+msgstr "Денежный ящик"
+
+msgid "Cash in the drawer should be"
+msgstr "В кассе должно быть"
+
+msgid "Cashier"
+msgstr "Кассир"
+
+msgid "Cashier till"
+msgstr "Касса"
+
+msgid "Cashiers may give discounts"
+msgstr "Кассир может давать скидку"
+
+msgid "Category name"
+msgstr "Название категории"
+
+msgid "Change"
+msgstr "Сдача"
+
+msgid "Check"
+msgstr "Проверить"
+
+msgid "Check again"
+msgstr "Проверить снова"
+
+msgid "Check printers"
+msgstr "Проверить принтеры"
+
+msgid "Checking…"
+msgstr "Проверка…"
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Close Alpha POS?"
+msgstr "Закрыть Alpha POS?"
+
+msgid "Close it now"
+msgstr "Закрыть сейчас"
+
+msgid "Close shift"
+msgstr "Закрыть смену"
+
+msgid "Close the shift"
+msgstr "Закрытие смены"
+
+msgid "Close {}"
+msgstr "Закрыть: {}"
+
+msgid "Close {}?"
+msgstr "Закрыть: {}?"
+
+msgid "Closing…"
+msgstr "Закрываем…"
+
+msgid "Columns"
+msgstr "Колонки"
+
+msgid "Comfortable"
+msgstr "Обычно"
+
+msgid "Comment (who got it, why)"
+msgstr "Комментарий (кому, за что)"
+
+msgid "Comment for the kitchen"
+msgstr "Комментарий для кухни"
+
+msgid "Compact"
+msgstr "Компактно"
+
+msgid "Confirm"
+msgstr "Подтверждение"
+
+msgid "Confirm payment"
+msgstr "Подтвердить оплату"
+
+msgid "Connect"
+msgstr "Подключить"
+
+msgid "Connect a phone"
+msgstr "Подключить телефон"
+
+msgid "Connect a phone (QR)"
+msgstr "Подключить телефон (QR)"
+
+msgid "Connect to the till"
+msgstr "Подключение к серверу кассы"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Cooking"
+msgstr "Готовится"
+
+msgid "Copies"
+msgstr "Копии"
+
+msgid "Count"
+msgstr "Пересчёт"
+
+msgid "Count again"
+msgstr "Пересчитать"
+
+msgid "Count the cash again, carefully, note by note."
+msgstr "Пересчитайте наличные ещё раз, внимательно, по купюре."
+
+msgid "Count the money"
+msgstr "Пересчитать деньги"
+
+msgid "Count the money, close the shift and print the Z report"
+msgstr "Пересчитать деньги, закрыть смену и напечатать Z-отчёт"
+
+msgid "Counted"
+msgstr "Пересчитано"
+
+msgid "Counted in all"
+msgstr "Всего пересчитано"
+
+msgid "Courier"
+msgstr "Курьер"
+
+msgid "Courier for #"
+msgstr "Курьер · #"
+
+msgid "Customer"
+msgstr "Клиент"
+
+msgid "Customer phone"
+msgstr "Телефон клиента"
+
+msgid "Customer receipts"
+msgstr "Чеки клиентам"
+
+msgid "Customer sees the ticket"
+msgstr "Клиент видит заказ"
+
+msgid "Customer's name"
+msgstr "Имя клиента"
+
+msgid "Daily report"
+msgstr "Ежедневный отчёт"
+
+msgid "Delivery"
+msgstr "Доставка"
+
+msgid "Delivery address"
+msgstr "Адрес доставки"
+
+msgid "Dine in"
+msgstr "В зале"
+
+msgid "Discount"
+msgstr "Скидка"
+
+msgid "Discount PIN"
+msgstr "PIN для скидки"
+
+msgid "Discount code"
+msgstr "Код скидки"
+
+msgid "Discount {}%"
+msgstr "Скидка {}%"
+
+msgid "Discounts"
+msgstr "Скидки"
+
+msgid "Discounts need a manager"
+msgstr "Скидку даёт только менеджер"
+
+msgid "Dish notes can change only before the order is sent"
+msgstr "Комментарии к блюдам меняются только до отправки заказа"
+
+msgid "Dishes on the menu"
+msgstr "Блюда в меню"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Download and install"
+msgstr "Скачать и установить"
+
+msgid "Draw without the graphics card"
+msgstr "Рисовать без видеокарты"
+
+msgid "Earlier addresses"
+msgstr "Прежние адреса"
+
+msgid "Enter your PIN"
+msgstr "Введите PIN"
+
+msgid "Every order of this shift is paid or cancelled."
+msgstr "Все заказы смены оплачены или отменены."
+
+msgid "Everything this till depends on, checked in one go: send a photo of this page to support"
+msgstr "Всё, от чего зависит касса, проверяется за раз: при проблеме пришлите фото этой страницы в поддержку"
+
+msgid "Find"
+msgstr "Найти"
+
+msgid "Find a Smart Coin member"
+msgstr "Найти участника Smart Coin"
+
+msgid "For example \"Till 1\": helps tell computers apart"
+msgstr "Например «Касса 1»: чтобы различать компьютеры"
+
+msgid "For example: everything in one bag"
+msgstr "Например: всё в один пакет"
+
+msgid "For old PCs whose graphics drivers fail. Takes effect at the next start."
+msgstr "Для старых ПК со сбойными видеодрайверами. Применится при следующем запуске."
+
+msgid "For touch screens without a keyboard"
+msgstr "Для сенсорных экранов без клавиатуры"
+
+msgid "Found on this computer"
+msgstr "Найдено на этом компьютере"
+
+msgid "Free drink upsize"
+msgstr "Бесплатное увеличение напитка"
+
+msgid "Free sauce"
+msgstr "Бесплатный соус"
+
+msgid "Full"
+msgstr "Полная"
+
+msgid "Full screen"
+msgstr "Во весь экран"
+
+msgid "Gets the reports. Only this Telegram account can ask the bot anything."
+msgstr "Получает отчёты. Спрашивать бота может только этот аккаунт Telegram."
+
+msgid "Gift"
+msgstr "Подарок"
+
+msgid "Give a discount (PIN)"
+msgstr "Дать скидку (PIN)"
+
+msgid "Guests"
+msgstr "Гости"
+
+msgid "Have everything to count at hand"
+msgstr "Всё для пересчёта — под рукой"
+
+msgid "Hide free dishes"
+msgstr "Скрыть бесплатные блюда"
+
+msgid "High"
+msgstr "Громко"
+
+msgid "In all"
+msgstr "Итого"
+
+msgid "Incoming"
+msgstr "Входящий"
+
+msgid "Its dishes, payments and actions show here"
+msgstr "Здесь его блюда, оплаты и действия"
+
+msgid "Jobs"
+msgstr "Задачи"
+
+msgid "Keep working"
+msgstr "Продолжить работу"
+
+msgid "Keep working in it"
+msgstr "Продолжить в ней"
+
+msgid "Kitchen"
+msgstr "Кухня"
+
+msgid "Kitchen screen"
+msgstr "Экран кухни"
+
+msgid "Kitchen ticket when an order is sent"
+msgstr "Кухонный чек при отправке заказа"
+
+msgid "Kitchen tickets"
+msgstr "Кухонные чеки"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "Large"
+msgstr "Крупно"
+
+msgid "Large is easier on touch screens"
+msgstr "Крупно — удобнее на сенсорном экране"
+
+msgid "Link the owner"
+msgstr "Привязать владельца"
+
+msgid "Loading couriers…"
+msgstr "Загрузка курьеров…"
+
+msgid "Loading orders…"
+msgstr "Загрузка заказов…"
+
+msgid "Loading staff…"
+msgstr "Загрузка сотрудников…"
+
+msgid "Loading the queue…"
+msgstr "Загрузка очереди…"
+
+msgid "Loading the shift…"
+msgstr "Загрузка смены…"
+
+msgid "Lock"
+msgstr "Заблокировать"
+
+msgid "Log in"
+msgstr "Войти"
+
+msgid "Logo"
+msgstr "Логотип"
+
+msgid "Look"
+msgstr "Тема"
+
+msgid "Looking for printers…"
+msgstr "Поиск принтеров…"
+
+msgid "Looking for unpaid orders…"
+msgstr "Ищем неоплаченные заказы…"
+
+msgid "Looking the customer up…"
+msgstr "Ищем клиента…"
+
+msgid "Looking…"
+msgstr "Поиск…"
+
+msgid "Low"
+msgstr "Тихо"
+
+msgid "Make a one-time link and open it on the owner's phone"
+msgstr "Создайте одноразовую ссылку и откройте её на телефоне владельца"
+
+msgid "Managers can always give a discount. A cashier can only on this PC, and only after the PIN."
+msgstr "Менеджер может дать скидку всегда. Кассир — только на этом компьютере и после PIN."
+
+msgid "Managers only"
+msgstr "Только для менеджеров"
+
+msgid "Medium"
+msgstr "Средне"
+
+msgid "Member price of the day"
+msgstr "Цена дня для участников"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Model"
+msgstr "Модель"
+
+msgid "More lines: Wi-Fi password, opening hours…"
+msgstr "Ещё строки: пароль Wi-Fi, часы работы…"
+
+msgid "My count is right"
+msgstr "Мой пересчёт верный"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "Network printer"
+msgstr "Сетевой принтер"
+
+msgid "New"
+msgstr "Новые"
+
+msgid "New Telegram or QR order"
+msgstr "Новый заказ из Telegram или QR"
+
+msgid "New category"
+msgstr "Новая категория"
+
+msgid "New customer"
+msgstr "Новый клиент"
+
+msgid "New key"
+msgstr "Новый ключ"
+
+msgid "New order"
+msgstr "Новый заказ"
+
+msgid "New order in the kitchen"
+msgstr "Новый заказ на кухне"
+
+msgid "New order like the last one"
+msgstr "Новый заказ как прошлый"
+
+msgid "New orders appear here as soon as the till sends them"
+msgstr "Новые заказы появятся здесь сразу после отправки с кассы"
+
+msgid "New tickets"
+msgstr "Новые заказы"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "No PIN yet: cashiers cannot give discounts until one is set"
+msgstr "PIN ещё не задан: пока его нет, кассир не может дать скидку"
+
+msgid "No calls right now"
+msgstr "Сейчас звонков нет"
+
+msgid "No couriers in this branch"
+msgstr "В этом филиале нет курьеров"
+
+msgid "No internet: the phone is on the order and coins are added later. Perks need internet."
+msgstr "Нет интернета: телефон записан в заказ, монеты добавятся позже. Для привилегий нужен интернет."
+
+msgid "No open orders"
+msgstr "Открытых заказов нет"
+
+msgid "No open shift"
+msgstr "Нет открытой смены"
+
+msgid "No owner yet"
+msgstr "Владелец ещё не привязан"
+
+msgid "No printer here?"
+msgstr "Нет принтера?"
+
+msgid "No printer yet"
+msgstr "Принтеров пока нет"
+
+msgid "No unpaid orders"
+msgstr "Неоплаченных заказов нет"
+
+msgid "Nobody to sign in here"
+msgstr "Здесь некому войти"
+
+msgid "Normal"
+msgstr "Обычный"
+
+msgid "Not now"
+msgstr "Не сейчас"
+
+msgid "Not you?"
+msgstr "Не вы?"
+
+msgid "Note"
+msgstr "Комментарий"
+
+msgid "Note for the manager (optional)"
+msgstr "Комментарий для менеджера (необязательно)"
+
+msgid "Note for this dish"
+msgstr "Комментарий к этому блюду"
+
+msgid "Nothing cooking"
+msgstr "Ничего не готовится"
+
+msgid "Nothing found yet"
+msgstr "Пока ничего не найдено"
+
+msgid "Nothing paid out"
+msgstr "Расходов нет"
+
+msgid "Nothing ready in the last hour"
+msgstr "За последний час готовых заказов нет"
+
+msgid "Nothing to cook"
+msgstr "Готовить нечего"
+
+msgid "Nothing waiting to be handed over"
+msgstr "Нечего выдавать"
+
+msgid "Now"
+msgstr "Сейчас"
+
+msgid "Number, phone"
+msgstr "Номер, телефон"
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "Off makes weak computers faster"
+msgstr "Выкл. — быстрее на слабых компьютерах"
+
+msgid "Off: this computer stays silent"
+msgstr "Выкл.: этот компьютер молчит"
+
+msgid "Offline"
+msgstr "Офлайн"
+
+msgid "On shift"
+msgstr "На смене"
+
+msgid "On this order"
+msgstr "В этот заказ"
+
+msgid "On-screen keyboard"
+msgstr "Экранная клавиатура"
+
+msgid "One payment"
+msgstr "Одна оплата"
+
+msgid "Online"
+msgstr "Онлайн"
+
+msgid "Online orders the till queues for printing come out here"
+msgstr "Онлайн-заказы из очереди печати кассы печатаются здесь"
+
+msgid "Only a manager can"
+msgstr "Только менеджер"
+
+msgid "Only these categories (none picked = every dish)"
+msgstr "Только эти категории (ничего не выбрано — все блюда)"
+
+msgid "Open"
+msgstr "Открыть"
+
+msgid "Open a new shift?"
+msgstr "Открыть новую смену?"
+
+msgid "Open now"
+msgstr "Открыть сейчас"
+
+msgid "Open orders"
+msgstr "Открытые заказы"
+
+msgid "Open the drawer for cash"
+msgstr "Открывать ящик при наличных"
+
+msgid "Open the shift"
+msgstr "Открыть смену"
+
+msgid "Opened"
+msgstr "Открыта"
+
+msgid "Operator phones"
+msgstr "Телефоны операторов"
+
+msgid "Order details"
+msgstr "Детали заказа"
+
+msgid "Order numbers board"
+msgstr "Табло номеров заказов"
+
+msgid "Order ready on the hall screen"
+msgstr "Заказ готов на экране зала"
+
+msgid "Order type names"
+msgstr "Названия типов заказа"
+
+msgid "Orders"
+msgstr "Заказы"
+
+msgid "Orders are safe. Ask the administrator to renew the licence, then check again."
+msgstr "Заказы в сохранности. Попросите администратора продлить лицензию и проверьте снова."
+
+msgid "Orders marked ready show here; a wrong one can go back to cooking"
+msgstr "Здесь заказы, отмеченные готовыми; ошибочно отмеченный можно вернуть на кухню"
+
+msgid "Orders of only drinks or ready products never print by themselves. Print always works."
+msgstr "Заказы только из напитков или готовых товаров сами не печатаются. Печать вручную работает всегда."
+
+msgid "Orders this shift: {}"
+msgstr "Заказов за смену: {}"
+
+msgid "Outgoing"
+msgstr "Исходящий"
+
+msgid "Owner"
+msgstr "Владелец"
+
+msgid "PIN length"
+msgstr "Длина PIN"
+
+msgid "Page {} of {}"
+msgstr "Стр. {} из {}"
+
+msgid "Paid"
+msgstr "Оплачен"
+
+msgid "Paid out"
+msgstr "Расходы"
+
+msgid "Paid out of the drawer"
+msgstr "Расходы из кассы"
+
+msgid "Paid out of the drawer: {}"
+msgstr "Выдано из кассы: {}"
+
+msgid "Paid: stays ready"
+msgstr "Оплачен: остаётся готовым"
+
+msgid "Part"
+msgstr "Часть"
+
+msgid "Pay"
+msgstr "Оплатить"
+
+msgid "Pay out"
+msgstr "Расход"
+
+msgid "Pay out of the drawer"
+msgstr "Выдать из кассы"
+
+msgid "Paying…"
+msgstr "Оплата…"
+
+msgid "Payments"
+msgstr "Оплаты"
+
+msgid "Perk"
+msgstr "Привилегия"
+
+msgid "Phone number"
+msgstr "Номер телефона"
+
+msgid "Pick an order"
+msgstr "Выберите заказ"
+
+msgid "Pick the model or the paper width. Not sure? Choose a generic one and print the test page: its ruler shows the right width."
+msgstr "Выберите модель или ширину бумаги. Не уверены — выберите общую и напечатайте тест: линейка покажет нужную ширину."
+
+msgid "Plug the printer in and switch it on, or type its network address"
+msgstr "Подключите и включите принтер или введите его сетевой адрес"
+
+msgid "Preparing"
+msgstr "Готовится"
+
+msgid "Preview"
+msgstr "Предпросмотр"
+
+msgid "Print"
+msgstr "Печать"
+
+msgid "Print Telegram orders"
+msgstr "Печатать заказы из Telegram"
+
+msgid "Print a test page"
+msgstr "Тестовая страница"
+
+msgid "Print an X report to see the day so far: it does not close the shift."
+msgstr "Напечатайте X-отчёт, чтобы увидеть итоги дня: он не закрывает смену."
+
+msgid "Print receipt"
+msgstr "Печать чека"
+
+msgid "Print the report again"
+msgstr "Напечатать отчёт ещё раз"
+
+msgid "Print through the Windows driver"
+msgstr "Печать через драйвер Windows"
+
+msgid "Printer"
+msgstr "Принтер"
+
+msgid "Printers"
+msgstr "Принтеры"
+
+msgid "Printing…"
+msgstr "Печать…"
+
+msgid "Priority"
+msgstr "Без очереди"
+
+msgid "QR code"
+msgstr "QR-код"
+
+msgid "Quick cash amounts"
+msgstr "Быстрые суммы наличных"
+
+msgid "Ready"
+msgstr "Готов"
+
+msgid "Ready to close"
+msgstr "Готово к закрытию"
+
+msgid "Ready — please collect"
+msgstr "Готово — заберите"
+
+msgid "Reason"
+msgstr "Причина"
+
+msgid "Receipt"
+msgstr "Чек"
+
+msgid "Receipt: {}"
+msgstr "Чек: {}"
+
+msgid "Receipts, bills, Telegram orders and shift reports"
+msgstr "Чеки, счета, заказы из Telegram и отчёты смены"
+
+msgid "Received"
+msgstr "Получено"
+
+msgid "Recently"
+msgstr "Недавние"
+
+msgid "Recommended"
+msgstr "Рекомендуем"
+
+msgid "Record every pay-out before counting: it changes the cash that should be in the drawer."
+msgstr "Запишите все выдачи до пересчёта: они меняют сумму, которая должна быть в кассе."
+
+msgid "Remove from order"
+msgstr "Убрать из заказа"
+
+msgid "Repeat the last order"
+msgstr "Повторить последний заказ"
+
+msgid "Reports"
+msgstr "Отчёты"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Scan Smart Coin card"
+msgstr "Сканируйте карту Smart Coin"
+
+msgid "Scan it once in the operator app on the phone. The phone remembers this computer."
+msgstr "Отсканируйте один раз в приложении оператора. Телефон запомнит этот компьютер."
+
+msgid "Scan their QR, or type their phone or the 11 digits under the QR"
+msgstr "Отсканируйте QR или введите телефон либо 11 цифр под QR"
+
+msgid "Scan with the owner's phone camera, or open the link in Telegram. It works once, for 10 minutes."
+msgstr "Отсканируйте камерой телефона владельца или откройте ссылку в Telegram. Работает один раз, 10 минут."
+
+msgid "Screens"
+msgstr "Экраны"
+
+msgid "Screens, receipts and messages"
+msgstr "Экраны, чеки и сообщения"
+
+msgid "Search the menu"
+msgstr "Поиск по меню"
+
+msgid "Search the network"
+msgstr "Искать в сети"
+
+msgid "Searching…"
+msgstr "Поиск…"
+
+msgid "Second monitor"
+msgstr "Второй монитор"
+
+msgid "Send a test report"
+msgstr "Отправить тестовый отчёт"
+
+msgid "Send the finished day every morning"
+msgstr "Каждое утро присылать итоги дня"
+
+msgid "Sending…"
+msgstr "Отправка…"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Settings file"
+msgstr "Файл настроек"
+
+msgid "Shift"
+msgstr "Смена"
+
+msgid "Short tones so nobody misses an order. Each can be switched off, and tested here."
+msgstr "Короткие сигналы, чтобы никто не пропустил заказ. Каждый можно выключить и проверить здесь."
+
+msgid "Show them"
+msgstr "Показать"
+
+msgid "Show unpaid"
+msgstr "Неоплаченные"
+
+msgid "Shown on a second screen next to this one"
+msgstr "Показывается на втором экране рядом"
+
+msgid "Sign out"
+msgstr "Выйти"
+
+msgid "Size and motion"
+msgstr "Размер и анимация"
+
+msgid "Small"
+msgstr "Мелко"
+
+msgid "Smart Coin code"
+msgstr "Код Smart Coin"
+
+msgid "Smart Coin earned"
+msgstr "Монеты Smart Coin"
+
+msgid "Smart Coin gift dishes cost 0 and are added by scanning"
+msgstr "Подарочные блюда Smart Coin стоят 0 и добавляются сканированием"
+
+msgid "Smart Coin line for members"
+msgstr "Строка Smart Coin для участников"
+
+msgid "Soft colour"
+msgstr "Мягкий цвет"
+
+msgid "Sold out"
+msgstr "Закончилось"
+
+msgid "Solid colour"
+msgstr "Насыщенный цвет"
+
+msgid "Sounds"
+msgstr "Звуки"
+
+msgid "Sounds on"
+msgstr "Звуки включены"
+
+msgid "Spacing"
+msgstr "Плотность"
+
+msgid "Split evenly"
+msgstr "Поровну"
+
+msgid "Staff"
+msgstr "Сотрудники"
+
+msgid "Start as"
+msgstr "Начинать как"
+
+msgid "Status"
+msgstr "Состояние"
+
+msgid "Street, house, flat, landmark"
+msgstr "Улица, дом, квартира, ориентир"
+
+msgid "Subtotal"
+msgstr "Сумма"
+
+msgid "Suppliers"
+msgstr "Поставщики"
+
+msgid "Sure?"
+msgstr "Точно?"
+
+msgid "Switch off"
+msgstr "Выключить"
+
+msgid "Switch on operator phones to receive calls."
+msgstr "Включите телефоны операторов, чтобы получать звонки."
+
+msgid "Switch on operator phones to see callers"
+msgstr "Включите телефоны операторов, чтобы видеть звонящих"
+
+msgid "Take payment or cancel them: the till does not close a shift with unpaid orders."
+msgstr "Примите оплату или отмените их: касса не закрывает смену с неоплаченными заказами."
+
+msgid "Takeaway"
+msgstr "С собой"
+
+msgid "Tap a portion to give it to the chosen guest"
+msgstr "Нажмите на порцию — она перейдёт выбранному гостю"
+
+msgid "Tap a row, then type the amount on the keypad. Cash is required; cards and Payme are optional. The till compares it afterwards."
+msgstr "Выберите строку и введите сумму на клавиатуре. Наличные обязательны; карты и Payme — по желанию. Касса сверит потом."
+
+msgid "Tap dishes on the menu to add them"
+msgstr "Нажмите на блюдо в меню, чтобы добавить"
+
+msgid "Tap your name, then enter your PIN"
+msgstr "Выберите своё имя и введите PIN"
+
+msgid "Telegram and QR orders that wait for a yes"
+msgstr "Заказы из Telegram и QR, ждущие подтверждения"
+
+msgid "Telegram reports for the owner"
+msgstr "Отчёты владельцу в Telegram"
+
+msgid "Test"
+msgstr "Проверить"
+
+msgid "Text size"
+msgstr "Размер текста"
+
+msgid "Thank you!"
+msgstr "Спасибо!"
+
+msgid "Thank you! See you again."
+msgstr "Спасибо! Ждём вас снова."
+
+msgid "The PIN is checked as soon as this many digits are typed"
+msgstr "PIN проверяется, как только введено столько цифр"
+
+msgid "The PIN set in Settings → Payments"
+msgstr "PIN из раздела Настройки → Оплата"
+
+msgid "The Z report prints by itself when a receipt printer is set. Sign out so the next cashier can open their shift."
+msgstr "Z-отчёт печатается сам, если настроен чековый принтер. Выйдите, чтобы следующий кассир открыл свою смену."
+
+msgid "The address of the PC that runs Alpha POS (the server), e.g. 192.168.1.20"
+msgstr "Адрес компьютера с сервером Alpha POS, например 192.168.1.20"
+
+msgid "The address where new versions are published (an update manifest). Empty means no automatic updates."
+msgstr "Адрес, где публикуются новые версии (манифест обновлений). Пусто — без автообновлений."
+
+msgid "The amount leaves the drawer and shows on the shift"
+msgstr "Сумма уходит из кассы и видна в смене"
+
+msgid "The business day runs from 07:00 to 03:00"
+msgstr "Рабочий день — с 07:00 до 03:00"
+
+msgid "The cash does not match"
+msgstr "Наличные не сходятся"
+
+msgid "The cash in the drawer is counted blind when the shift closes"
+msgstr "Наличные в кассе пересчитываются вслепую при закрытии смены"
+
+msgid "The cash in the drawer, the card terminal's day report (Uzcard, Humo) and Payme."
+msgstr "Наличные в кассе, дневной отчёт терминала (Uzcard, Humo) и Payme."
+
+msgid "The cashier types the PIN first"
+msgstr "Кассир сначала вводит PIN"
+
+msgid "The colour of the main buttons"
+msgstr "Цвет главных кнопок"
+
+msgid "The computer that runs Alpha POS for this branch"
+msgstr "Компьютер, на котором работает Alpha POS этого филиала"
+
+msgid "The day so far on paper; the shift stays open"
+msgstr "Итоги дня на бумаге; смена остаётся открытой"
+
+msgid "The dishes to cook, in large type"
+msgstr "Блюда для готовки, крупным шрифтом"
+
+msgid "The drawer's cable goes into this printer"
+msgstr "Кабель денежного ящика подключён к этому принтеру"
+
+msgid "The full shift report with the count and the difference, for signing"
+msgstr "Полный отчёт смены с пересчётом и разницей, для подписи"
+
+msgid "The kitchen queue is not available"
+msgstr "Очередь кухни недоступна"
+
+msgid "The notes customers usually hand over, separated by commas. Empty: the next round amounts."
+msgstr "Купюры, которые обычно дают клиенты, через запятую. Пусто: ближайшие круглые суммы."
+
+msgid "The order is empty"
+msgstr "Заказ пуст"
+
+msgid "The sales and the money taken from now on go into this shift. At the end of the day it is closed with a count."
+msgstr "С этого момента продажи и деньги идут в эту смену. В конце дня её закрывают с пересчётом."
+
+msgid "The scanner works on any screen: no need to open this first"
+msgstr "Сканер работает на любом экране — открывать это заранее не нужно"
+
+msgid "The till does not answer"
+msgstr "Сервер кассы не отвечает"
+
+msgid "The till fills the whole screen, without a title bar. Off makes it an ordinary window."
+msgstr "Касса занимает весь экран, без заголовка окна. Если выключить — обычное окно."
+
+msgid "The till has no active cashiers or managers. Add them in the admin panel."
+msgstr "На кассе нет активных кассиров или менеджеров. Добавьте их в админ-панели."
+
+msgid "The till has no active chefs or managers. Add them in the admin panel, or make this PC a till in Settings."
+msgstr "На кассе нет активных поваров или менеджеров. Добавьте их в админ-панели или сделайте этот ПК кассой в настройках."
+
+msgid "The till stops taking orders until it is opened again."
+msgstr "Касса не принимает заказы, пока её снова не откроют."
+
+msgid "The till's licence is not active"
+msgstr "Лицензия кассы не активна"
+
+msgid "There is a difference"
+msgstr "Есть разница"
+
+msgid "This computer"
+msgstr "Этот компьютер"
+
+msgid "This computer plays no sounds: they play on the Windows till. The switches still save."
+msgstr "Этот компьютер не воспроизводит звуки: они звучат на кассе с Windows. Настройки всё равно сохраняются."
+
+msgid "This computer's ID"
+msgstr "ID этого компьютера"
+
+msgid "Till 1"
+msgstr "Касса 1"
+
+msgid "Till address"
+msgstr "Адрес сервера"
+
+msgid "Till connection"
+msgstr "Сервер кассы"
+
+msgid "Till printer"
+msgstr "Принтер кассы"
+
+msgid "Till server"
+msgstr "Сервер кассы"
+
+msgid "Time"
+msgstr "Время"
+
+msgid "To"
+msgstr "Кому"
+
+msgid "To cook"
+msgstr "Приготовить"
+
+msgid "To kitchen"
+msgstr "На кухню"
+
+msgid "To pay"
+msgstr "К оплате"
+
+msgid "To whom"
+msgstr "Кому"
+
+msgid "To whom: type a staff or supplier name"
+msgstr "Кому: введите имя сотрудника или поставщика"
+
+msgid "Top of the receipt"
+msgstr "Верх чека"
+
+msgid "Total"
+msgstr "Итого"
+
+msgid "Try again"
+msgstr "Повторить"
+
+msgid "Under the QR: \"Order in Telegram\""
+msgstr "Под QR: «Закажите в Telegram»"
+
+msgid "Unlink"
+msgstr "Отвязать"
+
+msgid "Unpaid"
+msgstr "Не оплачен"
+
+msgid "Updates"
+msgstr "Обновления"
+
+msgid "Use"
+msgstr "Выбрать"
+
+msgid "Usually orders"
+msgstr "Обычно заказывает"
+
+msgid "Virtual printer"
+msgstr "Виртуальный принтер"
+
+msgid "Volume"
+msgstr "Громкость"
+
+msgid "Welcome!"
+msgstr "Добро пожаловать!"
+
+msgid "What for"
+msgstr "На что"
+
+msgid "What happened? (required)"
+msgstr "Что случилось? (обязательно)"
+
+msgid "What you counted is not what the till expects. Count the drawer again: notes stuck together, money in another place."
+msgstr "Пересчитанное не совпадает с ожидаемым. Пересчитайте снова: слипшиеся купюры, деньги в другом месте."
+
+msgid "When sent"
+msgstr "При отправке"
+
+msgid "When things print"
+msgstr "Когда печатать"
+
+msgid "White cards"
+msgstr "Белые карточки"
+
+msgid "White cards are the calmest; colour makes categories easier to tell apart"
+msgstr "Белые карточки спокойнее всего; цвет помогает различать разделы"
+
+msgid "Who is at the till?"
+msgstr "Кто на кассе?"
+
+msgid "Who is in the kitchen?"
+msgstr "Кто на кухне?"
+
+msgid "Without a courier"
+msgstr "Без курьера"
+
+msgid "Works with any printer that has a driver; cutting and the drawer follow the driver's own settings"
+msgstr "Работает с любым принтером с драйвером; обрезка и ящик — по настройкам драйвера"
+
+msgid "Write what happened in the note: the manager sees it on the report."
+msgstr "Напишите в комментарии, что случилось: менеджер увидит это в отчёте."
+
+msgid "Wrong PIN"
+msgstr "Неверный PIN"
+
+msgid "X report"
+msgstr "X-отчёт"
+
+msgid "Yes, close it"
+msgstr "Да, закрыть"
+
+msgid "Your order number"
+msgstr "Номер вашего заказа"
+
+msgid "Your order will show up here"
+msgstr "Ваш заказ появится здесь"
+
+msgid "Your own words on the buttons, the board and the receipts; empty keeps the standard name"
+msgstr "Свои слова на кнопках, в списке заказов и в чеках; пусто — стандартное название"
+
+msgid "Z report when a shift closes"
+msgstr "Z-отчёт при закрытии смены"
+
+msgid "change"
+msgstr "сдача"
+
+msgid "coins"
+msgstr "монет"
+
+msgid "gifts waiting"
+msgstr "подарков ждут"
+
+msgid "no dishes yet"
+msgstr "пока без блюд"
+
+msgid "not counted"
+msgstr "не пересчитано"
+
+msgid "optional"
+msgstr "необязательно"
+
+msgid "or tap to type the code or phone"
+msgstr "или введите код или телефон"
+
+msgid "required"
+msgstr "обязательно"
+
+msgid "sum"
+msgstr "сум"
+
+msgid "to pay"
+msgstr "к оплате"
+
+msgid "type it"
+msgstr "введите"
+
+msgid "{} gifts"
+msgstr "Подарков: {}"
+
+msgid "{} is still open"
+msgstr "{} ещё открыта"
+
+msgid "{} items"
+msgstr "Позиций: {}"
+
+msgid "{} paid"
+msgstr "{} оплатил"
+
+msgid "{} sizes"
+msgstr "{} размера"
+
+msgid "{} unpaid orders"
+msgstr "Неоплаченных заказов: {}"

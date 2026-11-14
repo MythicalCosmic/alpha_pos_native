@@ -1,0 +1,432 @@
+// Alpha POS Setup: 560 x 380, white, one screen per step.
+// Background #FFFFFF, text #14171A, accent #0E8655, font Onest.
+// Icons are Lucide (ISC licence: assets/icons/LICENSE-lucide.txt).
+
+import "../../../assets/fonts/onest/Onest-Regular.ttf";
+import "../../../assets/fonts/onest/Onest-SemiBold.ttf";
+import "../../../assets/fonts/onest/Onest-Bold.ttf";
+
+export enum Step { welcome, running, working, done, failed, confirm-remove, removed }
+
+global Ink {
+    out property <color> bg: #FFFFFF;
+    out property <color> text: #14171A;
+    out property <color> text-2: #565E66;
+    out property <color> text-3: #858C94;
+    out property <color> line: #E4E7E5;
+    out property <color> field: #F6F7F6;
+    out property <color> footer: #F8F9F8;
+    out property <color> accent: #0E8655;
+    out property <color> accent-hover: #0C784C;
+    out property <color> accent-pressed: #0A6A43;
+    out property <color> accent-soft: #E4F3EB;
+    out property <color> warn: #B26A00;
+    out property <color> warn-soft: #FDF1DD;
+    out property <color> danger: #C6362E;
+    out property <color> danger-hover: #B2302A;
+    out property <color> danger-pressed: #9D2A24;
+    out property <color> danger-soft: #FCEAE8;
+    out property <color> track: #E5E9E6;
+}
+
+component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> danger;
+    callback clicked;
+    property <bool> filled: root.primary || root.danger;
+    height: 40px;
+    min-width: 108px;
+    preferred-width: label.preferred-width + 40px;
+    horizontal-stretch: 0;
+    border-radius: 8px;
+    border-width: root.filled ? 0px : 1px;
+    border-color: area.has-hover ? #D2D7D4 : Ink.line;
+    background: root.danger
+        ? (area.pressed ? Ink.danger-pressed : (area.has-hover ? Ink.danger-hover : Ink.danger))
+        : (root.primary
+            ? (area.pressed ? Ink.accent-pressed : (area.has-hover ? Ink.accent-hover : Ink.accent))
+            : (area.pressed ? #ECEFED : (area.has-hover ? #F4F6F5 : #FFFFFF)));
+    animate background { duration: 90ms; }
+    label := Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: root.filled ? #FFFFFF : Ink.text;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component ProgressBar inherits Rectangle {
+    in property <float> value;
+    height: 6px;
+    border-radius: 3px;
+    background: Ink.track;
+    Rectangle {
+        x: 0;
+        y: 0;
+        height: parent.height;
+        width: max(parent.height, parent.width * clamp(root.value, 0.0, 1.0));
+        border-radius: 3px;
+        background: Ink.accent;
+        animate width { duration: 240ms; easing: ease-out; }
+    }
+}
+
+// Round tinted badge with an icon, then a title, a text and small print.
+component Message inherits HorizontalLayout {
+    in property <image> icon;
+    in property <color> tone;
+    in property <color> soft;
+    in property <string> title;
+    in property <string> text;
+    in property <string> small;
+    spacing: 16px;
+    VerticalLayout {
+        alignment: start;
+        Rectangle {
+            width: 44px;
+            height: 44px;
+            border-radius: 22px;
+            background: root.soft;
+            Image {
+                x: 11px;
+                y: 11px;
+                width: 22px;
+                height: 22px;
+                source: root.icon;
+                colorize: root.tone;
+            }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: 6px;
+        padding-top: 2px;
+        Text {
+            text: root.title;
+            font-size: 17px;
+            font-weight: 700;
+            color: Ink.text;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.text;
+            font-size: 13.5px;
+            color: Ink.text-2;
+            wrap: word-wrap;
+        }
+        if root.small != "": Text {
+            text: root.small;
+            font-size: 12px;
+            color: Ink.text-3;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component SetupWindow inherits Window {
+    in property <image> logo;
+    in property <string> version: "0.0.0";
+    in property <string> install-path;
+    // Version already installed for this user ("" = none).
+    in property <string> installed-version;
+    in property <bool> uninstall;
+    in property <float> progress;
+    in property <string> status;
+    // Failure text.
+    in property <string> message;
+    // Non-fatal problems after a successful run.
+    in property <string> notice;
+    in property <string> log-path;
+    in-out property <Step> step: Step.welcome;
+
+    // Install, or remove in uninstall mode; also "Try again".
+    callback proceed();
+    callback close-app-and-continue();
+    callback open-app();
+    callback quit();
+
+    property <bool> busy: root.step == Step.working;
+    property <bool> fresh: root.installed-version == "";
+    property <bool> same: root.installed-version == root.version;
+
+    title: root.uninstall ? "Remove Alpha POS" : "Alpha POS Setup";
+    width: 560px;
+    height: 380px;
+    background: Ink.bg;
+    default-font-family: "Onest";
+    default-font-size: 14px;
+    forward-focus: keys;
+
+    // Enter = the main button, Escape = close.
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return) {
+                if (root.step == Step.welcome || root.step == Step.confirm-remove || root.step == Step.failed) {
+                    root.proceed();
+                } else if (root.step == Step.running) {
+                    root.close-app-and-continue();
+                } else if (root.step == Step.done) {
+                    root.open-app();
+                } else if (root.step == Step.removed) {
+                    root.quit();
+                }
+                return accept;
+            }
+            if (event.text == Key.Escape && !root.busy) {
+                root.quit();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding-left: 36px;
+                padding-right: 36px;
+                padding-top: 30px;
+                padding-bottom: 20px;
+                spacing: 26px;
+
+                HorizontalLayout {
+                    spacing: 16px;
+                    alignment: start;
+                    Image {
+                        source: root.logo;
+                        width: 56px;
+                        height: 56px;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: "Alpha POS";
+                            font-size: 22px;
+                            font-weight: 700;
+                            color: Ink.text;
+                        }
+                        Text {
+                            text: "Version " + root.version;
+                            font-size: 13px;
+                            color: Ink.text-2;
+                        }
+                    }
+                }
+
+                // Install: where it goes.
+                if !root.uninstall && (root.step == Step.welcome || root.step == Step.working): VerticalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    Text {
+                        text: "Install folder";
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: Ink.text-2;
+                    }
+                    Rectangle {
+                        height: 40px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Ink.line;
+                        background: Ink.field;
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 10px;
+                            VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 16px;
+                                    height: 16px;
+                                    source: @image-url("../../../assets/icons/folder.svg");
+                                    colorize: Ink.text-3;
+                                }
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: root.install-path;
+                                font-size: 13px;
+                                color: Ink.text;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.fresh
+                            ? "Installs for this Windows user. No administrator rights needed."
+                            : (root.same
+                                ? "This version is already installed and will be installed again. Settings are kept."
+                                : "Version " + root.installed-version + " is installed and will be updated. Settings are kept.");
+                        font-size: 12.5px;
+                        color: Ink.text-3;
+                        wrap: word-wrap;
+                    }
+                }
+
+                if root.uninstall && (root.step == Step.confirm-remove || root.step == Step.working): Message {
+                    icon: @image-url("../../../assets/icons/trash-2.svg");
+                    tone: Ink.danger;
+                    soft: Ink.danger-soft;
+                    title: root.busy ? "Removing Alpha POS…" : "Remove Alpha POS from this PC?";
+                    text: "The app, its shortcuts and its entry in Installed apps are removed. Settings in %APPDATA%\\AlphaPOS-Kassa stay, so a reinstall starts where this one left off.";
+                }
+
+                if root.step == Step.running: Message {
+                    icon: @image-url("../../../assets/icons/triangle-alert.svg");
+                    tone: Ink.warn;
+                    soft: Ink.warn-soft;
+                    title: "Alpha POS is open";
+                    text: "It has to be closed to " + (root.uninstall ? "remove it" : "install this version") + ". Finish the current order first; Setup then closes it for you.";
+                }
+
+                if root.step == Step.done: Message {
+                    icon: @image-url("../../../assets/icons/check.svg");
+                    tone: Ink.accent;
+                    soft: Ink.accent-soft;
+                    title: root.fresh || root.same ? "Alpha POS is installed" : "Alpha POS is updated";
+                    text: "Open it from the desktop or the Start menu. Settings and the till connection are kept.";
+                    small: root.notice;
+                }
+
+                if root.step == Step.failed: Message {
+                    icon: @image-url("../../../assets/icons/circle-alert.svg");
+                    tone: Ink.danger;
+                    soft: Ink.danger-soft;
+                    title: root.uninstall ? "Alpha POS could not be removed" : "Setup could not finish";
+                    text: root.message;
+                    small: root.log-path == "" ? "" : "Details: " + root.log-path;
+                }
+
+                if root.step == Step.removed: Message {
+                    icon: @image-url("../../../assets/icons/check.svg");
+                    tone: Ink.accent;
+                    soft: Ink.accent-soft;
+                    title: "Alpha POS was removed";
+                    text: "Settings were kept in %APPDATA%\\AlphaPOS-Kassa.";
+                    small: root.notice;
+                }
+            }
+
+            // Footer: buttons, or progress while working.
+            Rectangle {
+                height: 72px;
+                background: Ink.footer;
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: 1px;
+                    background: Ink.line;
+                }
+
+                if root.busy: VerticalLayout {
+                    x: 36px;
+                    width: parent.width - 72px;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.status;
+                            font-size: 13px;
+                            color: Ink.text-2;
+                        }
+                        Text {
+                            text: Math.round(root.progress * 100) + "%";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: Ink.text;
+                        }
+                    }
+                    ProgressBar {
+                        value: root.progress;
+                    }
+                }
+
+                if !root.busy: HorizontalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    padding-left: 36px;
+                    padding-right: 36px;
+                    padding-top: 16px;
+                    padding-bottom: 16px;
+                    spacing: 10px;
+                    alignment: end;
+
+                    if root.step == Step.welcome || root.step == Step.confirm-remove || root.step == Step.running: Button {
+                        text: "Cancel";
+                        clicked => {
+                            root.quit();
+                        }
+                    }
+                    if root.step == Step.done || root.step == Step.failed: Button {
+                        text: "Close";
+                        clicked => {
+                            root.quit();
+                        }
+                    }
+                    if root.step == Step.welcome: Button {
+                        primary: true;
+                        text: root.fresh ? "Install" : (root.same ? "Reinstall" : "Update");
+                        clicked => {
+                            root.proceed();
+                        }
+                    }
+                    if root.step == Step.confirm-remove: Button {
+                        danger: true;
+                        text: "Remove";
+                        clicked => {
+                            root.proceed();
+                        }
+                    }
+                    if root.step == Step.running: Button {
+                        primary: true;
+                        text: "Close Alpha POS";
+                        clicked => {
+                            root.close-app-and-continue();
+                        }
+                    }
+                    if root.step == Step.done: Button {
+                        primary: true;
+                        text: "Open Alpha POS";
+                        clicked => {
+                            root.open-app();
+                        }
+                    }
+                    if root.step == Step.failed: Button {
+                        primary: true;
+                        text: "Try again";
+                        clicked => {
+                            root.proceed();
+                        }
+                    }
+                    if root.step == Step.removed: Button {
+                        primary: true;
+                        text: "Close";
+                        clicked => {
+                            root.quit();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

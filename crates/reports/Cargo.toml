@@ -1,0 +1,16 @@
+[package]
+name = "alpha-pos-reports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The owner's Telegram sales reports for Alpha POS, worked out from the till's orders."
+
+[dependencies]
+alpha-pos-core.workspace = true
+alpha-pos-api = { path = "../api" }
+serde.workspace = true
+serde_json.workspace = true
+ureq = { version = "3.5", default-features = false, features = ["json", "gzip", "rustls"] }
+sha2 = "0.11"

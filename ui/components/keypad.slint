@@ -1,0 +1,42 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Pressable } from "basics.slint";
+
+component Key inherits Pressable {
+    in property <string> label;
+    border-radius: Theme.radius-m;
+    background: root.pressed ? Theme.line : Theme.sunken;
+    animate background { duration: Theme.quick; }
+    if root.label == "back": Image { source: Icons.delete; colorize: Theme.text; width: 22px; height: 22px; }
+    if root.label != "back": Text { text: root.label; color: Theme.text; font-size: Theme.fs-headline; font-weight: 700; }
+}
+
+// Digits, "000" and backspace, as a 3 × 4 grid that fills its box.
+export component Keypad inherits Rectangle {
+    callback key(string);
+    property <length> gap: 8px;
+    property <length> w: (self.width - 2 * self.gap) / 3;
+    property <length> h: (self.height - 3 * self.gap) / 4;
+    for k[i] in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "back"]: Key {
+        x: mod(i, 3) * (root.w + root.gap);
+        y: floor(i / 3) * (root.h + root.gap);
+        width: root.w;
+        height: root.h;
+        label: k;
+        clicked => { root.key(k); }
+    }
+}
+
+// A big key of a PIN pad.
+export component PadKey inherits Pressable {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> quiet: false;
+    border-radius: Theme.radius-l;
+    background: self.pressed ? Theme.accent-soft : (root.quiet ? transparent : Theme.surface);
+    border-width: root.quiet ? 0px : 1px;
+    border-color: self.pressed ? Theme.accent : Theme.line;
+    animate background, border-color { duration: Theme.quick; }
+    if root.icon.width > 0: Image { source: root.icon; colorize: Theme.text-2; width: 28px; height: 28px; }
+    if root.label != "": Text { text: root.label; color: Theme.text; font-size: 32px; font-weight: 650; }
+}

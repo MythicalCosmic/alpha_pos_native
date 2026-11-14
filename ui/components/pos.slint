@@ -1,0 +1,505 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Pressable, IconButton, Tag } from "basics.slint";
+
+export struct CategoryData {
+    id: int,
+    name: string,
+    icon: image,
+    tone: color,
+    count: int,
+}
+
+export struct ProductData {
+    id: int,
+    name: string,
+    price: string,
+    photo: image,
+    // The category's icon (the tile's colour badge).
+    icon: image,
+    // A dish sold in sizes (one tile, a picker); 0 for a single dish.
+    sizes: int,
+    tone: color,
+    badge: string,
+    sold-out: bool,
+    in-cart: int,
+    member-price: string,
+    initials: string,
+}
+
+export struct LineData {
+    id: int,
+    name: string,
+    detail: string,
+    qty: int,
+    unit-price: string,
+    total: string,
+    kind: string, // "", "gift", "perk"
+    fresh: bool,
+}
+
+export struct MemberData {
+    attached: bool,
+    name: string,
+    phone: string,
+    level: string,
+    level-tone: color,
+    balance: string,
+    earn: string,
+    gifts: int,
+    offline: bool,
+}
+
+export component CategoryItem inherits Pressable {
+    in property <CategoryData> data;
+    in property <bool> selected;
+    // The category's colour on its icon; chosen, the item takes the colour:
+    // softly on the light frame, solid on a dark one.
+    height: 88px * Theme.density;
+    border-radius: Theme.radius-l;
+    background: root.selected ? (Theme.chrome-dark ? root.data.tone.darker(18%) : root.data.tone.with-alpha(14%)) : (root.pressed ? Theme.chrome-2 : transparent);
+    animate background { duration: Theme.quick; }
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px * Theme.density;
+                height: 40px * Theme.density;
+                border-radius: 13px;
+                background: root.selected && Theme.chrome-dark ? #FFFFFF2E : root.data.tone;
+                Image {
+                    source: root.data.icon;
+                    colorize: #FFFFFF;
+                    width: 21px * Theme.density;
+                    height: 21px * Theme.density;
+                }
+            }
+        }
+        Text {
+            text: root.data.name;
+            color: root.selected ? (Theme.chrome-dark ? #FFFFFF : root.data.tone.darker(35%)) : Theme.on-chrome;
+            font-size: Theme.fs-small;
+            font-weight: root.selected ? 750 : 600;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: Theme.fs-small * 2.6;
+        }
+    }
+    // The chosen one is marked on the rail's edge too.
+    if root.selected && !Theme.chrome-dark: Rectangle {
+        x: 0px;
+        y: 16px;
+        width: 4px;
+        height: parent.height - 32px;
+        border-radius: 2px;
+        background: root.data.tone;
+    }
+    // The count, quietly, in the corner.
+    Text {
+        x: parent.width - self.width - 8px;
+        y: 6px;
+        text: root.data.count;
+        color: root.selected && Theme.chrome-dark ? #FFFFFFB3 : Theme.on-chrome-2;
+        font-size: Theme.fs-caption - 1px;
+        font-weight: 650;
+    }
+}
+
+// One dish on the menu grid. Three looks (Theme.tile-style, Settings →
+// Appearance): a white card with the category's colour badge (calm, the
+// default), a soft tint of the colour, or solid colour as Toast and iiko
+// paint their buttons. A dish sold in sizes is one tile ("3 sizes") whose tap
+// asks which.
+export component ProductTile inherits Pressable {
+    in property <ProductData> data;
+    in property <bool> photo-mode: false;
+    in property <bool> show-price: true;
+
+    property <bool> has-photo: root.photo-mode && root.data.photo.width > 0;
+    property <bool> chosen: root.data.in-cart > 0;
+    property <int> style: Theme.tile-style;
+    property <color> tone-hi: root.data.tone.darker(16%);
+    property <color> tone-lo: root.data.tone.darker(40%);
+    // Text colours for the look.
+    property <color> ink: root.style == 2 ? #FFFFFF : (root.style == 1 ? (Theme.dark ? root.data.tone.brighter(70%) : root.data.tone.darker(55%)) : Theme.text);
+    property <color> ink-2: root.style == 2 ? #FFFFFFCC : (root.style == 1 ? root.ink.with-alpha(70%) : Theme.text-2);
+
+    border-radius: Theme.radius-l;
+    background: root.style == 2 ? @linear-gradient(155deg, root.tone-hi 0%, root.tone-lo 100%)
+        : root.style == 1 ? root.data.tone.with-alpha(Theme.dark ? 24% : 15%)
+        : (root.chosen ? Theme.accent-soft : Theme.surface);
+    border-width: root.chosen ? (root.style == 2 ? 3px : 2.5px) : (root.style == 0 ? 1px : 0px);
+    border-color: root.chosen ? (root.style == 2 ? #FFFFFFE6 : Theme.accent) : Theme.line;
+    clip: true;
+    enabled: !root.data.sold-out;
+    opacity: root.data.sold-out ? 0.45 : 1;
+    drop-shadow-blur: Theme.motion > 0 ? (root.style == 2 ? 8px : 6px) : 0px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-color: root.style == 2 ? root.data.tone.darker(50%).with-alpha(28%) : Theme.shadow.with-alpha(10%);
+    animate background, border-color { duration: Theme.quick; }
+
+    if root.has-photo: Image {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height * 0.55;
+        source: root.data.photo;
+        image-fit: cover;
+    }
+    // A press darkens the tile.
+    Rectangle {
+        background: root.pressed ? (root.style == 2 ? #00000030 : Theme.text.with-alpha(7%)) : transparent;
+        animate background { duration: Theme.quick; }
+    }
+    VerticalLayout {
+        padding: 12px * Theme.density;
+        padding-top: (root.has-photo ? root.height * 0.55 : 0px) + 12px * Theme.density;
+        spacing: 6px * Theme.density;
+        // The category's colour badge, and how many the order has.
+        HorizontalLayout {
+            height: 30px * Theme.density;
+            spacing: 6px;
+            if root.style != 2: Rectangle {
+                width: 30px * Theme.density;
+                border-radius: 9px;
+                background: root.data.tone;
+                Image { source: root.data.icon; colorize: #FFFFFF; width: 17px * Theme.density; height: 17px * Theme.density; }
+            }
+            if root.data.sizes > 1: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 22px * Theme.density;
+                    width: sz.preferred-width + 14px;
+                    border-radius: 11px * Theme.density;
+                    background: root.style == 2 ? #FFFFFF33 : (root.style == 1 ? root.data.tone.with-alpha(25%) : Theme.sunken);
+                    sz := Text {
+                        text: @tr("{} sizes", root.data.sizes);
+                        color: root.ink-2;
+                        font-size: Theme.fs-caption;
+                        font-weight: 700;
+                    }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if root.chosen: Rectangle {
+                property <float> pop: 0;
+                width: max(30px * Theme.density, count.preferred-width + 14px);
+                border-radius: 15px * Theme.density;
+                background: root.style == 2 ? #FFFFFF : Theme.accent;
+                transform-scale-x: 60% + 40% * self.pop;
+                transform-scale-y: 60% + 40% * self.pop;
+                animate transform-scale-x, transform-scale-y { duration: Theme.base; easing: cubic-bezier(0.3, 1.6, 0.5, 1); }
+                init => { self.pop = 1; }
+                count := Text {
+                    text: root.data.in-cart;
+                    color: root.style == 2 ? root.tone-lo : Theme.text-on-accent;
+                    font-size: Theme.fs-body;
+                    font-weight: 850;
+                }
+            }
+        }
+        Text {
+            text: root.data.name;
+            color: root.ink;
+            font-size: Theme.fs-body + 0.5px;
+            font-weight: 700;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: top;
+            vertical-stretch: 1;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            if root.show-price: Text {
+                text: root.data.member-price != "" ? root.data.member-price : root.data.price;
+                color: root.ink;
+                font-size: Theme.fs-title;
+                font-weight: 800;
+                vertical-alignment: center;
+            }
+            // A member's price: the usual one crossed out beside it.
+            if root.show-price && root.data.member-price != "": VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 20px;
+                    width: mp.preferred-width + 12px;
+                    border-radius: 10px;
+                    background: Theme.coin;
+                    mp := Text { text: root.data.price; color: #2A1D00; font-size: Theme.fs-caption; font-weight: 700; }
+                    // Crossed out: the price a non-member pays.
+                    Rectangle { x: 5px; width: parent.width - 10px; height: 1.5px; background: #2A1D00; }
+                }
+            }
+        }
+    }
+    if root.data.sold-out: Rectangle {
+        x: parent.width - self.width - 10px;
+        y: 10px;
+        width: so.preferred-width + 16px;
+        height: 24px;
+        border-radius: 12px;
+        background: #000000A0;
+        so := Text { text: @tr("Sold out"); color: #FFFFFF; font-size: Theme.fs-caption; font-weight: 750; }
+    }
+}
+
+export component QtyStepper inherits Rectangle {
+    in property <int> qty;
+    in property <bool> locked: false;
+    callback minus();
+    callback plus();
+    height: 44px * Theme.density;
+    width: 136px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: Theme.sunken;
+    HorizontalLayout {
+        padding: 2px;
+        IconButton {
+            icon: root.qty <= 1 ? Icons.trash-2 : Icons.minus;
+            size: root.height - 4px;
+            icon-size: 18px;
+            tint: root.qty <= 1 ? Theme.danger : Theme.text;
+            enabled: !root.locked;
+            clicked => { root.minus(); }
+        }
+        Text {
+            text: root.qty;
+            color: Theme.text;
+            font-size: Theme.fs-title;
+            font-weight: 800;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        IconButton {
+            icon: Icons.plus;
+            size: root.height - 4px;
+            icon-size: 18px;
+            tint: Theme.text;
+            enabled: !root.locked;
+            clicked => { root.plus(); }
+        }
+    }
+}
+
+// A line on the order ticket. New lines slide in from the right.
+export component TicketLine inherits Rectangle {
+    in property <LineData> data;
+    in property <bool> selected;
+    callback tapped();
+    callback minus();
+    callback plus();
+
+    property <float> shown: root.data.fresh ? 0 : 1;
+    init => { self.shown = 1; }
+    animate shown { duration: Theme.slow; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+    height: layout.preferred-height;
+    background: root.selected ? Theme.accent-soft.with-alpha(55%) : transparent;
+    border-radius: Theme.radius-m;
+    opacity: root.shown;
+
+    ta := TouchArea { clicked => { root.tapped(); } }
+
+    layout := HorizontalLayout {
+        x: (1 - root.shown) * 28px;
+        padding: 10px;
+        padding-right: 8px;
+        spacing: 10px;
+        VerticalLayout {
+            spacing: 3px;
+            alignment: center;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: 6px;
+                if root.data.kind != "": Tag {
+                    text: root.data.kind == "gift" ? @tr("Gift") : @tr("Perk");
+                    icon: root.data.kind == "gift" ? Icons.gift : Icons.sparkles;
+                    tone: Theme.coin.darker(35%);
+                    fill: Theme.coin-soft;
+                }
+                Text {
+                    text: root.data.name;
+                    color: Theme.text;
+                    font-size: Theme.fs-body + 0.5px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            if root.data.detail != "": Text {
+                text: root.data.detail;
+                color: Theme.text-3;
+                font-size: Theme.fs-small;
+                wrap: word-wrap;
+            }
+            if root.data.qty > 1: Text {
+                text: root.data.qty + " × " + root.data.unit-price;
+                color: Theme.text-3;
+                font-size: Theme.fs-small;
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            alignment: center;
+            Text {
+                text: root.data.total;
+                color: Theme.text;
+                font-size: Theme.fs-body + 1px;
+                font-weight: 800;
+                horizontal-alignment: right;
+            }
+            // Smart Coin lines are one unit each: they can only be removed.
+            if root.data.kind == "": QtyStepper {
+                qty: root.data.qty;
+                minus => { root.minus(); }
+                plus => { root.plus(); }
+            }
+            if root.data.kind != "": HorizontalLayout {
+                alignment: end;
+                IconButton {
+                    icon: Icons.trash-2;
+                    size: 44px * Theme.density;
+                    icon-size: 18px;
+                    tint: Theme.danger;
+                    clicked => { root.minus(); }
+                }
+            }
+        }
+    }
+}
+
+// Smart Coin member on the order, or the prompt to scan one.
+export component MemberSlot inherits Rectangle {
+    in property <MemberData> member;
+    in property <bool> listening: true;
+    callback open-member();
+    callback detach();
+    callback type-code();
+
+    height: root.member.attached ? 96px * Theme.density : 52px * Theme.density;
+    animate height { duration: Theme.base; easing: ease-out; }
+    border-radius: Theme.radius-l;
+    clip: true;
+
+    if !root.member.attached: Pressable {
+        border-radius: Theme.radius-l;
+        border-width: 1.5px;
+        border-color: Theme.line-strong;
+        background: self.pressed ? Theme.sunken : Theme.surface;
+        clicked => { root.type-code(); }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 10px;
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 9px;
+                background: Theme.coin-soft;
+                Image { source: Icons.scan-line; colorize: Theme.coin.darker(30%); width: 17px; height: 17px; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: @tr("Scan Smart Coin card");
+                    color: Theme.text;
+                    font-size: Theme.fs-small;
+                    font-weight: 700;
+                }
+                Text {
+                    text: @tr("or tap to type the code or phone");
+                    color: Theme.text-3;
+                    font-size: Theme.fs-caption;
+                }
+            }
+            // A soft pulse shows the scanner is listening.
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 4px;
+                background: root.listening ? Theme.success : Theme.text-3;
+            }
+        }
+    }
+    // A member on the order: a warm gold card (the Smart Coin colour), light
+    // like the rest of the ticket.
+    if root.member.attached: Pressable {
+        press-scale: false;
+        border-radius: Theme.radius-l;
+        background: @linear-gradient(120deg, Theme.coin-soft 0%, Theme.coin-soft.mix(Theme.surface, 40%) 100%);
+        border-width: 1px;
+        border-color: Theme.coin.with-alpha(45%);
+        clicked => { root.open-member(); }
+        VerticalLayout {
+            padding: 12px;
+            padding-left: 14px;
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.member.name != "" ? root.member.name : root.member.phone;
+                    color: Theme.text;
+                    font-size: Theme.fs-body;
+                    font-weight: 700;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
+                Tag {
+                    text: root.member.level;
+                    tone: root.member.level-tone;
+                    fill: root.member.level-tone.with-alpha(20%);
+                }
+                IconButton {
+                    icon: Icons.x;
+                    size: 26px;
+                    icon-size: 15px;
+                    round: true;
+                    tint: Theme.text-2;
+                    clicked => { root.detach(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 5px;
+                    Image { source: Icons.coins; colorize: Theme.coin.darker(25%); width: 17px; image-fit: contain; }
+                    Text {
+                        text: root.member.balance;
+                        color: Theme.text;
+                        font-size: Theme.fs-headline;
+                        font-weight: 800;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.member.earn != "": VerticalLayout {
+                    alignment: center;
+                    Tag {
+                        text: "+" + root.member.earn;
+                        tone: #3A2A00;
+                        fill: Theme.coin;
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if root.member.gifts > 0: VerticalLayout {
+                    alignment: center;
+                    Tag {
+                        text: @tr("{} gifts", root.member.gifts);
+                        icon: Icons.gift;
+                        tone: Theme.coin.darker(45%);
+                        fill: Theme.coin.with-alpha(22%);
+                    }
+                }
+            }
+        }
+    }
+}

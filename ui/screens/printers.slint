@@ -1,0 +1,527 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Keyboard } from "../state.slint";
+import { Button, ButtonKind, IconButton, Tag, Divider, Segmented, Pressable, Card, Switch } from "../components/basics.slint";
+import { EmptyState } from "../components/status.slint";
+
+global Kinds {
+    public pure function icon(kind: string) -> image {
+        return kind == "network" ? Icons.network
+            : kind == "usb" ? Icons.usb
+            : kind == "serial" ? Icons.cable
+            : kind == "folder" ? Icons.folder
+            : kind == "device" ? Icons.plug
+            : Icons.printer;
+    }
+}
+
+component Group inherits VerticalLayout {
+    in property <string> title;
+    in property <string> note;
+    spacing: 12px;
+    VerticalLayout {
+        spacing: 3px;
+        Text { text: root.title; color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; }
+        if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    }
+    @children
+}
+
+component Row inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> note;
+    spacing: 16px;
+    min-height: 52px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.label; color: Theme.text; font-size: Theme.fs-body; font-weight: 650; wrap: word-wrap; }
+        if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    }
+    @children
+}
+
+component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> multi: false;
+    callback edited();
+    height: root.multi ? 76px : 44px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line-strong;
+    animate border-color { duration: Theme.quick; }
+    Rectangle {
+        x: 12px;
+        y: root.multi ? 10px : 0px;
+        width: parent.width - 24px;
+        height: root.multi ? parent.height - 20px : parent.height;
+        if input.text == "": Text {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: root.multi ? 20px : parent.height;
+            text: root.placeholder;
+            color: Theme.text-3;
+            font-size: Theme.fs-body;
+            vertical-alignment: root.multi ? top : center;
+        }
+        input := TextInput {
+            changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+            text <=> root.text;
+            color: Theme.text;
+            font-size: Theme.fs-body;
+            single-line: !root.multi;
+            wrap: root.multi ? word-wrap : no-wrap;
+            vertical-alignment: root.multi ? top : center;
+            edited => { root.edited(); }
+        }
+    }
+}
+
+component PrinterCard inherits Card {
+    in property <PrinterRow> data;
+    height: 78px * Theme.density;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 44px;
+                height: 44px;
+                border-radius: 14px;
+                background: Theme.sunken;
+                Image { source: Kinds.icon(root.data.kind); colorize: Theme.text-2; width: 22px; height: 22px; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            HorizontalLayout {
+                spacing: 10px;
+                Text { text: root.data.name; color: Theme.text; font-size: Theme.fs-body + 1px; font-weight: 750; vertical-alignment: center; overflow: elide; }
+                VerticalLayout {
+                    alignment: center;
+                    Tag {
+                        text: root.data.status-label;
+                        tone: root.data.status == "ready" ? Theme.accent-text : root.data.status == "problem" ? Theme.danger : Theme.text-3;
+                        fill: root.data.status == "ready" ? Theme.accent-soft : root.data.status == "problem" ? Theme.danger-soft : Theme.sunken;
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text { text: root.data.summary + (root.data.roles != "" ? "  ·  " + root.data.roles : ""); color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button { text: @tr("Test"); icon: Icons.printer-check; h: 40px; clicked => { Printers.test(root.data.id); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { icon: Icons.pencil; filled: true; size: 40px; clicked => { Printers.edit(root.data.id); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { icon: Icons.trash-2; tint: Theme.danger; size: 40px; clicked => { Printers.remove(root.data.id); } }
+        }
+    }
+}
+
+component FoundItem inherits Pressable {
+    in property <FoundRow> data;
+    in property <bool> selected;
+    height: 60px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.selected ? Theme.accent-soft : (root.pressed ? Theme.sunken : Theme.surface);
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.accent : Theme.line;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Image { source: Kinds.icon(root.data.kind); colorize: Theme.text-2; width: 20px; height: 20px; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text { text: root.data.label; color: Theme.text; font-size: Theme.fs-body; font-weight: 700; overflow: elide; }
+            Text { text: root.data.detail; color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+        }
+        if root.data.star: VerticalLayout {
+            alignment: center;
+            Tag { text: @tr("Recommended"); icon: Icons.star; tone: #8A5A00; fill: Theme.coin-soft; }
+        }
+    }
+}
+
+component StepDot inherits HorizontalLayout {
+    in property <int> index;
+    in property <string> label;
+    spacing: 8px;
+    Rectangle {
+        width: 26px;
+        height: 26px;
+        border-radius: 13px;
+        background: Printers.step >= root.index ? Theme.ink : Theme.sunken;
+        Text { text: root.index + 1; color: Printers.step >= root.index ? Theme.text-on-ink : Theme.text-3; font-size: Theme.fs-small; font-weight: 750; }
+    }
+    Text { text: root.label; color: Printers.step == root.index ? Theme.text : Theme.text-3; font-size: Theme.fs-small + 0.5px; font-weight: 700; vertical-alignment: center; }
+}
+
+component Editor inherits Rectangle {
+    background: Theme.scrim;
+    TouchArea { clicked => { Printers.close(); } }
+    Card {
+        width: 860px;
+        height: min(620px, root.height - 32px);
+        x: (root.width - self.width) / 2;
+        // Moves up while the on-screen keyboard would cover the field being typed in.
+        property <length> lift: 0px;
+        property <length> focus-bottom: Keyboard.field-bottom;
+        property <bool> keyboard-up: Keyboard.up;
+        changed focus-bottom => { if (Keyboard.up) { self.lift = max(0px, self.lift + self.focus-bottom + 16px - Keyboard.top); } }
+        changed keyboard-up => { self.lift = self.keyboard-up ? max(0px, self.focus-bottom + 16px - Keyboard.top) : 0px; }
+        animate lift { duration: Theme.base; easing: ease-out; }
+        y: (root.height - self.height) / 2 - self.lift;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        VerticalLayout {
+            padding: 22px;
+            spacing: 16px;
+            HorizontalLayout {
+                spacing: 18px;
+                Text { text: Printers.is-new ? @tr("Add a printer") : @tr("Printer"); color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; }
+                StepDot { index: 0; label: @tr("Connection"); }
+                StepDot { index: 1; label: @tr("Model"); }
+                StepDot { index: 2; label: @tr("Jobs"); }
+            }
+            if Printers.connection-label != "" && Printers.step > 0: HorizontalLayout {
+                spacing: 8px;
+                Image { source: Icons.plug; colorize: Theme.text-3; width: 15px; image-fit: contain; }
+                Text { text: Printers.connection-label; color: Theme.text-2; font-size: Theme.fs-small; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+            }
+            // Step 1: where the printer is.
+            if Printers.step == 0: HorizontalLayout {
+                vertical-stretch: 1;
+                spacing: 20px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        Text { horizontal-stretch: 1; text: @tr("Found on this computer"); color: Theme.text-2; font-size: Theme.fs-small; font-weight: 700; vertical-alignment: center; }
+                        Button { h: 36px; text: Printers.searching ? @tr("Searching…") : @tr("Search the network"); icon: Icons.wifi; kind: ButtonKind.ghost; font-size: Theme.fs-small; enabled: !Printers.searching; clicked => { Printers.search(true); } }
+                    }
+                    if Printers.found.length == 0: EmptyState {
+                        vertical-stretch: 1;
+                        icon: Printers.searching ? Icons.hourglass : Icons.printer;
+                        title: Printers.searching ? @tr("Looking for printers…") : @tr("Nothing found yet");
+                        text: Printers.searching ? "" : @tr("Plug the printer in and switch it on, or type its network address");
+                    }
+                    if Printers.found.length > 0: list := Flickable {
+                        vertical-stretch: 1;
+                        property <length> row-h: 60px * Theme.density + 8px;
+                        content-height: Printers.found.length * self.row-h;
+                        for f[i] in Printers.found: FoundItem {
+                            x: 0px;
+                            y: i * list.row-h;
+                            width: list.width;
+                            data: f;
+                            selected: Printers.found-pick == i;
+                            clicked => { Printers.pick-found(i); }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    width: 280px;
+                    spacing: 12px;
+                    Text { text: @tr("Network printer"); color: Theme.text-2; font-size: Theme.fs-small; font-weight: 700; }
+                    Field { text <=> Printers.host; placeholder: "192.168.1.87"; }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Field { width: 100px; text <=> Printers.port; placeholder: "9100"; }
+                        Button { horizontal-stretch: 1; text: @tr("Use"); kind: ButtonKind.ink; enabled: Printers.host != ""; clicked => { Printers.use-manual(); } }
+                    }
+                    Divider { }
+                    Text { text: @tr("No printer here?"); color: Theme.text-2; font-size: Theme.fs-small; font-weight: 700; }
+                    Text { text: @tr("A virtual printer saves each receipt as a picture, to try everything out."); color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+                    Button { text: @tr("Virtual printer"); icon: Icons.folder; clicked => { Printers.use-virtual(); } }
+                    Rectangle { vertical-stretch: 1; }
+                }
+            }
+            // Step 2: which model it is.
+            if Printers.step == 1: VerticalLayout {
+                vertical-stretch: 1;
+                spacing: 12px;
+                Text { text: @tr("Pick the model or the paper width. Not sure? Choose a generic one and print the test page: its ruler shows the right width."); color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+                if Printers.driver-available: Row {
+                    label: @tr("Print through the Windows driver");
+                    note: @tr("Works with any printer that has a driver; cutting and the drawer follow the driver's own settings");
+                    VerticalLayout { alignment: center; Switch { on: Printers.use-driver; toggled(v) => { Printers.set-use-driver(v); } } }
+                }
+                grid := Flickable {
+                    vertical-stretch: 1;
+                    property <int> cols: 3;
+                    property <length> gap: 8px;
+                    property <length> cw: (self.width - 2 * self.gap) / 3;
+                    property <length> ch: 58px * Theme.density;
+                    content-height: ceil(Printers.presets.length / self.cols) * (self.ch + self.gap);
+                    for p[i] in Printers.presets: Pressable {
+                        x: mod(i, grid.cols) * (grid.cw + grid.gap);
+                        y: floor(i / grid.cols) * (grid.ch + grid.gap);
+                        width: grid.cw;
+                        height: grid.ch;
+                        border-radius: Theme.radius-m;
+                        background: Printers.preset == i ? Theme.accent-soft : (self.pressed ? Theme.sunken : Theme.surface);
+                        border-width: Printers.preset == i ? 2px : 1px;
+                        border-color: Printers.preset == i ? Theme.accent : Theme.line;
+                        clicked => { Printers.pick-preset(i); }
+                        VerticalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            alignment: center;
+                            spacing: 2px;
+                            Text { text: p.name; color: Theme.text; font-size: Theme.fs-small + 0.5px; font-weight: 700; overflow: elide; }
+                            Text { text: p.family + " · " + p.paper; color: Theme.text-3; font-size: Theme.fs-caption + 0.5px; overflow: elide; }
+                        }
+                    }
+                }
+            }
+            // Step 3: what it is for.
+            if Printers.step == 2: jobs-box := Flickable {
+                vertical-stretch: 1;
+                content-height: jobs.preferred-height;
+                jobs := VerticalLayout {
+                    width: jobs-box.width;
+                    spacing: 10px;
+                    Row {
+                        label: @tr("Name");
+                        Field { width: 300px; text <=> Printers.name; placeholder: @tr("Till printer"); }
+                    }
+                    Divider { }
+                    Row {
+                        label: @tr("Customer receipts");
+                        note: @tr("Receipts, bills, Telegram orders and shift reports");
+                        VerticalLayout { alignment: center; Switch { on <=> Printers.receipts; } }
+                    }
+                    Divider { }
+                    Row {
+                        label: @tr("Kitchen tickets");
+                        note: @tr("The dishes to cook, in large type");
+                        VerticalLayout { alignment: center; Switch { on <=> Printers.kitchen; } }
+                    }
+                    if Printers.kitchen && Printers.categories.length > 0: VerticalLayout {
+                        spacing: 8px;
+                        Text { text: @tr("Only these categories (none picked = every dish)"); color: Theme.text-3; font-size: Theme.fs-small; }
+                        cats := Rectangle {
+                            property <int> cols: 4;
+                            property <length> gap: 8px;
+                            property <length> cw: (self.width - 3 * self.gap) / 4;
+                            property <length> ch: 38px;
+                            height: ceil(Printers.categories.length / self.cols) * (self.ch + self.gap) - self.gap;
+                            for c[i] in Printers.categories: Button {
+                                x: mod(i, cats.cols) * (cats.cw + cats.gap);
+                                y: floor(i / cats.cols) * (cats.ch + cats.gap);
+                                width: cats.cw;
+                                h: cats.ch;
+                                text: c.name;
+                                font-size: Theme.fs-small;
+                                kind: c.on ? ButtonKind.ink : ButtonKind.secondary;
+                                clicked => { Printers.toggle-category(c.id); }
+                            }
+                        }
+                    }
+                    Divider { }
+                    Row {
+                        label: @tr("Copies");
+                        Segmented { width: 200px; items: [{ label: "1" }, { label: "2" }, { label: "3" }]; current: Printers.copies; picked(i) => { Printers.set-copies(i); } }
+                    }
+                    Divider { }
+                    Row {
+                        label: @tr("Cash drawer");
+                        note: @tr("The drawer's cable goes into this printer");
+                        VerticalLayout { alignment: center; Switch { on <=> Printers.drawer; } }
+                    }
+                }
+            }
+            if Printers.error != "": HorizontalLayout {
+                spacing: 8px;
+                Image { source: Icons.circle-alert; colorize: Theme.danger; width: 17px; image-fit: contain; }
+                Text { horizontal-stretch: 1; text: Printers.error; color: Theme.danger; font-size: Theme.fs-small; wrap: word-wrap; vertical-alignment: center; }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Button {
+                    text: Printers.step == 0 ? @tr("Cancel") : @tr("Back");
+                    clicked => {
+                        if (Printers.step == 0) {
+                            Printers.close();
+                        } else {
+                            Printers.set-step(Printers.step - 1);
+                        }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if Printers.step > 0: Button { text: @tr("Print a test page"); icon: Icons.printer-check; enabled: !Printers.busy; clicked => { Printers.test-draft(); } }
+                if Printers.step == 1: Button { min-width: 140px; text: @tr("Next"); icon: Icons.chevron-right; kind: ButtonKind.ink; clicked => { Printers.set-step(2); } }
+                if Printers.step == 2: Button { min-width: 140px; text: @tr("Save"); icon: Icons.check; kind: ButtonKind.primary; enabled: !Printers.busy; clicked => { Printers.save(); } }
+            }
+        }
+    }
+}
+
+export component PrinterSection inherits VerticalLayout {
+    spacing: 26px;
+    Group {
+        title: @tr("Printers");
+        note: @tr("Any receipt printer works: USB, network, COM or Bluetooth, with or without a driver");
+        if Printers.list.length == 0: Rectangle {
+            height: 170px;
+            border-radius: Theme.radius-l;
+            border-width: 1.5px;
+            border-color: Theme.line-strong;
+            VerticalLayout {
+                alignment: center;
+                spacing: 12px;
+                EmptyState { height: 100px; icon: Icons.printer; title: @tr("No printer yet"); text: ""; }
+                HorizontalLayout {
+                    alignment: center;
+                    Button { text: @tr("Add a printer"); icon: Icons.plus; kind: ButtonKind.primary; clicked => { Printers.add(); } }
+                }
+            }
+        }
+        for p in Printers.list: PrinterCard { data: p; }
+        if Printers.list.length > 0: HorizontalLayout {
+            spacing: 10px;
+            Button { text: @tr("Add a printer"); icon: Icons.plus; clicked => { Printers.add(); } }
+            Button { text: @tr("Check printers"); icon: Icons.refresh-cw; kind: ButtonKind.ghost; clicked => { Printers.refresh-status(); } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+    }
+    Group {
+        title: @tr("When things print");
+        for label[kind] in Printers.type-labels: VerticalLayout {
+            Row {
+                label: @tr("Receipt: {}", label);
+                note: kind == 2 ? @tr("Orders of only drinks or ready products never print by themselves. Print always works.") : "";
+                Segmented {
+                    width: 360px;
+                    items: [{ label: @tr("When sent") }, { label: @tr("After payment") }, { label: @tr("By hand") }];
+                    current: Printers.receipt-rules[kind];
+                    picked(i) => { Printers.set-receipt-rule(kind, i); }
+                }
+            }
+            Divider { }
+        }
+        Row {
+            label: @tr("Kitchen ticket when an order is sent");
+            VerticalLayout { alignment: center; Switch { on: Printers.kitchen-on-send; toggled(v) => { Printers.set-kitchen-on-send(v); } } }
+        }
+        Divider { }
+        Row {
+            label: @tr("Print Telegram orders");
+            note: @tr("Online orders the till queues for printing come out here");
+            VerticalLayout { alignment: center; Switch { on: Printers.online-orders; toggled(v) => { Printers.set-online-orders(v); } } }
+        }
+        Divider { }
+        Row {
+            label: @tr("Open the drawer for cash");
+            VerticalLayout { alignment: center; Switch { on: Printers.drawer-on-cash; toggled(v) => { Printers.set-drawer-on-cash(v); } } }
+            VerticalLayout { alignment: center; Button { text: @tr("Open now"); icon: Icons.door-open; kind: ButtonKind.ghost; clicked => { Printers.open-drawer(); } } }
+        }
+        Divider { }
+        Row {
+            label: @tr("Z report when a shift closes");
+            note: @tr("The full shift report with the count and the difference, for signing");
+            VerticalLayout { alignment: center; Switch { on: Printers.shift-report-on-close; toggled(v) => { Printers.set-shift-report-on-close(v); } } }
+        }
+    }
+}
+
+// The add / change sheet, shown over the whole window.
+export component PrinterEditor inherits Rectangle {
+    if Printers.editing: Editor { width: root.width; height: root.height; }
+}
+
+export component ReceiptSection inherits HorizontalLayout {
+    spacing: 22px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 18px;
+        Group {
+            title: @tr("Top of the receipt");
+            Field { text <=> ReceiptEditor.title; placeholder: @tr("Cafe name"); edited => { ReceiptEditor.changed(); } }
+            Field { multi: true; text <=> ReceiptEditor.lines; placeholder: @tr("Address and phone, one per line"); edited => { ReceiptEditor.changed(); } }
+            Row {
+                label: @tr("Logo");
+                note: ReceiptEditor.logo-hint;
+                VerticalLayout { alignment: center; Switch { on <=> ReceiptEditor.logo; toggled => { ReceiptEditor.changed(); } } }
+            }
+        }
+        Group {
+            title: @tr("Bottom of the receipt");
+            Field { text <=> ReceiptEditor.thanks; placeholder: @tr("Thank you! See you again."); edited => { ReceiptEditor.changed(); } }
+            Field { multi: true; text <=> ReceiptEditor.footer; placeholder: @tr("More lines: Wi-Fi password, opening hours…"); edited => { ReceiptEditor.changed(); } }
+            Row {
+                label: @tr("Big order number");
+                VerticalLayout { alignment: center; Switch { on <=> ReceiptEditor.big-number; toggled => { ReceiptEditor.changed(); } } }
+            }
+            Row {
+                label: @tr("Smart Coin line for members");
+                VerticalLayout { alignment: center; Switch { on <=> ReceiptEditor.coin-line; toggled => { ReceiptEditor.changed(); } } }
+            }
+            Row {
+                label: @tr("QR code");
+                VerticalLayout { alignment: center; Switch { on <=> ReceiptEditor.qr; toggled => { ReceiptEditor.changed(); } } }
+            }
+            if ReceiptEditor.qr: Field { text <=> ReceiptEditor.qr-data; placeholder: "https://t.me/..."; edited => { ReceiptEditor.changed(); } }
+            if ReceiptEditor.qr: Field { text <=> ReceiptEditor.qr-caption; placeholder: @tr("Under the QR: \"Order in Telegram\""); edited => { ReceiptEditor.changed(); } }
+            Row {
+                label: @tr("Text size");
+                Segmented {
+                    width: 260px;
+                    items: [{ label: @tr("Small") }, { label: @tr("Normal") }, { label: @tr("Large") }];
+                    current: ReceiptEditor.size;
+                    picked(i) => {
+                        ReceiptEditor.size = i;
+                        ReceiptEditor.changed();
+                    }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        width: 286px;
+        spacing: 10px;
+        HorizontalLayout {
+            Text { horizontal-stretch: 1; text: @tr("Preview"); color: Theme.text-2; font-size: Theme.fs-small; font-weight: 700; vertical-alignment: center; }
+            Button { h: 34px; text: @tr("Print"); icon: Icons.printer; kind: ButtonKind.ghost; font-size: Theme.fs-small; clicked => { ReceiptEditor.print-sample(); } }
+        }
+        Rectangle {
+            border-radius: 6px;
+            background: #FFFFFF;
+            drop-shadow-blur: Theme.shadow-blur;
+            drop-shadow-offset-y: 3px;
+            drop-shadow-color: Theme.shadow;
+            height: paper.height + 24px;
+            paper := Image {
+                x: 12px;
+                y: 12px;
+                width: parent.width - 24px;
+                height: self.source.width > 0 ? self.width * self.source.height / self.source.width : 200px;
+                source: ReceiptEditor.preview;
+                image-rendering: smooth;
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+    }
+}

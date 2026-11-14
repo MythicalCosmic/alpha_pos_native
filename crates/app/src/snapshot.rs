@@ -1,0 +1,147 @@
+// Headless rendering: a software-rendered window with no display, saved as
+// PNG. Used for design review and for screenshots in CI.
+
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, WindowAdapter};
+use slint::{ComponentHandle, PhysicalSize, PlatformError};
+
+use crate::AppWindow;
+use crate::demo;
+
+// The headless clock only moves when told to, so a snapshot never catches an
+// animation half-way.
+static CLOCK_MS: AtomicU64 = AtomicU64::new(0);
+
+fn settle() {
+    CLOCK_MS.fetch_add(5_000, Ordering::Relaxed);
+    slint::platform::update_timers_and_animations();
+}
+
+struct Headless {
+    window: Rc<MinimalSoftwareWindow>,
+}
+
+impl Platform for Headless {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(self.window.clone())
+    }
+    fn duration_since_start(&self) -> Duration {
+        Duration::from_millis(CLOCK_MS.load(Ordering::Relaxed))
+    }
+}
+
+pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    let size = args
+        .iter()
+        .position(|a| a == "--size")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|s| s.split_once('x'))
+        .and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)))
+        .unwrap_or((1024, 768));
+
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Headless { window: window.clone() })).map_err(|e| format!("platform: {e:?}"))?;
+
+    std::fs::create_dir_all(dir)?;
+    // ALPHA_POS_LANG=uz|ru renders the screens in that language.
+    let lang = std::env::var("ALPHA_POS_LANG").unwrap_or_else(|_| "en".into());
+    crate::i18n::set_language(&lang);
+    let ui = AppWindow::new()?;
+    crate::i18n::select_ui_language(&lang);
+    window.set_size(PhysicalSize::new(size.0, size.1));
+    ui.show()?;
+
+    for (name, look, state) in [
+        ("order-day", demo::Look::Day, demo::State::Busy),
+        ("order-night", demo::Look::Night, demo::State::Busy),
+        ("order-empty-day", demo::Look::Day, demo::State::Empty),
+        ("order-saffron", demo::Look::Saffron, demo::State::Busy),
+    ] {
+        demo::fill(&ui, look);
+        demo::state(&ui, state);
+        settle();
+        let _ = ui.window().take_snapshot()?; // lays out and starts enter animations
+        settle();
+        let started = Instant::now();
+        let shot = ui.window().take_snapshot()?;
+        let took = started.elapsed();
+        let path = format!("{dir}/{name}-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}  ({} ms)", took.as_millis());
+    }
+    // The on-screen keyboard up over the ordering screen: Pay stays in sight.
+    {
+        demo::fill(&ui, demo::Look::Day);
+        demo::state(&ui, demo::State::Busy);
+        let kb = ui.global::<crate::Keyboard>();
+        kb.set_hidden(false);
+        kb.set_focused(true);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/order-keyboard-day-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+        kb.set_focused(false);
+    }
+    // The menu under the person's name.
+    {
+        demo::fill(&ui, demo::Look::Day);
+        demo::state(&ui, demo::State::Busy);
+        let session = ui.global::<crate::Session>();
+        session.set_shift_label("Smena #229 · 12.11.2026 19:21 dan beri".into());
+        session.set_menu_open(true);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/user-menu-day-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+        session.set_menu_open(false);
+    }
+    // The pay sheet: one payment, split evenly, by dishes.
+    for (name, mode) in [("pay-one-day", 0), ("pay-even-day", 1), ("pay-dishes-day", 2)] {
+        demo::fill(&ui, demo::Look::Day);
+        demo::state(&ui, demo::State::Busy);
+        ui.global::<crate::Nav>().set_screen(crate::Screen::Order);
+        demo::payment(&ui, mode);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/{name}-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+    }
+    ui.global::<crate::Payment>().set_open(false);
+    // The sign-in screens.
+    for (name, look, pin) in
+        [("login-staff-day", demo::Look::Day, false), ("login-pin-day", demo::Look::Day, true), ("login-staff-night", demo::Look::Night, false)]
+    {
+        demo::fill(&ui, look);
+        demo::login(&ui, pin);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/{name}-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+    }
+    Ok(())
+}
+
+pub fn save_png(path: &str, w: u32, h: u32, rgba: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
+    let file = std::io::BufWriter::new(std::fs::File::create(path)?);
+    let mut enc = png::Encoder::new(file, w, h);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header()?.write_image_data(rgba)?;
+    Ok(())
+}

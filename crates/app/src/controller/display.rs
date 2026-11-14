@@ -1,0 +1,365 @@
+//! The customer display on a second monitor. "Mirror" shows the customer
+//! their order as it is built (and their Smart Coin card), then a thank-you
+//! with the order number; "queue" is the hall board of order numbers being
+//! prepared and ready. The window has its own globals, filled from here.
+
+use std::collections::{HashSet, VecDeque};
+use std::rc::Rc;
+use std::time::Duration;
+
+use alpha_pos_core::Money;
+use alpha_pos_core::model::QueueBoard;
+use alpha_pos_print::{Doc, RenderOptions};
+use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
+
+use super::App;
+use super::member::level_tone;
+use crate::i18n::tr;
+use crate::theme;
+use crate::worker::{Lane, spawn};
+use crate::{CustomerWindow, Display, DisplayLine, Theme};
+
+#[derive(Default)]
+pub(super) struct DisplayState {
+    window: Option<CustomerWindow>,
+    /// The window is on a second monitor right now.
+    shown: bool,
+    /// After "thank you", back to the order (or the welcome) a bit later.
+    back: Timer,
+    queue_tick: Timer,
+    /// Looks for a monitor being plugged in or out.
+    monitors_tick: Timer,
+    queue: QueueBoard,
+    /// Ready numbers already announced; None before the first read.
+    announced: Option<HashSet<String>>,
+    /// Newly ready numbers still to fill the screen, one after another.
+    to_announce: VecDeque<String>,
+    takeover: Timer,
+    /// A board read is running; another one is wanted after it.
+    queue_busy: bool,
+    queue_again: bool,
+}
+
+impl App {
+    fn display_mode(&self) -> String {
+        self.settings.borrow().customer_display.clone()
+    }
+
+    /// Opens, re-dresses or closes the second window to match Settings.
+    pub(super) fn apply_customer_display(self: &Rc<Self>) {
+        let mode = self.display_mode();
+        if mode == "off" || std::env::var_os("ALPHA_POS_NO_SECOND_WINDOW").is_some() {
+            let mut st = self.display.borrow_mut();
+            if let Some(w) = st.window.take() {
+                let _ = w.hide();
+            }
+            st.shown = false;
+            st.queue_tick.stop();
+            st.monitors_tick.stop();
+            return;
+        }
+        if self.display.borrow().window.is_none() {
+            let Ok(window) = CustomerWindow::new() else {
+                return;
+            };
+            // Alt+F4 on the customer screen does not close it; Settings does.
+            window.window().on_close_requested(|| slint::CloseRequestResponse::KeepWindowShown);
+            let mut st = self.display.borrow_mut();
+            st.window = Some(window);
+            st.shown = false;
+        }
+        if let Some(w) = self.display.borrow().window.as_ref() {
+            let d = w.global::<Display>();
+            d.set_mode(mode.clone().into());
+            let design = self.settings.borrow().receipt.clone();
+            d.set_brand(self.cafe_name().into());
+            let join = design.qr_data.trim().to_string();
+            d.set_join_text(if join.is_empty() {
+                SharedString::new()
+            } else {
+                tr(
+                    "Telefoningizni ayting yoki QR ni skanerlang — har xariddan tanga yigʻing",
+                    "Назовите телефон или отсканируйте QR — копите монеты с каждой покупки",
+                    "Tell us your phone or scan the QR: collect coins with every order",
+                )
+            });
+            if !join.is_empty() {
+                d.set_join_qr(qr(&join));
+            }
+        }
+        self.dress_display();
+        self.render_display();
+        self.place_customer_window();
+        let weak = Rc::downgrade(self);
+        self.display.borrow().monitors_tick.start(TimerMode::Repeated, Duration::from_secs(30), move || {
+            if let Some(app) = weak.upgrade() {
+                app.place_customer_window();
+            }
+        });
+        if mode == "queue" {
+            let weak = Rc::downgrade(self);
+            self.display.borrow().queue_tick.start(TimerMode::Repeated, Duration::from_secs(10), move || {
+                if let Some(app) = weak.upgrade() {
+                    app.refresh_queue_board();
+                }
+            });
+            self.refresh_queue_board();
+        }
+    }
+
+    /// The second window wears the same look as the till.
+    pub(super) fn dress_display(&self) {
+        let st = self.display.borrow();
+        let Some(w) = st.window.as_ref() else { return };
+        let s = self.settings.borrow();
+        let hour = ((super::local_secs() / 3600) % 24) as u32;
+        let palette = theme::resolve(theme::Look::from_name(&s.look), theme::parse_rgb(&s.accent), hour);
+        theme::set_palette(&w.global::<Theme>(), &palette);
+    }
+
+    /// The order on the ticket, as the customer sees it.
+    pub(super) fn render_display(&self) {
+        let st = self.display.borrow();
+        let Some(w) = st.window.as_ref() else { return };
+        let d = w.global::<Display>();
+        d.set_clock(super::clock_now().into());
+        if d.get_state() == "paid" {
+            return;
+        }
+        let s = self.s.borrow();
+        let t = &s.ticket;
+        if t.is_empty() {
+            d.set_state("idle".into());
+        } else {
+            d.set_state("order".into());
+            d.set_lines(ModelRc::new(VecModel::from(
+                t.lines.iter().map(|l| DisplayLine { name: l.name.clone().into(), qty: l.qty as i32, total: l.total().display().into() }).collect::<Vec<_>>(),
+            )));
+            let discount = t.subtotal() - t.total();
+            d.set_discount(if discount > Money::ZERO { (-discount).display().into() } else { SharedString::new() });
+            d.set_total(t.total().display().into());
+            d.set_items(format!("{} {}", t.units(), tr("ta", "шт", "items")).into());
+        }
+        match s.member.as_ref().and_then(|m| m.coins.as_ref().filter(|c| c.found).map(|c| (m, c))) {
+            Some((m, c)) => {
+                let level = c.effective_level.as_ref().or(c.level.as_ref());
+                d.set_member(true);
+                d.set_member_name(c.name.clone().or_else(|| m.client.as_ref().and_then(|x| x.name.clone())).unwrap_or_else(|| "Smart Coin".into()).into());
+                d.set_member_level(level.map(|l| l.name.clone()).unwrap_or_default().into());
+                d.set_member_tone(level_tone(level.map_or(0, |l| l.index)));
+                d.set_member_balance(Money::from_sum(c.balance).display().into());
+            }
+            None => d.set_member(false),
+        }
+    }
+
+    /// "Thank you, your number is 128", then back to the next order.
+    pub(super) fn display_paid(self: &Rc<Self>, number: &str, change: Money) {
+        {
+            let st = self.display.borrow();
+            let Some(w) = st.window.as_ref() else { return };
+            let d = w.global::<Display>();
+            d.set_state("paid".into());
+            d.set_paid_number(number.into());
+            d.set_paid_change(if change > Money::ZERO { change.display().into() } else { SharedString::new() });
+        }
+        let weak = Rc::downgrade(self);
+        self.display.borrow().back.start(TimerMode::SingleShot, Duration::from_secs(8), move || {
+            if let Some(app) = weak.upgrade() {
+                if let Some(w) = app.display.borrow().window.as_ref() {
+                    w.global::<Display>().set_state("idle".into());
+                }
+                app.render_display();
+            }
+        });
+    }
+
+    /// Nobody is signed in: the hall board shows no stale numbers.
+    pub(super) fn clear_queue_board(&self) {
+        let mut st = self.display.borrow_mut();
+        st.to_announce.clear();
+        st.announced = None;
+        if let Some(w) = st.window.as_ref() {
+            let d = w.global::<Display>();
+            d.set_preparing(ModelRc::default());
+            d.set_ready(ModelRc::default());
+            d.set_takeover(SharedString::new());
+        }
+    }
+
+    pub(super) fn refresh_queue_board(self: &Rc<Self>) {
+        if self.display_mode() != "queue" {
+            return;
+        }
+        if self.s.borrow().user.is_none() {
+            // Nobody signed in: an empty board, not yesterday's numbers.
+            if let Some(w) = self.display.borrow().window.as_ref() {
+                let d = w.global::<Display>();
+                d.set_preparing(ModelRc::default());
+                d.set_ready(ModelRc::default());
+            }
+            return;
+        }
+        // One read at a time; a burst of live events makes one more read.
+        {
+            let mut st = self.display.borrow_mut();
+            if st.queue_busy {
+                st.queue_again = true;
+                return;
+            }
+            st.queue_busy = true;
+        }
+        let till = self.till();
+        let weak = Rc::downgrade(self);
+        spawn(
+            Lane::Side,
+            move || till.client_display(),
+            move |res| {
+                let Some(app) = weak.upgrade() else { return };
+                let again = {
+                    let mut st = app.display.borrow_mut();
+                    st.queue_busy = false;
+                    std::mem::take(&mut st.queue_again)
+                };
+                if again {
+                    let weak = Rc::downgrade(&app);
+                    slint::Timer::single_shot(Duration::from_millis(400), move || {
+                        if let Some(app) = weak.upgrade() {
+                            app.refresh_queue_board();
+                        }
+                    });
+                }
+                let Ok(board) = res else { return };
+                {
+                    let st = app.display.borrow();
+                    if let Some(w) = st.window.as_ref() {
+                        let d = w.global::<Display>();
+                        let numbers = |list: &[alpha_pos_core::model::QueueOrder]| {
+                            ModelRc::new(VecModel::from(list.iter().take(18).map(|o| SharedString::from(o.number())).collect::<Vec<_>>()))
+                        };
+                        d.set_preparing(numbers(&board.processing));
+                        d.set_ready(numbers(&board.finished));
+                        d.set_clock(super::clock_now().into());
+                    }
+                }
+                let ready: HashSet<String> = board.finished.iter().map(|o| o.number()).collect();
+                {
+                    let mut st = app.display.borrow_mut();
+                    // In the order the board lists them.
+                    let fresh: Vec<String> = match st.announced.as_ref() {
+                        Some(seen) => board.finished.iter().map(|o| o.number()).filter(|n| !seen.contains(n)).collect(),
+                        None => Vec::new(),
+                    };
+                    for n in fresh {
+                        if st.to_announce.len() < 6 && !st.to_announce.contains(&n) {
+                            st.to_announce.push_back(n);
+                        }
+                    }
+                    st.announced = Some(ready);
+                    st.queue = board;
+                }
+                app.announce_next();
+            },
+        );
+    }
+}
+
+impl App {
+    /// "Order 128 is ready": each newly ready number fills the hall screen
+    /// for a moment, one after another.
+    fn announce_next(self: &Rc<Self>) {
+        let number = {
+            let mut st = self.display.borrow_mut();
+            if st.takeover.running() {
+                return; // the one on screen finishes first
+            }
+            let Some(number) = st.to_announce.pop_front() else { return };
+            let Some(w) = st.window.as_ref() else {
+                st.to_announce.clear();
+                return;
+            };
+            w.global::<Display>().set_takeover(number.as_str().into());
+            number
+        };
+        log::info!("hall board: #{number} is ready");
+        {
+            let s = self.settings.borrow();
+            if s.sounds && s.sound_ready {
+                crate::sound::chime(s.sound_volume as usize);
+            }
+        }
+        let weak = Rc::downgrade(self);
+        self.display.borrow().takeover.start(TimerMode::SingleShot, Duration::from_millis(2500), move || {
+            let Some(app) = weak.upgrade() else { return };
+            if let Some(w) = app.display.borrow().window.as_ref() {
+                w.global::<Display>().set_takeover(SharedString::new());
+            }
+            // A short pause, then the next one.
+            let weak = Rc::downgrade(&app);
+            slint::Timer::single_shot(Duration::from_millis(400), move || {
+                if let Some(app) = weak.upgrade() {
+                    app.announce_next();
+                }
+            });
+        });
+    }
+
+    /// The customer window lives on a monitor other than the till's: shown
+    /// full screen there when one is plugged in, hidden when there is none
+    /// (it never covers the till), and shown again if it was closed. Checked
+    /// on every settings change and every 30 seconds.
+    fn place_customer_window(&self) {
+        use slint::winit_030::WinitWindowAccessor;
+        use slint::winit_030::winit::window::Fullscreen;
+        // Which monitor is free: one the till is not on.
+        let target = self.ui().window().with_winit_window(|till| {
+            let here = till.current_monitor();
+            till.available_monitors().find(|m| Some(m) != here.as_ref())
+        });
+        let mut st = self.display.borrow_mut();
+        let Some(w) = st.window.as_ref().map(|w| w.clone_strong()) else { return };
+        match target {
+            // Not a desktop window (the headless drive): just show it.
+            None => {
+                if !st.shown {
+                    let _ = w.show();
+                    st.shown = true;
+                }
+            }
+            Some(None) => {
+                if st.shown {
+                    let _ = w.hide();
+                    st.shown = false;
+                    log::info!("customer display hidden: there is no second monitor");
+                }
+            }
+            Some(Some(monitor)) => {
+                let fresh = !st.shown || !w.window().is_visible();
+                if fresh {
+                    let _ = w.show();
+                    st.shown = true;
+                    log::info!("customer display on {}", monitor.name().unwrap_or_else(|| "the second monitor".into()));
+                }
+                w.window().with_winit_window(|cw| {
+                    if cw.current_monitor().as_ref() != Some(&monitor) || cw.fullscreen().is_none() {
+                        cw.set_outer_position(monitor.position());
+                        cw.set_fullscreen(Some(Fullscreen::Borderless(Some(monitor.clone()))));
+                    }
+                });
+                drop(st);
+                if fresh {
+                    // The keyboard and the scanner stay with the till.
+                    self.ui().window().with_winit_window(|till| till.focus_window());
+                }
+            }
+        }
+    }
+}
+
+fn qr(text: &str) -> Image {
+    let mut doc = Doc::new();
+    doc.qr(text.to_string(), 100);
+    let bitmap = alpha_pos_print::render(&doc, &RenderOptions { width_dots: 240, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 });
+    let rgba = bitmap.to_rgba();
+    Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba, bitmap.width, bitmap.height))
+}

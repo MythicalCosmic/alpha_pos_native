@@ -1,0 +1,1315 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: uz\n"
+
+msgid "4 digits"
+msgstr "4 ta raqam"
+
+msgid "A PIN is set. Type a new one to change it."
+msgstr "PIN oʻrnatilgan. Oʻzgartirish uchun yangisini kiriting."
+
+msgid "A beep on the kitchen screen for each new order"
+msgstr "Har bir yangi buyurtmada oshxona ekranida signal"
+
+msgid "A chime at the till when an online order comes in"
+msgstr "Onlayn buyurtma kelganda kassada qoʻngʻiroq"
+
+msgid "A chime on the order numbers board when a number is ready"
+msgstr "Raqam tayyor boʻlganda buyurtma raqamlari ekranida qoʻngʻiroq"
+
+msgid "A closed shift cannot be opened again."
+msgstr "Yopilgan smenani qayta ochib boʻlmaydi."
+
+msgid "A closed shift cannot be opened again. Enter your PIN to close it."
+msgstr "Yopilgan smenani qayta ochib boʻlmaydi. Yopish uchun PIN kodingizni kiriting."
+
+msgid "A kitchen screen shows the orders to cook instead of the till"
+msgstr "Oshxona ekrani kassa oʻrniga pishiriladigan buyurtmalarni koʻrsatadi"
+
+msgid "A new shift opens when you sign in"
+msgstr "Kirganingizda yangi smena ochiladi"
+
+msgid "A note for a dish: pick it, then tap or type"
+msgstr "Taomga izoh: taomni tanlang, keyin bosing yoki yozing"
+
+msgid "A private bot sends the owner the day's sales, cashiers and orders, and a report every morning. Run it on one computer only."
+msgstr "Shaxsiy bot egaga kunlik savdo, kassirlar va buyurtmalarni hamda har tong hisobotni yuboradi. Uni faqat bitta kompyuterda yoqing."
+
+msgid "A shift opens when a cashier signs in"
+msgstr "Smena kassir tizimga kirganda ochiladi"
+
+msgid "A virtual printer saves each receipt as a picture, to try everything out."
+msgstr "Virtual printer har bir chekni rasm qilib saqlaydi — hammasini sinab koʻrish uchun."
+
+msgid "About"
+msgstr "Dastur haqida"
+
+msgid "Accent colour"
+msgstr "Asosiy rang"
+
+msgid "Add"
+msgstr "Qoʻshish"
+
+msgid "Add a printer"
+msgstr "Printer qoʻshish"
+
+msgid "Address"
+msgstr "Manzil"
+
+msgid "Address and phone, one per line"
+msgstr "Manzil va telefon, har biri alohida qatorda"
+
+msgid "After closing, the shift cannot be opened again. The report prints and you sign out."
+msgstr "Yopilgandan keyin smenani qayta ochib boʻlmaydi. Hisobot chop etiladi va siz chiqasiz."
+
+msgid "After payment"
+msgstr "Toʻlovdan keyin"
+
+msgid "Amount"
+msgstr "Summa"
+
+msgid "Animations"
+msgstr "Animatsiya"
+
+msgid "Another member"
+msgstr "Boshqa aʼzo"
+
+msgid "Any receipt printer works: USB, network, COM or Bluetooth, with or without a driver"
+msgstr "Istalgan chek printeri ishlaydi: USB, tarmoq, COM yoki Bluetooth, drayverli yoki drayversiz"
+
+msgid "Appearance"
+msgstr "Koʻrinish"
+
+msgid "Apply"
+msgstr "Qoʻllash"
+
+msgid "As loud as the kitchen needs; the computer's own volume counts too"
+msgstr "Oshxonaga kerakli darajada baland; kompyuterning oʻz ovozi ham taʼsir qiladi"
+
+msgid "Ask a manager to sign in to change this"
+msgstr "Oʻzgartirish uchun menejer tizimga kirsin"
+
+msgid "At"
+msgstr "Vaqti"
+
+msgid "Auto"
+msgstr "Avto"
+
+msgid "Auto fits the screen"
+msgstr "Avto — ekranga moslashadi"
+
+msgid "Auto switches to Night after 19:00"
+msgstr "Avto soat 19:00 dan keyin tungi koʻrinishga oʻtadi"
+
+msgid "Back"
+msgstr "Orqaga"
+
+msgid "Back to cooking"
+msgstr "Oshxonaga qaytarish"
+
+msgid "Back to the names; you come back with your PIN. The shift stays open."
+msgstr "Ismlar roʻyxatiga qaytadi; PIN kodingiz bilan qaytasiz. Smena ochiq qoladi."
+
+msgid "Big order number"
+msgstr "Katta buyurtma raqami"
+
+msgid "Bill"
+msgstr "Hisob"
+
+msgid "Bot token from @BotFather"
+msgstr "@BotFather bergan bot tokeni"
+
+msgid "Bottom of the receipt"
+msgstr "Chek pastki qismi"
+
+msgid "Bread, taxi, small purchases: record them here"
+msgstr "Non, taksi, mayda xaridlar — shu yerga yozing"
+
+msgid "Busiest"
+msgstr "Eng gavjum"
+
+msgid "By dishes"
+msgstr "Taomlar boʻyicha"
+
+msgid "By hand"
+msgstr "Qoʻlda"
+
+msgid "Cafe name"
+msgstr "Kafe nomi"
+
+msgid "Callers show up here as the phones ring"
+msgstr "Telefon jiringlaganda qoʻngʻiroq qiluvchilar shu yerda chiqadi"
+
+msgid "Calls"
+msgstr "Qoʻngʻiroqlar"
+
+msgid "Calm"
+msgstr "Yengil"
+
+msgid "Cancel"
+msgstr "Bekor qilish"
+
+msgid "Cash"
+msgstr "Naqd pul"
+
+msgid "Cash drawer"
+msgstr "Pul qutisi"
+
+msgid "Cash in the drawer should be"
+msgstr "Kassada boʻlishi kerak"
+
+msgid "Cashier"
+msgstr "Kassir"
+
+msgid "Cashier till"
+msgstr "Kassa"
+
+msgid "Cashiers may give discounts"
+msgstr "Kassir chegirma bera oladi"
+
+msgid "Category name"
+msgstr "Kategoriya nomi"
+
+msgid "Change"
+msgstr "Qaytim"
+
+msgid "Check"
+msgstr "Tekshirish"
+
+msgid "Check again"
+msgstr "Qayta tekshirish"
+
+msgid "Check printers"
+msgstr "Printerlarni tekshirish"
+
+msgid "Checking…"
+msgstr "Tekshirilmoqda…"
+
+msgid "Clear"
+msgstr "Tozalash"
+
+msgid "Close"
+msgstr "Yopish"
+
+msgid "Close Alpha POS?"
+msgstr "Alpha POS yopilsinmi?"
+
+msgid "Close it now"
+msgstr "Hozir yopish"
+
+msgid "Close shift"
+msgstr "Smenani yopish"
+
+msgid "Close the shift"
+msgstr "Smenani yopish"
+
+msgid "Close {}"
+msgstr "Yopish: {}"
+
+msgid "Close {}?"
+msgstr "{} yopilsinmi?"
+
+msgid "Closing…"
+msgstr "Yopilmoqda…"
+
+msgid "Columns"
+msgstr "Ustunlar"
+
+msgid "Comfortable"
+msgstr "Oddiy"
+
+msgid "Comment (who got it, why)"
+msgstr "Izoh (kimga, nima uchun)"
+
+msgid "Comment for the kitchen"
+msgstr "Oshxona uchun izoh"
+
+msgid "Compact"
+msgstr "Ixcham"
+
+msgid "Confirm"
+msgstr "Tasdiqlash"
+
+msgid "Confirm payment"
+msgstr "Toʻlovni tasdiqlash"
+
+msgid "Connect"
+msgstr "Ulanish"
+
+msgid "Connect a phone"
+msgstr "Telefonni ulash"
+
+msgid "Connect a phone (QR)"
+msgstr "Telefonni ulash (QR)"
+
+msgid "Connect to the till"
+msgstr "Kassa serveriga ulanish"
+
+msgid "Connection"
+msgstr "Ulanish"
+
+msgid "Cooking"
+msgstr "Tayyorlanmoqda"
+
+msgid "Copies"
+msgstr "Nusxalar"
+
+msgid "Count"
+msgstr "Sanash"
+
+msgid "Count again"
+msgstr "Qayta sanash"
+
+msgid "Count the cash again, carefully, note by note."
+msgstr "Naqd pulni qaytadan, diqqat bilan, birma-bir sanang."
+
+msgid "Count the money"
+msgstr "Pulni sanash"
+
+msgid "Count the money, close the shift and print the Z report"
+msgstr "Pulni sanash, smenani yopish va Z hisobotni chop etish"
+
+msgid "Counted"
+msgstr "Sanaldi"
+
+msgid "Counted in all"
+msgstr "Jami sanaldi"
+
+msgid "Courier"
+msgstr "Kuryer"
+
+msgid "Courier for #"
+msgstr "Kuryer · #"
+
+msgid "Customer"
+msgstr "Mijoz"
+
+msgid "Customer phone"
+msgstr "Mijoz telefoni"
+
+msgid "Customer receipts"
+msgstr "Mijoz cheklari"
+
+msgid "Customer sees the ticket"
+msgstr "Mijoz chekni koʻradi"
+
+msgid "Customer's name"
+msgstr "Mijoz ismi"
+
+msgid "Daily report"
+msgstr "Kunlik hisobot"
+
+msgid "Delivery"
+msgstr "Yetkazish"
+
+msgid "Delivery address"
+msgstr "Yetkazish manzili"
+
+msgid "Dine in"
+msgstr "Zalda"
+
+msgid "Discount"
+msgstr "Chegirma"
+
+msgid "Discount PIN"
+msgstr "Chegirma PIN kodi"
+
+msgid "Discount code"
+msgstr "Chegirma kodi"
+
+msgid "Discount {}%"
+msgstr "Chegirma {}%"
+
+msgid "Discounts"
+msgstr "Chegirmalar"
+
+msgid "Discounts need a manager"
+msgstr "Chegirma uchun menejer kerak"
+
+msgid "Dish notes can change only before the order is sent"
+msgstr "Taom izohlari faqat buyurtma yuborilgunga qadar oʻzgaradi"
+
+msgid "Dishes on the menu"
+msgstr "Menyudagi taomlar"
+
+msgid "Done"
+msgstr "Tayyor"
+
+msgid "Download and install"
+msgstr "Yuklab olish va oʻrnatish"
+
+msgid "Draw without the graphics card"
+msgstr "Videokartasiz chizish"
+
+msgid "Earlier addresses"
+msgstr "Avvalgi manzillar"
+
+msgid "Enter your PIN"
+msgstr "PIN kodni kiriting"
+
+msgid "Every order of this shift is paid or cancelled."
+msgstr "Smenadagi har bir buyurtma toʻlangan yoki bekor qilingan."
+
+msgid "Everything this till depends on, checked in one go: send a photo of this page to support"
+msgstr "Kassa bogʻliq boʻlgan hamma narsa bir yoʻla tekshiriladi: muammo boʻlsa, shu sahifa rasmini yordamga yuboring"
+
+msgid "Find"
+msgstr "Topish"
+
+msgid "Find a Smart Coin member"
+msgstr "Smart Coin aʼzosini topish"
+
+msgid "For example \"Till 1\": helps tell computers apart"
+msgstr "Masalan «Kassa 1»: kompyuterlarni ajratish uchun"
+
+msgid "For example: everything in one bag"
+msgstr "Masalan: hammasi bitta paketda"
+
+msgid "For old PCs whose graphics drivers fail. Takes effect at the next start."
+msgstr "Videodrayveri ishlamaydigan eski kompyuterlar uchun. Keyingi ishga tushirishda qoʻllanadi."
+
+msgid "For touch screens without a keyboard"
+msgstr "Klaviaturasiz sensorli ekranlar uchun"
+
+msgid "Found on this computer"
+msgstr "Shu kompyuterda topildi"
+
+msgid "Free drink upsize"
+msgstr "Ichimlikni bepul kattalashtirish"
+
+msgid "Free sauce"
+msgstr "Bepul sous"
+
+msgid "Full"
+msgstr "Toʻliq"
+
+msgid "Full screen"
+msgstr "Toʻliq ekran"
+
+msgid "Gets the reports. Only this Telegram account can ask the bot anything."
+msgstr "Hisobotlarni oladi. Botdan faqat shu Telegram hisobi soʻray oladi."
+
+msgid "Gift"
+msgstr "Sovgʻa"
+
+msgid "Give a discount (PIN)"
+msgstr "Chegirma berish (PIN)"
+
+msgid "Guests"
+msgstr "Mehmonlar"
+
+msgid "Have everything to count at hand"
+msgstr "Sanaladigan hamma narsa qoʻlingizda boʻlsin"
+
+msgid "Hide free dishes"
+msgstr "Bepul taomlarni yashirish"
+
+msgid "High"
+msgstr "Baland"
+
+msgid "In all"
+msgstr "Jami"
+
+msgid "Incoming"
+msgstr "Kiruvchi"
+
+msgid "Its dishes, payments and actions show here"
+msgstr "Uning taomlari, toʻlovlari va amallari shu yerda"
+
+msgid "Jobs"
+msgstr "Vazifalari"
+
+msgid "Keep working"
+msgstr "Ishni davom ettirish"
+
+msgid "Keep working in it"
+msgstr "Shu smenada davom etish"
+
+msgid "Kitchen"
+msgstr "Oshxona"
+
+msgid "Kitchen screen"
+msgstr "Oshxona ekrani"
+
+msgid "Kitchen ticket when an order is sent"
+msgstr "Buyurtma yuborilganda oshxona cheki"
+
+msgid "Kitchen tickets"
+msgstr "Oshxona cheklari"
+
+msgid "Language"
+msgstr "Til"
+
+msgid "Large"
+msgstr "Katta"
+
+msgid "Large is easier on touch screens"
+msgstr "Katta — sensorli ekranda qulayroq"
+
+msgid "Link the owner"
+msgstr "Egani ulash"
+
+msgid "Loading couriers…"
+msgstr "Kuryerlar yuklanmoqda…"
+
+msgid "Loading orders…"
+msgstr "Buyurtmalar yuklanmoqda…"
+
+msgid "Loading staff…"
+msgstr "Xodimlar yuklanmoqda…"
+
+msgid "Loading the queue…"
+msgstr "Navbat yuklanmoqda…"
+
+msgid "Loading the shift…"
+msgstr "Smena yuklanmoqda…"
+
+msgid "Lock"
+msgstr "Qulflash"
+
+msgid "Log in"
+msgstr "Kirish"
+
+msgid "Logo"
+msgstr "Logotip"
+
+msgid "Look"
+msgstr "Mavzu"
+
+msgid "Looking for printers…"
+msgstr "Printerlar qidirilmoqda…"
+
+msgid "Looking for unpaid orders…"
+msgstr "Toʻlanmagan buyurtmalar qidirilmoqda…"
+
+msgid "Looking the customer up…"
+msgstr "Mijoz qidirilmoqda…"
+
+msgid "Looking…"
+msgstr "Qidirilmoqda…"
+
+msgid "Low"
+msgstr "Past"
+
+msgid "Make a one-time link and open it on the owner's phone"
+msgstr "Bir martalik havola yarating va uni ega telefonida oching"
+
+msgid "Managers can always give a discount. A cashier can only on this PC, and only after the PIN."
+msgstr "Menejer har doim chegirma bera oladi. Kassir — faqat shu kompyuterda va PIN kodni kiritgandan keyin."
+
+msgid "Managers only"
+msgstr "Faqat menejerlar uchun"
+
+msgid "Medium"
+msgstr "Oʻrta"
+
+msgid "Member price of the day"
+msgstr "Kunning aʼzolar narxi"
+
+msgid "Menu"
+msgstr "Menyu"
+
+msgid "Model"
+msgstr "Model"
+
+msgid "More lines: Wi-Fi password, opening hours…"
+msgstr "Qoʻshimcha qatorlar: Wi-Fi paroli, ish vaqti…"
+
+msgid "My count is right"
+msgstr "Sanashim toʻgʻri"
+
+msgid "Name"
+msgstr "Nomi"
+
+msgid "Network printer"
+msgstr "Tarmoq printeri"
+
+msgid "New"
+msgstr "Yangi"
+
+msgid "New Telegram or QR order"
+msgstr "Yangi Telegram yoki QR buyurtma"
+
+msgid "New category"
+msgstr "Yangi kategoriya"
+
+msgid "New customer"
+msgstr "Yangi mijoz"
+
+msgid "New key"
+msgstr "Yangi kalit"
+
+msgid "New order"
+msgstr "Yangi buyurtma"
+
+msgid "New order in the kitchen"
+msgstr "Oshxonada yangi buyurtma"
+
+msgid "New order like the last one"
+msgstr "Oxirgisidek yangi buyurtma"
+
+msgid "New orders appear here as soon as the till sends them"
+msgstr "Yangi buyurtmalar kassa yuborishi bilan shu yerda chiqadi"
+
+msgid "New tickets"
+msgstr "Yangi buyurtmalar"
+
+msgid "Next"
+msgstr "Keyingi"
+
+msgid "No PIN yet: cashiers cannot give discounts until one is set"
+msgstr "PIN hali yoʻq: u oʻrnatilmaguncha kassir chegirma bera olmaydi"
+
+msgid "No calls right now"
+msgstr "Hozircha qoʻngʻiroq yoʻq"
+
+msgid "No couriers in this branch"
+msgstr "Bu filialda kuryer yoʻq"
+
+msgid "No internet: the phone is on the order and coins are added later. Perks need internet."
+msgstr "Internet yoʻq: telefon buyurtmaga yozildi, tangalar keyin qoʻshiladi. Imtiyozlar uchun internet kerak."
+
+msgid "No open orders"
+msgstr "Ochiq buyurtma yoʻq"
+
+msgid "No open shift"
+msgstr "Ochiq smena yoʻq"
+
+msgid "No owner yet"
+msgstr "Hali ega ulanmagan"
+
+msgid "No printer here?"
+msgstr "Printer yoʻqmi?"
+
+msgid "No printer yet"
+msgstr "Hali printer yoʻq"
+
+msgid "No unpaid orders"
+msgstr "Toʻlanmagan buyurtma yoʻq"
+
+msgid "Nobody to sign in here"
+msgstr "Bu yerda kiradigan xodim yoʻq"
+
+msgid "Normal"
+msgstr "Oddiy"
+
+msgid "Not now"
+msgstr "Hozir emas"
+
+msgid "Not you?"
+msgstr "Siz emasmi?"
+
+msgid "Note"
+msgstr "Izoh"
+
+msgid "Note for the manager (optional)"
+msgstr "Menejer uchun izoh (ixtiyoriy)"
+
+msgid "Note for this dish"
+msgstr "Shu taom uchun izoh"
+
+msgid "Nothing cooking"
+msgstr "Hech narsa pishmayapti"
+
+msgid "Nothing found yet"
+msgstr "Hozircha hech narsa topilmadi"
+
+msgid "Nothing paid out"
+msgstr "Xarajat yoʻq"
+
+msgid "Nothing ready in the last hour"
+msgstr "Oxirgi bir soatda tayyor buyurtma yoʻq"
+
+msgid "Nothing to cook"
+msgstr "Pishiradigan narsa yoʻq"
+
+msgid "Nothing waiting to be handed over"
+msgstr "Berilishini kutayotgan buyurtma yoʻq"
+
+msgid "Now"
+msgstr "Hozir"
+
+msgid "Number, phone"
+msgstr "Raqam, telefon"
+
+msgid "Off"
+msgstr "Oʻchiq"
+
+msgid "Off makes weak computers faster"
+msgstr "Oʻchiq — kuchsiz kompyuterlarda tezroq"
+
+msgid "Off: this computer stays silent"
+msgstr "Oʻchiq: bu kompyuter jim turadi"
+
+msgid "Offline"
+msgstr "Oflayn"
+
+msgid "On shift"
+msgstr "Smenada"
+
+msgid "On this order"
+msgstr "Shu buyurtmaga"
+
+msgid "On-screen keyboard"
+msgstr "Ekran klaviaturasi"
+
+msgid "One payment"
+msgstr "Bitta toʻlov"
+
+msgid "Online"
+msgstr "Onlayn"
+
+msgid "Online orders the till queues for printing come out here"
+msgstr "Kassa chop etishga navbatga qoʻygan onlayn buyurtmalar shu yerda chiqadi"
+
+msgid "Only a manager can"
+msgstr "Faqat menejer bera oladi"
+
+msgid "Only these categories (none picked = every dish)"
+msgstr "Faqat shu kategoriyalar (tanlanmasa — barcha taomlar)"
+
+msgid "Open"
+msgstr "Ochish"
+
+msgid "Open a new shift?"
+msgstr "Yangi smena ochilsinmi?"
+
+msgid "Open now"
+msgstr "Hozir ochish"
+
+msgid "Open orders"
+msgstr "Ochiq buyurtmalar"
+
+msgid "Open the drawer for cash"
+msgstr "Naqd pulda pul qutisini ochish"
+
+msgid "Open the shift"
+msgstr "Smenani ochish"
+
+msgid "Opened"
+msgstr "Ochiq"
+
+msgid "Operator phones"
+msgstr "Operator telefonlari"
+
+msgid "Order details"
+msgstr "Buyurtma tafsilotlari"
+
+msgid "Order numbers board"
+msgstr "Buyurtma raqamlari tablosi"
+
+msgid "Order ready on the hall screen"
+msgstr "Zal ekranida buyurtma tayyor"
+
+msgid "Order type names"
+msgstr "Buyurtma turlari nomlari"
+
+msgid "Orders"
+msgstr "Buyurtmalar"
+
+msgid "Orders are safe. Ask the administrator to renew the licence, then check again."
+msgstr "Buyurtmalar saqlangan. Administratordan litsenziyani yangilashni soʻrang, keyin qayta tekshiring."
+
+msgid "Orders marked ready show here; a wrong one can go back to cooking"
+msgstr "Tayyor deb belgilangan buyurtmalar shu yerda; xato belgilanganini oshxonaga qaytarish mumkin"
+
+msgid "Orders of only drinks or ready products never print by themselves. Print always works."
+msgstr "Faqat ichimlik yoki tayyor mahsulotlardan iborat buyurtmalar oʻzi chop etilmaydi. Qoʻlda chop etish har doim ishlaydi."
+
+msgid "Orders this shift: {}"
+msgstr "Smenadagi buyurtmalar: {}"
+
+msgid "Outgoing"
+msgstr "Chiquvchi"
+
+msgid "Owner"
+msgstr "Ega"
+
+msgid "PIN length"
+msgstr "PIN uzunligi"
+
+msgid "Page {} of {}"
+msgstr "{}-sahifa / {}"
+
+msgid "Paid"
+msgstr "Toʻlangan"
+
+msgid "Paid out"
+msgstr "Xarajatlar"
+
+msgid "Paid out of the drawer"
+msgstr "Kassadan chiqimlar"
+
+msgid "Paid out of the drawer: {}"
+msgstr "Kassadan berilgan: {}"
+
+msgid "Paid: stays ready"
+msgstr "Toʻlangan: tayyor qoladi"
+
+msgid "Part"
+msgstr "Qisman"
+
+msgid "Pay"
+msgstr "Toʻlash"
+
+msgid "Pay out"
+msgstr "Xarajat"
+
+msgid "Pay out of the drawer"
+msgstr "Kassadan pul chiqarish"
+
+msgid "Paying…"
+msgstr "Toʻlanmoqda…"
+
+msgid "Payments"
+msgstr "Toʻlovlar"
+
+msgid "Perk"
+msgstr "Imtiyoz"
+
+msgid "Phone number"
+msgstr "Telefon raqami"
+
+msgid "Pick an order"
+msgstr "Buyurtmani tanlang"
+
+msgid "Pick the model or the paper width. Not sure? Choose a generic one and print the test page: its ruler shows the right width."
+msgstr "Model yoki qogʻoz kengligini tanlang. Bilmasangiz — umumiysini tanlab, sinov sahifasini chop eting: chizgʻich toʻgʻri kenglikni koʻrsatadi."
+
+msgid "Plug the printer in and switch it on, or type its network address"
+msgstr "Printerni ulang va yoqing yoki tarmoq manzilini yozing"
+
+msgid "Preparing"
+msgstr "Tayyorlanmoqda"
+
+msgid "Preview"
+msgstr "Koʻrinishi"
+
+msgid "Print"
+msgstr "Chop etish"
+
+msgid "Print Telegram orders"
+msgstr "Telegram buyurtmalarini chop etish"
+
+msgid "Print a test page"
+msgstr "Sinov sahifasi"
+
+msgid "Print an X report to see the day so far: it does not close the shift."
+msgstr "Kun natijasini koʻrish uchun X hisobotni chop eting: u smenani yopmaydi."
+
+msgid "Print receipt"
+msgstr "Chekni chop etish"
+
+msgid "Print the report again"
+msgstr "Hisobotni qayta chop etish"
+
+msgid "Print through the Windows driver"
+msgstr "Windows drayveri orqali chop etish"
+
+msgid "Printer"
+msgstr "Printer"
+
+msgid "Printers"
+msgstr "Printerlar"
+
+msgid "Printing…"
+msgstr "Chop etilmoqda…"
+
+msgid "Priority"
+msgstr "Navbatsiz"
+
+msgid "QR code"
+msgstr "QR kod"
+
+msgid "Quick cash amounts"
+msgstr "Tez naqd summalar"
+
+msgid "Ready"
+msgstr "Tayyor"
+
+msgid "Ready to close"
+msgstr "Yopishga tayyor"
+
+msgid "Ready — please collect"
+msgstr "Tayyor — olib keting"
+
+msgid "Reason"
+msgstr "Sabab"
+
+msgid "Receipt"
+msgstr "Chek"
+
+msgid "Receipt: {}"
+msgstr "Chek: {}"
+
+msgid "Receipts, bills, Telegram orders and shift reports"
+msgstr "Cheklar, hisoblar, Telegram buyurtmalari va smena hisobotlari"
+
+msgid "Received"
+msgstr "Qabul qilindi"
+
+msgid "Recently"
+msgstr "Yaqinda"
+
+msgid "Recommended"
+msgstr "Tavsiya"
+
+msgid "Record every pay-out before counting: it changes the cash that should be in the drawer."
+msgstr "Sanashdan oldin har bir xarajatni yozing: u kassada boʻlishi kerak boʻlgan naqd pulni oʻzgartiradi."
+
+msgid "Remove from order"
+msgstr "Buyurtmadan olib tashlash"
+
+msgid "Repeat the last order"
+msgstr "Oxirgi buyurtmani takrorlash"
+
+msgid "Reports"
+msgstr "Hisobotlar"
+
+msgid "Save"
+msgstr "Saqlash"
+
+msgid "Scan Smart Coin card"
+msgstr "Smart Coin kartani skanerlang"
+
+msgid "Scan it once in the operator app on the phone. The phone remembers this computer."
+msgstr "Telefondagi operator ilovasida bir marta skanerlang. Telefon bu kompyuterni eslab qoladi."
+
+msgid "Scan their QR, or type their phone or the 11 digits under the QR"
+msgstr "QR ni skanerlang yoki telefonni yoki QR ostidagi 11 ta raqamni yozing"
+
+msgid "Scan with the owner's phone camera, or open the link in Telegram. It works once, for 10 minutes."
+msgstr "Ega telefoni kamerasi bilan skanerlang yoki havolani Telegramda oching. U bir marta, 10 daqiqa ishlaydi."
+
+msgid "Screens"
+msgstr "Ekranlar"
+
+msgid "Screens, receipts and messages"
+msgstr "Ekranlar, cheklar va xabarlar"
+
+msgid "Search the menu"
+msgstr "Menyudan qidirish"
+
+msgid "Search the network"
+msgstr "Tarmoqdan qidirish"
+
+msgid "Searching…"
+msgstr "Qidirilmoqda…"
+
+msgid "Second monitor"
+msgstr "Ikkinchi monitor"
+
+msgid "Send a test report"
+msgstr "Sinov hisobotini yuborish"
+
+msgid "Send the finished day every morning"
+msgstr "Har tong tugagan kunni yuborish"
+
+msgid "Sending…"
+msgstr "Yuborilmoqda…"
+
+msgid "Settings"
+msgstr "Sozlamalar"
+
+msgid "Settings file"
+msgstr "Sozlamalar fayli"
+
+msgid "Shift"
+msgstr "Smena"
+
+msgid "Short tones so nobody misses an order. Each can be switched off, and tested here."
+msgstr "Hech kim buyurtmani oʻtkazib yubormasligi uchun qisqa ovozlar. Har birini oʻchirish va shu yerda sinab koʻrish mumkin."
+
+msgid "Show them"
+msgstr "Koʻrsatish"
+
+msgid "Show unpaid"
+msgstr "Toʻlanmaganlar"
+
+msgid "Shown on a second screen next to this one"
+msgstr "Yonidagi ikkinchi ekranda koʻrsatiladi"
+
+msgid "Sign out"
+msgstr "Chiqish"
+
+msgid "Size and motion"
+msgstr "Oʻlcham va harakat"
+
+msgid "Small"
+msgstr "Kichik"
+
+msgid "Smart Coin code"
+msgstr "Smart Coin kodi"
+
+msgid "Smart Coin earned"
+msgstr "Smart Coin tangalari"
+
+msgid "Smart Coin gift dishes cost 0 and are added by scanning"
+msgstr "Smart Coin sovgʻa taomlari 0 soʻm va skanerlab qoʻshiladi"
+
+msgid "Smart Coin line for members"
+msgstr "Aʼzolar uchun Smart Coin qatori"
+
+msgid "Soft colour"
+msgstr "Yumshoq rang"
+
+msgid "Sold out"
+msgstr "Tugagan"
+
+msgid "Solid colour"
+msgstr "Toʻq rang"
+
+msgid "Sounds"
+msgstr "Ovozlar"
+
+msgid "Sounds on"
+msgstr "Ovozlar yoqilgan"
+
+msgid "Spacing"
+msgstr "Zichlik"
+
+msgid "Split evenly"
+msgstr "Teng boʻlish"
+
+msgid "Staff"
+msgstr "Xodimlar"
+
+msgid "Start as"
+msgstr "Boshlanishi"
+
+msgid "Status"
+msgstr "Holat"
+
+msgid "Street, house, flat, landmark"
+msgstr "Koʻcha, uy, xonadon, moʻljal"
+
+msgid "Subtotal"
+msgstr "Jami"
+
+msgid "Suppliers"
+msgstr "Yetkazib beruvchilar"
+
+msgid "Sure?"
+msgstr "Ishonchingiz komilmi?"
+
+msgid "Switch off"
+msgstr "Oʻchirish"
+
+msgid "Switch on operator phones to receive calls."
+msgstr "Qoʻngʻiroqlarni olish uchun operator telefonlarini yoqing."
+
+msgid "Switch on operator phones to see callers"
+msgstr "Qoʻngʻiroq qiluvchilarni koʻrish uchun operator telefonlarini yoqing"
+
+msgid "Take payment or cancel them: the till does not close a shift with unpaid orders."
+msgstr "Ularni toʻlang yoki bekor qiling: kassa toʻlanmagan buyurtmali smenani yopmaydi."
+
+msgid "Takeaway"
+msgstr "Olib ketish"
+
+msgid "Tap a portion to give it to the chosen guest"
+msgstr "Porsiyani bosing — u tanlangan mehmonga oʻtadi"
+
+msgid "Tap a row, then type the amount on the keypad. Cash is required; cards and Payme are optional. The till compares it afterwards."
+msgstr "Qatorni tanlang va summani klaviaturada yozing. Naqd pul majburiy; karta va Payme ixtiyoriy. Kassa keyin solishtiradi."
+
+msgid "Tap dishes on the menu to add them"
+msgstr "Qoʻshish uchun menyudagi taomga bosing"
+
+msgid "Tap your name, then enter your PIN"
+msgstr "Ismingizni tanlang va PIN kodni kiriting"
+
+msgid "Telegram and QR orders that wait for a yes"
+msgstr "Tasdiq kutayotgan Telegram va QR buyurtmalar"
+
+msgid "Telegram reports for the owner"
+msgstr "Ega uchun Telegram hisobotlari"
+
+msgid "Test"
+msgstr "Sinash"
+
+msgid "Text size"
+msgstr "Matn oʻlchami"
+
+msgid "Thank you!"
+msgstr "Rahmat!"
+
+msgid "Thank you! See you again."
+msgstr "Rahmat! Yana kutib qolamiz."
+
+msgid "The PIN is checked as soon as this many digits are typed"
+msgstr "PIN shuncha raqam yozilishi bilan tekshiriladi"
+
+msgid "The PIN set in Settings → Payments"
+msgstr "Sozlamalar → Toʻlovlar boʻlimidagi PIN"
+
+msgid "The Z report prints by itself when a receipt printer is set. Sign out so the next cashier can open their shift."
+msgstr "Chek printeri sozlangan boʻlsa, Z hisobot oʻzi chop etiladi. Keyingi kassir smenasini ochishi uchun chiqing."
+
+msgid "The address of the PC that runs Alpha POS (the server), e.g. 192.168.1.20"
+msgstr "Alpha POS server oʻrnatilgan kompyuter manzili, masalan 192.168.1.20"
+
+msgid "The address where new versions are published (an update manifest). Empty means no automatic updates."
+msgstr "Yangi versiyalar eʼlon qilinadigan manzil (yangilanish manifesti). Boʻsh boʻlsa — avtomatik yangilanish yoʻq."
+
+msgid "The amount leaves the drawer and shows on the shift"
+msgstr "Summa kassadan chiqadi va smenada koʻrinadi"
+
+msgid "The business day runs from 07:00 to 03:00"
+msgstr "Ish kuni 07:00 dan 03:00 gacha"
+
+msgid "The cash does not match"
+msgstr "Naqd pul toʻgʻri kelmadi"
+
+msgid "The cash in the drawer is counted blind when the shift closes"
+msgstr "Kassadagi naqd pul smena yopilganda koʻr-koʻrona sanaladi"
+
+msgid "The cash in the drawer, the card terminal's day report (Uzcard, Humo) and Payme."
+msgstr "Kassadagi naqd pul, karta terminalining kunlik hisoboti (Uzcard, Humo) va Payme."
+
+msgid "The cashier types the PIN first"
+msgstr "Kassir avval PIN kiritadi"
+
+msgid "The colour of the main buttons"
+msgstr "Asosiy tugmalar rangi"
+
+msgid "The computer that runs Alpha POS for this branch"
+msgstr "Shu filial uchun Alpha POS ishlaydigan kompyuter"
+
+msgid "The day so far on paper; the shift stays open"
+msgstr "Kun natijasi qogʻozda; smena ochiq qoladi"
+
+msgid "The dishes to cook, in large type"
+msgstr "Pishiriladigan taomlar, yirik harflarda"
+
+msgid "The drawer's cable goes into this printer"
+msgstr "Pul qutisi kabeli shu printerga ulangan"
+
+msgid "The full shift report with the count and the difference, for signing"
+msgstr "Sanash va farq bilan toʻliq smena hisoboti, imzo uchun"
+
+msgid "The kitchen queue is not available"
+msgstr "Oshxona navbati mavjud emas"
+
+msgid "The notes customers usually hand over, separated by commas. Empty: the next round amounts."
+msgstr "Mijozlar odatda beradigan pullar, vergul bilan. Boʻsh: keyingi yaxlit summalar."
+
+msgid "The order is empty"
+msgstr "Buyurtma boʻsh"
+
+msgid "The sales and the money taken from now on go into this shift. At the end of the day it is closed with a count."
+msgstr "Bundan buyon savdo va olingan pul shu smenaga yoziladi. Kun oxirida u pulni sanab yopiladi."
+
+msgid "The scanner works on any screen: no need to open this first"
+msgstr "Skaner istalgan ekranda ishlaydi — buni oldindan ochish shart emas"
+
+msgid "The till does not answer"
+msgstr "Kassa serveri javob bermayapti"
+
+msgid "The till fills the whole screen, without a title bar. Off makes it an ordinary window."
+msgstr "Kassa butun ekranni egallaydi, sarlavha satrisiz. Oʻchirilsa, oddiy oyna boʻladi."
+
+msgid "The till has no active cashiers or managers. Add them in the admin panel."
+msgstr "Kassada faol kassir yoki menejer yoʻq. Ularni admin panelda qoʻshing."
+
+msgid "The till has no active chefs or managers. Add them in the admin panel, or make this PC a till in Settings."
+msgstr "Kassada faol oshpaz yoki menejer yoʻq. Ularni admin panelda qoʻshing yoki Sozlamalarda bu kompyuterni kassa qiling."
+
+msgid "The till stops taking orders until it is opened again."
+msgstr "Kassa qayta ochilmaguncha buyurtma qabul qilmaydi."
+
+msgid "The till's licence is not active"
+msgstr "Kassa litsenziyasi faol emas"
+
+msgid "There is a difference"
+msgstr "Farq bor"
+
+msgid "This computer"
+msgstr "Bu kompyuter"
+
+msgid "This computer plays no sounds: they play on the Windows till. The switches still save."
+msgstr "Bu kompyuter ovoz chiqarmaydi: ovozlar Windows kassada chalinadi. Sozlamalar baribir saqlanadi."
+
+msgid "This computer's ID"
+msgstr "Kompyuter identifikatori"
+
+msgid "Till 1"
+msgstr "Kassa 1"
+
+msgid "Till address"
+msgstr "Server manzili"
+
+msgid "Till connection"
+msgstr "Kassa serveri"
+
+msgid "Till printer"
+msgstr "Kassa printeri"
+
+msgid "Till server"
+msgstr "Kassa serveri"
+
+msgid "Time"
+msgstr "Vaqt"
+
+msgid "To"
+msgstr "Kimga"
+
+msgid "To cook"
+msgstr "Pishirish kerak"
+
+msgid "To kitchen"
+msgstr "Oshxonaga"
+
+msgid "To pay"
+msgstr "Toʻlanadi"
+
+msgid "To whom"
+msgstr "Kimga"
+
+msgid "To whom: type a staff or supplier name"
+msgstr "Kimga: xodim yoki yetkazib beruvchi ismini yozing"
+
+msgid "Top of the receipt"
+msgstr "Chek yuqori qismi"
+
+msgid "Total"
+msgstr "Jami"
+
+msgid "Try again"
+msgstr "Qayta urinish"
+
+msgid "Under the QR: \"Order in Telegram\""
+msgstr "QR ostida: «Telegramda buyurtma bering»"
+
+msgid "Unlink"
+msgstr "Uzish"
+
+msgid "Unpaid"
+msgstr "Toʻlanmagan"
+
+msgid "Updates"
+msgstr "Yangilanishlar"
+
+msgid "Use"
+msgstr "Tanlash"
+
+msgid "Usually orders"
+msgstr "Odatda buyuradi"
+
+msgid "Virtual printer"
+msgstr "Virtual printer"
+
+msgid "Volume"
+msgstr "Ovoz balandligi"
+
+msgid "Welcome!"
+msgstr "Xush kelibsiz!"
+
+msgid "What for"
+msgstr "Nima uchun"
+
+msgid "What happened? (required)"
+msgstr "Nima boʻldi? (majburiy)"
+
+msgid "What you counted is not what the till expects. Count the drawer again: notes stuck together, money in another place."
+msgstr "Sanaganingiz kassa kutganiga toʻgʻri kelmadi. Qayta sanang: yopishib qolgan pullar, boshqa joydagi pul."
+
+msgid "When sent"
+msgstr "Yuborilganda"
+
+msgid "When things print"
+msgstr "Qachon chop etiladi"
+
+msgid "White cards"
+msgstr "Oq kartalar"
+
+msgid "White cards are the calmest; colour makes categories easier to tell apart"
+msgstr "Oq kartalar eng sokin; rang esa boʻlimlarni ajratishni osonlashtiradi"
+
+msgid "Who is at the till?"
+msgstr "Kassada kim?"
+
+msgid "Who is in the kitchen?"
+msgstr "Oshxonada kim?"
+
+msgid "Without a courier"
+msgstr "Kuryersiz"
+
+msgid "Works with any printer that has a driver; cutting and the drawer follow the driver's own settings"
+msgstr "Drayveri bor istalgan printer bilan ishlaydi; kesish va pul qutisi drayver sozlamalariga bogʻliq"
+
+msgid "Write what happened in the note: the manager sees it on the report."
+msgstr "Nima boʻlganini izohda yozing: menejer uni hisobotda koʻradi."
+
+msgid "Wrong PIN"
+msgstr "PIN notoʻgʻri"
+
+msgid "X report"
+msgstr "X hisobot"
+
+msgid "Yes, close it"
+msgstr "Ha, yopish"
+
+msgid "Your order number"
+msgstr "Buyurtma raqamingiz"
+
+msgid "Your order will show up here"
+msgstr "Buyurtmangiz shu yerda koʻrinadi"
+
+msgid "Your own words on the buttons, the board and the receipts; empty keeps the standard name"
+msgstr "Tugmalar, buyurtmalar roʻyxati va cheklardagi oʻz soʻzlaringiz; boʻsh qolsa — standart nom"
+
+msgid "Z report when a shift closes"
+msgstr "Smena yopilganda Z hisobot"
+
+msgid "change"
+msgstr "qaytim"
+
+msgid "coins"
+msgstr "tanga"
+
+msgid "gifts waiting"
+msgstr "ta sovgʻa kutmoqda"
+
+msgid "no dishes yet"
+msgstr "hali taom yoʻq"
+
+msgid "not counted"
+msgstr "sanalmagan"
+
+msgid "optional"
+msgstr "ixtiyoriy"
+
+msgid "or tap to type the code or phone"
+msgstr "yoki kod yoki telefonni yozing"
+
+msgid "required"
+msgstr "majburiy"
+
+msgid "sum"
+msgstr "soʻm"
+
+msgid "to pay"
+msgstr "toʻlaydi"
+
+msgid "type it"
+msgstr "kiriting"
+
+msgid "{} gifts"
+msgstr "{} ta sovgʻa"
+
+msgid "{} is still open"
+msgstr "{} hali ochiq"
+
+msgid "{} items"
+msgstr "{} ta mahsulot"
+
+msgid "{} paid"
+msgstr "{} toʻladi"
+
+msgid "{} sizes"
+msgstr "{} xil"
+
+msgid "{} unpaid orders"
+msgstr "{} ta toʻlanmagan buyurtma"

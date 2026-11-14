@@ -1,0 +1,1053 @@
+// Shared state the Rust side fills in. Screens read these globals and call
+// their callbacks; Rust owns every rule (prices, totals, permissions).
+import { CategoryData, ProductData, LineData, MemberData } from "components/pos.slint";
+import { SegmentItem } from "components/basics.slint";
+
+export enum Screen { connect, staff, pin, order, orders, shift, settings, kitchen }
+
+export struct StaffData {
+    id: int,
+    name: string,
+    initials: string,
+    role: string,
+    on-shift: bool,
+    tone: color,
+}
+
+// Login: who is at the till, their PIN (only its length lives here; the
+// digits stay in Rust) and the till connection.
+export global Login {
+    in-out property <[StaffData]> staff;
+    // A kitchen PC: the picker asks who is cooking.
+    in-out property <bool> kitchen: false;
+    in-out property <int> picked: -1;
+    in-out property <string> picked-name;
+    in-out property <string> picked-initials;
+    in-out property <string> picked-role;
+    in-out property <color> picked-tone: #2F6BDB;
+    in-out property <int> pin-length: 0;
+    in-out property <int> pin-max: 4;
+    in-out property <bool> busy: false;
+    in-out property <string> error;
+    in-out property <length> shake-x: 0px;
+    in-out property <string> server;
+    in-out property <string> server-state; // "", "checking", "ok", "fail"
+    in-out property <string> server-error;
+    in-out property <string> version;
+    in-out property <string> loading; // text while the menu loads after login
+    // "Open a new shift?" before the sign-in that opens it.
+    in-out property <bool> open-shift-ask: false;
+    // The PIN screen says the sign-in opens a new shift.
+    in-out property <bool> opens-shift: false;
+    in-out property <string> open-shift-time;
+    in-out property <string> open-shift-note;
+    callback open-shift-yes();
+    callback open-shift-no();
+    callback pick(int);
+    callback digit(string);
+    callback backspace();
+    callback clear-pin();
+    callback submit();
+    callback back();
+    callback connect(string);
+    callback open-connect();
+    callback reload-staff();
+}
+
+// One short message at the bottom of the screen.
+export global Toast {
+    in-out property <string> text;
+    in-out property <string> tone; // "", "good", "bad"
+    in-out property <bool> shown: false;
+}
+
+export global Nav {
+    in-out property <Screen> screen: Screen.order;
+    // "Close Alpha POS?" while someone is signed in.
+    in-out property <bool> confirm-quit: false;
+    callback go(Screen);
+    callback quit();
+}
+
+export global Session {
+    in-out property <string> tenant: "";
+    in-out property <string> branch: "";
+    in-out property <string> staff-name: "";
+    in-out property <string> staff-initials: "";
+    in-out property <string> staff-role: "";
+    in-out property <bool> online: true;
+    in-out property <bool> shift-open: true;
+    in-out property <int> calls: 0;
+    in-out property <int> open-orders: 0;
+    in-out property <string> clock: "";
+    // "Payshanba, 12-noyabr": under the big clock on the login screen.
+    in-out property <string> date: "";
+    // This PC is a kitchen screen: the top bar shows the queue, not the till.
+    in-out property <bool> kitchen-mode: false;
+    // A newer version is ready to install ("v0.2.0"), shown in the top bar.
+    in-out property <string> update: "";
+    // The menu under the person's name: lock, close the shift, X report.
+    in-out property <bool> menu-open: false;
+    // "Smena #191 · 19:55 dan beri", in that menu.
+    in-out property <string> shift-label: "";
+    callback lock();
+    callback close-shift();
+    callback print-x();
+}
+
+// One size of a dish sold in sizes ("Katta 85 000").
+export struct SizeOption {
+    id: int,
+    label: string,
+    price: string,
+    in-cart: int,
+}
+
+export global OrderState {
+    // The till server has Smart Coin (older ones do not: the slot goes).
+    in-out property <bool> coins-available: true;
+    in-out property <[CategoryData]> categories;
+    in-out property <int> category: 0;
+    in-out property <[ProductData]> products;
+    in-out property <string> search;
+    in-out property <bool> photo-mode: true;
+    in-out property <int> columns: 0; // 0 = fit to width
+
+    in-out property <[SegmentItem]> order-types;
+    in-out property <int> order-type: 0;
+    in-out property <string> order-label;
+    in-out property <string> order-tag;
+
+    in-out property <[LineData]> lines;
+    in-out property <int> selected-line: -1;
+    in-out property <MemberData> member;
+    in-out property <bool> scanner-ready: true;
+
+    in-out property <string> subtotal;
+    in-out property <string> discount;
+    in-out property <string> coins-earn;
+    in-out property <string> total;
+    in-out property <bool> can-pay: false;
+    // The order is on its way to the till: Pay, Send and Bill wait.
+    in-out property <bool> sending: false;
+
+    callback pick-category(int);
+    callback search-edited(string);
+    callback add-product(int);
+    // A tap on a menu tile: a dish is added, a dish with sizes asks which.
+    callback tile-tapped(int);
+    in-out property <bool> sizes-open: false;
+    in-out property <string> sizes-title;
+    in-out property <[SizeOption]> size-options;
+    callback pick-size(int);
+    callback line-tapped(int);
+    callback line-minus(int);
+    callback line-plus(int);
+    callback pick-order-type(int);
+    callback member-open();
+    callback member-detach();
+    callback member-type-code();
+    callback pay();
+    callback hold();
+    callback print-bill();
+    callback clear();
+    callback open-details();
+}
+
+// Every key passes through here first (see AppWindow): a USB QR scanner
+// types its code and Enter in a few milliseconds, on any screen.
+export global Scanner {
+    pure callback key(string) -> bool;
+}
+
+export struct MethodData {
+    code: string,
+    label: string,
+    tone: color,
+    icon: image,
+}
+
+export struct TenderData {
+    label: string,
+    amount: string,
+    tone: color,
+}
+
+// The payment sheet. Amounts are formatted by Rust; Rust owns every rule
+// (what covers the bill, cash change, retries).
+// One line of the order on the pay sheet. `units` holds, for each portion,
+// the guest it belongs to when the bill is split by dishes.
+export struct PayLine {
+    key: int,
+    name: string,
+    qty: int,
+    total: string,
+    units: [int],
+}
+
+// One guest of a split bill.
+export struct GuestRow {
+    label: string,
+    share: string,
+    method: string,
+    paid: bool,
+    // Nothing given to this guest yet (by dishes): no share to pay.
+    empty: bool,
+    change: string,
+    tone: color,
+}
+
+export global Payment {
+    in-out property <bool> open: false;
+    in-out property <string> order-label;
+    in-out property <string> total;
+    in-out property <string> subtotal;
+    in-out property <string> discount;
+    in-out property <string> discount-code;
+    in-out property <int> items;
+    in-out property <[MethodData]> methods;
+    in-out property <string> method;
+    in-out property <string> entry;
+    in-out property <bool> entry-fresh: true;
+    in-out property <[TenderData]> tenders;
+    in-out property <string> remaining;
+    in-out property <string> change;
+    in-out property <[string]> quick;
+    in-out property <bool> can-confirm: false;
+    in-out property <bool> can-split: false;
+    in-out property <bool> can-discount: false;
+    // "open" (may discount), "pin" (a cashier: ask the PIN first),
+    // "blocked" (managers only).
+    in-out property <string> discount-mode: "blocked";
+    in-out property <[string]> percent-options;
+    // The pay-time percent ("10") and what it takes off ("-14 800").
+    in-out property <string> percent;
+    in-out property <string> percent-amount;
+    // The order's dishes, on the left of the sheet.
+    in-out property <[PayLine]> lines;
+    // Splitting the bill: 0 one payment, 1 evenly, 2 by dishes.
+    in-out property <int> split-mode: 0;
+    in-out property <[GuestRow]> guests;
+    in-out property <int> guest: 0;
+    in-out property <bool> all-paid: false;
+    // What every guest gets back, together.
+    in-out property <string> split-change;
+    in-out property <[color]> guest-tones: [#2F6BDB, #C94C00, #1F9AA0, #7A5AC8, #C0508A, #3E9B5B, #9A7A20, #D23B3B];
+    callback set-split-mode(int);
+    callback set-guest-count(int);
+    callback pick-guest(int);
+    callback assign-unit(int, int);
+    callback guest-paid();
+    callback guest-undo(int);
+    in-out property <bool> pin-open: false;
+    in-out property <int> pin-length: 0;
+    in-out property <bool> pin-wrong: false;
+    in-out property <bool> busy: false;
+    in-out property <string> error;
+    in-out property <bool> done: false;
+    in-out property <string> done-title;
+    in-out property <string> done-change;
+    in-out property <string> member-note;
+    callback pick-method(string);
+    callback key(string);
+    callback quick-amount(int);
+    callback add-tender();
+    callback remove-tender(int);
+    callback apply-discount(string);
+    callback remove-discount();
+    callback set-percent(string);
+    callback ask-pin();
+    callback pin-key(string);
+    callback close-pin();
+    callback confirm();
+    callback close();
+    callback new-order();
+    callback print();
+}
+
+// --- Orders board ------------------------------------------------------------
+
+export struct OrderRow {
+    id: int,
+    number: string,
+    time: string,
+    age: string,
+    origin: string, // "pos", "telegram", "qr"
+    origin-label: string,
+    kind: int, // 0 dine in, 1 takeaway, 2 delivery
+    kind-label: string,
+    status: string, // "open", "preparing", "ready", "completed", "cancelled"
+    status-label: string,
+    paid: bool,
+    total: string,
+    summary: string,
+    customer: string,
+    priority: bool,
+    fresh: bool,
+    // How long it has waited: 0 fine, 1 over 10 minutes, 2 over 20.
+    late: int,
+}
+
+export struct DetailLine {
+    name: string,
+    qty: int,
+    unit: string,
+    total: string,
+    detail: string,
+    kind: string, // "", "gift", "perk"
+    ready: bool,
+}
+
+export struct DetailPayment {
+    label: string,
+    amount: string,
+    tone: color,
+}
+
+export struct OrderDetail {
+    id: int,
+    number: string,
+    status: string,
+    status-label: string,
+    origin: string,
+    origin-label: string,
+    kind: int,
+    kind-label: string,
+    paid: bool,
+    priority: bool,
+    time: string,
+    cashier: string,
+    customer: string,
+    address: string,
+    note: string,
+    lines: [DetailLine],
+    subtotal: string,
+    discount: string,
+    total: string,
+    payments: [DetailPayment],
+    progress: string,
+    courier: string,
+}
+
+export struct CourierRow {
+    pk: int,
+    name: string,
+    detail: string,
+    online: bool,
+    current: bool,
+}
+
+// Every order of the day. Rust decides which actions an order allows and
+// what the main button says; the screen only shows them.
+export global Orders {
+    in-out property <[OrderRow]> rows;
+    // Active and online orders as a board: new, preparing, ready.
+    in-out property <bool> board-mode: true;
+    in-out property <[OrderRow]> col-new;
+    in-out property <[OrderRow]> col-cooking;
+    in-out property <[OrderRow]> col-ready;
+    in-out property <[SegmentItem]> filters;
+    in-out property <int> filter: 0;
+    in-out property <string> query;
+    in-out property <bool> loading: false;
+    in-out property <string> empty-title;
+    in-out property <string> empty-text;
+    in-out property <int> selected: -1;
+    in-out property <bool> has-detail: false;
+    in-out property <OrderDetail> detail;
+    in-out property <string> primary; // "accept", "pay", "ready", "complete" or ""
+    in-out property <string> primary-label;
+    in-out property <bool> can-edit;
+    in-out property <bool> can-print;
+    in-out property <bool> can-cancel;
+    in-out property <string> cancel-label;
+    in-out property <bool> busy: false;
+    // The cancel / refund sheet.
+    in-out property <bool> cancel-open: false;
+    in-out property <string> cancel-title;
+    in-out property <string> cancel-note;
+    in-out property <[string]> reasons;
+    in-out property <int> reason: -1;
+    // Couriers for delivery orders.
+    in-out property <bool> can-courier: false;
+    in-out property <bool> couriers-open: false;
+    in-out property <bool> couriers-loading: false;
+    in-out property <[CourierRow]> couriers;
+    callback pick-filter(int);
+    callback search(string);
+    callback select(int);
+    callback refresh();
+    callback primary-action();
+    callback edit();
+    callback print();
+    callback cancel-ask();
+    callback cancel-pick(int);
+    callback cancel-confirm();
+    callback cancel-close();
+    callback courier-ask();
+    callback courier-pick(int);
+    callback courier-clear();
+    callback courier-close();
+}
+
+// --- Settings ----------------------------------------------------------------
+
+export struct LookData {
+    key: string,
+    name: string,
+    canvas: color,
+    surface: color,
+    ink: color,
+    accent: color,
+    text: color,
+}
+
+// Per-PC preferences. Every change applies at once and is saved by Rust.
+export global Prefs {
+    in-out property <int> section: 0;
+    in-out property <bool> discount-cashiers: false;
+    // The till fills the screen (kiosk); a window only when a manager says so.
+    in-out property <bool> windowed: false;
+    // Dishes on the menu: 0 white cards, 1 soft colour, 2 solid colour.
+    in-out property <int> tile-style: 0;
+    callback set-tile-style(int);
+    callback set-windowed(bool);
+    in-out property <bool> discount-pin-set: false;
+    callback set-discount-cashiers(bool);
+    callback set-discount-pin(string);
+    // The cash amounts on the pay sheet, as typed ("50 000, 100 000").
+    in-out property <string> quick-cash;
+    callback set-quick-cash(string);
+    in-out property <[LookData]> looks;
+    in-out property <string> look;
+    in-out property <[color]> accents;
+    in-out property <int> accent: -1; // -1 = the look's own
+    in-out property <int> density: 1;
+    in-out property <int> text-size: 1;
+    in-out property <int> motion: 0;
+    in-out property <int> columns: 0;
+    in-out property <bool> hide-free: true;
+    in-out property <int> default-type: 0;
+    in-out property <int> customer-display: 0;
+    in-out property <int> device-role: 0;
+    // Sounds: each one on its own, and how loud (0 low, 1 medium, 2 high).
+    in-out property <bool> sound-online: true;
+    in-out property <bool> sound-kitchen: true;
+    in-out property <bool> sound-ready: true;
+    in-out property <int> sound-volume: 1;
+    // This computer plays sounds (the Windows till does; a test PC may not).
+    in-out property <bool> sounds-here: true;
+    in-out property <string> server;
+    in-out property <string> server-state; // "", "checking", "ok", "fail"
+    in-out property <string> server-note;
+    in-out property <string> device-name;
+    in-out property <int> language: 0;
+    in-out property <int> pin-length: 0;
+    in-out property <string> version;
+    in-out property <string> device-id;
+    in-out property <string> config-path;
+    in-out property <bool> can-manage: false;
+    in-out property <bool> keyboard: true;
+    in-out property <[string]> order-labels: ["", "", ""];
+    in-out property <bool> software-drawing: false;
+    in-out property <bool> sounds: true;
+    // Updates.
+    in-out property <string> update-url;
+    in-out property <string> update-state; // "", "checking", "latest", "available", "downloading", "failed"
+    in-out property <string> update-note;
+    in-out property <string> update-version;
+    in-out property <float> update-progress: 0;
+    callback pick-section(int);
+    callback pick-look(string);
+    callback pick-accent(int);
+    callback set-density(int);
+    callback set-text-size(int);
+    callback set-motion(int);
+    callback set-columns(int);
+    callback set-hide-free(bool);
+    callback set-default-type(int);
+    callback set-customer-display(int);
+    callback set-device-role(int);
+    callback set-sound-online(bool);
+    callback set-sound-kitchen(bool);
+    callback set-sound-ready(bool);
+    callback set-sound-volume(int);
+    // 0 the chime, 1 the kitchen beep.
+    callback test-sound(int);
+    callback check-server(string);
+    callback set-device-name(string);
+    callback set-language(int);
+    callback set-pin-length(int);
+    callback set-keyboard(bool);
+    callback set-update-url(string);
+    callback set-order-label(int, string);
+    callback set-software-drawing(bool);
+    callback set-sounds(bool);
+    callback check-update();
+    callback install-update();
+}
+
+// --- Shift -------------------------------------------------------------------
+
+export struct StatTile {
+    label: string,
+    value: string,
+    note: string,
+    icon: image,
+    tone: color,
+}
+
+export struct MethodTotal {
+    label: string,
+    amount: string,
+    share: float,
+    tone: color,
+}
+
+export struct ExpenseRow {
+    amount: string,
+    title: string,
+    note: string,
+    time: string,
+}
+
+export struct RecipientRow {
+    name: string,
+    note: string,
+    supplier: bool,
+}
+
+export struct CountRow {
+    label: string,
+    // What to count it from ("the cash in the drawer").
+    hint: string,
+    amount: string,
+    tone: color,
+    entered: bool,
+    // Cash must be counted; the other methods may be.
+    required: bool,
+}
+
+// The cashier's shift: live totals, drawer expenses and the blind count
+// that closes it. Rust computes every number.
+export global ShiftView {
+    in-out property <bool> loading: false;
+    in-out property <bool> open: false;
+    in-out property <string> title;
+    in-out property <string> since;
+    in-out property <[StatTile]> stats;
+    in-out property <[MethodTotal]> methods;
+    in-out property <string> expenses-total;
+    in-out property <string> expected-cash;
+    // Managers see the cash expected; cashiers count blind.
+    in-out property <bool> show-expected: false;
+    in-out property <string> peak;
+    in-out property <[ExpenseRow]> expenses;
+    in-out property <bool> busy: false;
+    // Paying money out of the drawer.
+    in-out property <bool> expense-open: false;
+    in-out property <string> expense-amount;
+    in-out property <[string]> expense-categories;
+    in-out property <int> expense-category: -1;
+    in-out property <string> expense-comment;
+    in-out property <string> expense-error;
+    in-out property <string> expense-to;
+    in-out property <string> expense-to-query;
+    in-out property <[RecipientRow]> expense-to-found;
+    // A manager may add a category on the spot.
+    in-out property <bool> can-add-category: false;
+    in-out property <bool> adding-category: false;
+    in-out property <string> new-category;
+    // Closing, step by step: 0 check, 1 blind count, 2 confirm, 3 closed.
+    in-out property <bool> close-open: false;
+    in-out property <int> close-step: 0;
+    in-out property <string> close-title;
+    in-out property <string> close-since;
+    // Unpaid orders keeping the shift open; -1 while looking.
+    in-out property <int> unpaid: -1;
+    in-out property <string> check-orders;
+    in-out property <string> check-payouts;
+    in-out property <[CountRow]> counts;
+    in-out property <int> count-pick: 0;
+    in-out property <string> counted-total;
+    // The cash count does not match what the till expects.
+    in-out property <bool> mismatch: false;
+    in-out property <bool> recounted: false;
+    in-out property <bool> note-required: false;
+    in-out property <string> close-note;
+    in-out property <string> close-error;
+    in-out property <bool> close-blocked: false;
+    // The last confirmation: the person's own PIN closes the shift.
+    in-out property <bool> confirm-open: false;
+    in-out property <bool> confirm-with-pin: true;
+    in-out property <int> confirm-length: 0;
+    in-out property <string> confirm-error;
+    in-out property <string> result-title;
+    in-out property <[StatTile]> result;
+    // An X report is being put together.
+    in-out property <bool> printing: false;
+    // A shift left open from an earlier working day, at sign-in.
+    in-out property <bool> stale-open: false;
+    in-out property <string> stale-title;
+    in-out property <string> stale-text;
+    callback refresh();
+    callback expense-ask();
+    callback expense-key(string);
+    callback expense-pick(int);
+    callback expense-save();
+    callback expense-close();
+    callback expense-to-search(string);
+    callback expense-to-pick(int);
+    callback expense-to-clear();
+    callback add-category(string);
+    callback close-ask();
+    callback close-next();
+    callback close-back();
+    callback count-pick-row(int);
+    callback count-key(string);
+    callback count-again();
+    callback count-accept();
+    callback confirm-key(string);
+    callback confirm-cancel();
+    callback close-confirm();
+    callback close-cancel();
+    callback show-unpaid();
+    callback print-report();
+    callback print-x();
+    callback finish();
+    callback stale-close();
+    callback stale-continue();
+}
+
+// --- Smart Coin member sheet ----------------------------------------------------
+
+export struct PerkChip {
+    id: int,
+    label: string,
+    note: string,
+    enabled: bool,
+}
+
+// Find a member by phone or code, see their card and add level perks.
+export global Member {
+    in-out property <bool> open: false;
+    in-out property <int> view: 0; // 0 find, 1 card
+    in-out property <string> entry;
+    in-out property <string> entry-kind; // "phone", "code" or ""
+    in-out property <bool> busy: false;
+    in-out property <string> error;
+    in-out property <MemberData> card;
+    in-out property <string> progress;
+    in-out property <string> today;
+    in-out property <bool> has-special: false;
+    in-out property <string> special-name;
+    in-out property <string> special-price;
+    in-out property <string> special-was;
+    in-out property <bool> special-enabled: false;
+    in-out property <[PerkChip]> sauces;
+    in-out property <string> sauce-note;
+    in-out property <[PerkChip]> drinks;
+    in-out property <string> drink-note;
+    in-out property <string> club;
+    callback key(string);
+    callback find();
+    callback add-special();
+    callback add-sauce(int);
+    callback add-drink(int);
+    callback detach();
+    callback close();
+    callback search-again();
+}
+
+// --- Printers and the receipt designer ------------------------------------------
+
+export struct PrinterRow {
+    id: string,
+    name: string,
+    summary: string,
+    kind: string, // "network", "usb", "windows", "serial", "device", "folder"
+    roles: string,
+    status: string, // "ready", "problem", "unknown", "checking"
+    status-label: string,
+}
+
+export struct FoundRow {
+    label: string,
+    detail: string,
+    kind: string,
+    star: bool,
+}
+
+export struct PresetRow {
+    name: string,
+    family: string,
+    paper: string,
+}
+
+export struct CategoryChip {
+    id: int,
+    name: string,
+    on: bool,
+}
+
+// The printers of this PC and the editor that adds or changes one. Rust
+// finds the devices, knows the models and runs the test page.
+export global Printers {
+    in-out property <[PrinterRow]> list;
+    in-out property <bool> editing: false;
+    in-out property <bool> is-new: true;
+    in-out property <int> step: 0; // 0 connection, 1 model, 2 jobs
+    in-out property <[FoundRow]> found;
+    in-out property <bool> searching: false;
+    in-out property <int> found-pick: -1;
+    in-out property <string> host;
+    in-out property <string> port: "9100";
+    in-out property <string> connection-label;
+    in-out property <bool> driver-available: false;
+    in-out property <bool> use-driver: false;
+    in-out property <[PresetRow]> presets;
+    in-out property <int> preset: 0;
+    in-out property <string> name;
+    in-out property <bool> receipts: true;
+    in-out property <bool> kitchen: false;
+    in-out property <[CategoryChip]> categories;
+    in-out property <int> copies: 0; // 0 → 1 copy, 1 → 2, 2 → 3
+    in-out property <bool> drawer: false;
+    in-out property <string> error;
+    in-out property <bool> busy: false;
+    // The customer receipt per order type (dine in, takeaway, delivery):
+    // 0 when the order is sent, 1 after payment, 2 only by hand.
+    in-out property <[int]> receipt-rules: [1, 0, 0];
+    in-out property <[string]> type-labels: ["Dine in", "Takeaway", "Delivery"];
+    in-out property <bool> kitchen-on-send: true;
+    in-out property <bool> online-orders: true;
+    in-out property <bool> drawer-on-cash: true;
+    in-out property <bool> shift-report-on-close: true;
+    callback add();
+    callback edit(string);
+    callback remove(string);
+    callback test(string);
+    callback search(bool);
+    callback pick-found(int);
+    callback use-manual();
+    callback use-virtual();
+    callback set-step(int);
+    callback pick-preset(int);
+    callback set-use-driver(bool);
+    callback toggle-category(int);
+    callback set-copies(int);
+    callback test-draft();
+    callback save();
+    callback close();
+    callback set-receipt-rule(int, int);
+    callback set-kitchen-on-send(bool);
+    callback set-online-orders(bool);
+    callback set-drawer-on-cash(bool);
+    callback set-shift-report-on-close(bool);
+    callback open-drawer();
+    callback refresh-status();
+}
+
+// What the customer receipt says, with a live picture of it.
+export global ReceiptEditor {
+    in-out property <string> title;
+    in-out property <string> lines;
+    in-out property <bool> logo: true;
+    in-out property <bool> has-logo: false;
+    in-out property <string> logo-hint;
+    in-out property <string> thanks;
+    in-out property <string> footer;
+    in-out property <bool> qr: false;
+    in-out property <string> qr-data;
+    in-out property <string> qr-caption;
+    in-out property <bool> coin-line: true;
+    in-out property <bool> big-number: true;
+    in-out property <int> size: 1; // 0 small, 1 normal, 2 large
+    in-out property <image> preview;
+    callback changed();
+    callback print-sample();
+}
+
+// --- Operator phones and calls ---------------------------------------------------
+
+export struct CallRow {
+    id: string,
+    number: string,
+    name: string,
+    state: string, // "ringing", "active", "waiting", "ended"
+    state-label: string,
+    incoming: bool,
+    time: string,
+}
+
+export struct CallerOrder {
+    id: int,
+    number: string,
+    status: string,
+    status-label: string,
+    total: string,
+    paid: bool,
+}
+
+// Calls reported by the cafe's Android phones (the operator app). Rust
+// decides when a caller pops up; the screen shows what it is told.
+export global Calls {
+    in-out property <bool> enabled: false;
+    callback new-key();
+    in-out property <string> status; // "on", "off", "problem"
+    in-out property <string> status-label;
+    in-out property <int> phones: 0;
+    in-out property <[CallRow]> live;
+    in-out property <[CallRow]> recent;
+    in-out property <bool> panel-open: false;
+    in-out property <bool> qr-open: false;
+    in-out property <image> qr;
+    in-out property <string> qr-name;
+    in-out property <bool> caller-open: false;
+    in-out property <string> caller-number;
+    in-out property <string> caller-name;
+    in-out property <bool> caller-incoming: true;
+    in-out property <string> caller-state;
+    in-out property <string> caller-state-label;
+    in-out property <MemberData> caller-member;
+    in-out property <bool> caller-loading: false;
+    in-out property <[CallerOrder]> caller-orders;
+    in-out property <bool> banner: false;
+    in-out property <string> banner-text;
+    in-out property <string> banner-name;
+    callback toggle(bool);
+    callback open-panel();
+    callback close-panel();
+    callback open-qr();
+    callback close-qr();
+    callback pick(string);
+    callback caller-close();
+    callback caller-new-order();
+    // A ticket with dishes is being typed: the caller's number can go on it.
+    in-out property <bool> ticket-open: false;
+    callback caller-to-ticket();
+    callback caller-show-orders();
+    callback banner-open();
+    callback banner-close();
+}
+
+// --- Kitchen display ------------------------------------------------------------
+
+export struct KitchenItem {
+    id: int,
+    name: string,
+    qty: int,
+    detail: string,
+    ready: bool,
+}
+
+export struct KitchenTicket {
+    id: int,
+    number: string,
+    priority: bool,
+    age: string,
+    late: int, // 0 on time, 1 slow, 2 late
+    progress: float,
+    items: [KitchenItem],
+    note: string,
+    kind: int, // 0 dine in, 1 takeaway, 2 delivery
+    kind-label: string,
+    // Where it came from: "Telegram", "QR" or the cashier's name.
+    source: string,
+    // On the Ready tab: done, and whether it may go back to cooking (unpaid).
+    done: bool,
+    can-reopen: bool,
+}
+
+// The cook's queue. Taps go to Rust, which tells the till.
+// How many of one dish all the open orders need ("Hot dog combo ×14").
+export struct DishTotal {
+    name: string,
+    qty: int,
+}
+
+export global KitchenView {
+    in-out property <[KitchenTicket]> tickets;
+    // The last hour's ready orders, newest first: a wrong bump is undone here.
+    in-out property <[KitchenTicket]> ready;
+    in-out property <int> tab: 0; // 0 cooking, 1 ready
+    in-out property <bool> loading: false;
+    in-out property <string> problem;
+    in-out property <int> waiting: 0;
+    // Pages of tickets, as many as fit the screen (the screen says how many).
+    in-out property <int> page: 0;
+    in-out property <int> page-size: 1;
+    // Every dish still to cook, the most first.
+    in-out property <[DishTotal]> totals;
+    callback item-tap(int, int);
+    callback bump(int);
+    callback reopen(int);
+    callback refresh();
+    // A key from a keyboard or bump bar: 1–9 marks that ticket ready,
+    // arrows turn the page. True when it was used.
+    callback key(string) -> bool;
+}
+
+// --- Customer display (second monitor) -------------------------------------------
+
+export struct DisplayLine {
+    name: string,
+    qty: int,
+    total: string,
+}
+
+// What the customer sees. The second window has its own copy of every
+// global; Rust fills this one.
+export global Display {
+    in-out property <string> mode: "mirror"; // "mirror" or "queue"
+    in-out property <string> brand: "";
+    in-out property <string> state: "idle"; // "idle", "order", "paid"
+    in-out property <[DisplayLine]> lines;
+    in-out property <string> subtotal;
+    in-out property <string> discount;
+    in-out property <string> total;
+    in-out property <string> items;
+    in-out property <bool> member: false;
+    in-out property <string> member-name;
+    in-out property <string> member-level;
+    in-out property <color> member-tone: #F0B429;
+    in-out property <string> member-balance;
+    in-out property <string> paid-number;
+    in-out property <string> paid-change;
+    in-out property <string> clock;
+    in-out property <[string]> preparing;
+    in-out property <[string]> ready;
+    in-out property <image> join-qr;
+    in-out property <string> join-text;
+    // A number that just became ready, shown full screen for a moment.
+    in-out property <string> takeover;
+}
+
+// --- Order details: line notes, customer, address, comment ------------------------
+
+export struct NoteLine {
+    key: int,
+    name: string,
+    qty: int,
+    note: string,
+}
+
+export global Details {
+    in-out property <bool> open: false;
+    in-out property <bool> draft: true; // dish notes can change only before the order is sent
+    in-out property <[NoteLine]> lines;
+    in-out property <int> pick: -1;
+    in-out property <string> line-note;
+    in-out property <[string]> quick-notes;
+    in-out property <string> phone;
+    in-out property <string> name;
+    in-out property <string> address;
+    in-out property <string> comment;
+    in-out property <bool> delivery: false;
+    in-out property <string> error;
+    // A returning customer found by the typed phone: who, how often, and
+    // the addresses they had orders delivered to (newest first).
+    in-out property <string> found-name;
+    in-out property <string> found-note;
+    in-out property <[string]> past-addresses;
+    callback phone-edited(string);
+    callback use-address(int);
+    callback pick-line(int);
+    callback quick-note(int);
+    callback line-note-edited(string);
+    callback save();
+    callback close();
+}
+
+// --- Licence --------------------------------------------------------------------
+
+// The till refuses everything while its licence is blocked; the whole app
+// then shows one calm screen instead of a storm of errors.
+export global Licence {
+    in-out property <bool> blocked: false;
+    in-out property <string> message;
+    in-out property <string> warning;
+    in-out property <bool> checking: false;
+    callback recheck();
+}
+
+// --- On-screen keyboard -----------------------------------------------------------
+
+// Touch tills without a keyboard: any text field that takes focus brings
+// this up; its keys are typed into that field by Rust.
+export global Keyboard {
+    in-out property <bool> enabled: true;
+    in-out property <bool> focused: false;
+    in-out property <bool> hidden: false;
+    // Whether it is on screen, and how much of the window's bottom it covers:
+    // sheets and pages move their fields above it.
+    out property <bool> up: Keyboard.enabled && Keyboard.focused && !Keyboard.hidden;
+    out property <length> height: 298px;
+    // The window's height (set by the window) and where the keyboard starts.
+    in-out property <length> window-height: 768px;
+    out property <length> top: Keyboard.window-height - Keyboard.height;
+    // The bottom edge (window coordinates) of the field that took the focus.
+    in-out property <length> field-bottom;
+    in-out property <int> layout: 0; // 0 Oʻzbek (lotin), 1 Русский, 2 Ўзбек (кирилл), 3 English
+    in-out property <bool> shift: false;
+    in-out property <bool> symbols: false;
+    callback key(string);
+    // The layout key was tapped: remembered for next time.
+    callback layout-picked(int);
+}
+
+// --- Telegram reports -------------------------------------------------------------
+
+// The owner's sales reports bot. Rust runs it; this is its settings page.
+export global Reports {
+    in-out property <string> token;
+    in-out property <string> state; // "off", "starting", "running", "problem"
+    in-out property <string> note;
+    in-out property <string> bot;
+    in-out property <string> owner;
+    in-out property <bool> pairing: false;
+    in-out property <image> pairing-qr;
+    in-out property <string> pairing-link;
+    in-out property <bool> daily: true;
+    in-out property <string> daily-time: "03:10";
+    callback connect(string);
+    callback disconnect();
+    callback pair();
+    callback unpair();
+    callback set-daily(bool);
+    callback set-daily-time(string);
+    callback send-test();
+}
+
+// --- A customer's history (caller popup, member card) ------------------------------
+
+export struct UsualDish {
+    id: int,
+    name: string,
+    times: int,
+}
+
+export global History {
+    in-out property <bool> known: false;
+    in-out property <string> summary;
+    in-out property <[UsualDish]> usual;
+    in-out property <string> last;
+    in-out property <bool> can-repeat: false;
+    callback add-usual(int);
+    callback repeat-last();
+}
+
+// --- Status (diagnostics) ---------------------------------------------------------
+
+export struct DiagRow {
+    group: string,
+    label: string,
+    value: string,
+    state: string, // "ok", "warn", "bad" or ""
+}
+
+export global Diag {
+    in-out property <[DiagRow]> rows;
+    in-out property <bool> busy: false;
+    callback run();
+}

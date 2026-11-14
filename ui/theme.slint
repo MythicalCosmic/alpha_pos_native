@@ -1,0 +1,99 @@
+// Design tokens. Every colour, size and duration the screens use comes from
+// here, and every value is set from Rust at start-up and whenever the owner
+// changes the look (crates/app/src/theme.rs): presets, accent, Day/Night,
+// density, corner shape, font and motion are all data, never hard-coded.
+
+export global Theme {
+    // Surfaces, from back to front.
+    in-out property <color> canvas: #F3F4F1;
+    in-out property <color> sunken: #E9EBE6;
+    in-out property <color> surface: #FFFFFF;
+    in-out property <color> raised: #FFFFFF;
+    in-out property <color> scrim: #0B1A3080;
+
+    // Lines.
+    in-out property <color> line: #E1E4DE;
+    in-out property <color> line-strong: #C9CEC6;
+
+    // Text.
+    in-out property <color> text: #0B1A30;
+    in-out property <color> text-2: #4F5B6B;
+    in-out property <color> text-3: #7D8796;
+    in-out property <color> text-on-accent: #FFFFFF;
+    in-out property <color> text-on-ink: #FFFFFF;
+
+    // The frame around the work: the top bar and the category rail. Light by
+    // default (calm); the Charcoal look and Night make it dark.
+    in-out property <color> chrome: #FFFFFF;
+    in-out property <color> chrome-2: #F3F0EB;
+    in-out property <color> on-chrome: #16130F;
+    in-out property <color> on-chrome-2: #57504A;
+    in-out property <bool> chrome-dark: false;
+
+    // How dishes look on the menu: 0 white cards with a colour badge,
+    // 1 a soft tint of the category colour, 2 solid category colour.
+    in-out property <int> tile-style: 0;
+
+    // Brand: ink for strong chrome, accent for the one main action.
+    in-out property <color> ink: #0B1A30;
+    in-out property <color> ink-2: #15284A;
+    in-out property <color> accent: #1BA36D;
+    in-out property <color> accent-pressed: #148557;
+    in-out property <color> accent-soft: #DDF3E8;
+    in-out property <color> accent-text: #0E7A4E;
+
+    // States.
+    in-out property <color> success: #1BA36D;
+    in-out property <color> success-soft: #DDF3E8;
+    in-out property <color> warning: #C27803;
+    in-out property <color> warning-soft: #FDF0D5;
+    in-out property <color> danger: #D23B3B;
+    in-out property <color> danger-soft: #FBE3E1;
+    in-out property <color> info: #2F6BDB;
+    in-out property <color> info-soft: #E2EBFC;
+
+    // Smart Coin.
+    in-out property <color> coin: #E0A100;
+    in-out property <color> coin-soft: #FFF3CC;
+
+    in-out property <bool> dark: false;
+
+    // Shape and rhythm. `density` scales paddings and control heights: the
+    // owner's choice (0.85 compact, 1 comfortable, 1.15 large-touch) times
+    // the screen's zoom, so a big till screen draws everything bigger.
+    in-out property <float> user-density: 1;
+    in-out property <float> zoom: 1;
+    out property <float> density: user-density * zoom;
+    in-out property <length> radius-s: 8px;
+    in-out property <length> radius-m: 12px;
+    in-out property <length> radius-l: 18px;
+    in-out property <length> radius-xl: 24px;
+
+    // Touch first: nothing a cashier taps is under 52px, the main actions 64px.
+    in-out property <length> control-h: 52px * density;
+    in-out property <length> control-h-l: 64px * density;
+    in-out property <length> gap: 12px * density;
+    in-out property <length> pad: 16px * density;
+
+    // Type. `font-scale` grows every size together.
+    in-out property <string> font: "Onest";
+    in-out property <float> user-font-scale: 1;
+    out property <float> font-scale: user-font-scale * zoom;
+    out property <length> fs-caption: 12px * font-scale;
+    out property <length> fs-small: 13.5px * font-scale;
+    out property <length> fs-body: 15.5px * font-scale;
+    out property <length> fs-title: 18px * font-scale;
+    out property <length> fs-headline: 23px * font-scale;
+    out property <length> fs-display: 32px * font-scale;
+    out property <length> fs-hero: 46px * font-scale;
+
+    // Motion: 0 turns every animation off (lite mode for weak PCs).
+    in-out property <float> motion: 1;
+    out property <duration> quick: 90ms * motion;
+    out property <duration> base: 160ms * motion;
+    out property <duration> slow: 260ms * motion;
+
+    // Shadows are cheap only when small; weak PCs get none (motion 0).
+    out property <length> shadow-blur: motion > 0 ? 18px : 0px;
+    in-out property <color> shadow: #0B1A301F;
+}

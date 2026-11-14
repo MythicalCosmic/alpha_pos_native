@@ -1,0 +1,143 @@
+# Alpha POS — the cashier till
+
+A native Rust rewrite of the Smart POS cashier app (Electron, Vue). It talks
+to the Alpha POS till server on the branch LAN and runs smoothly on weak
+Windows PCs.
+
+- One 25–30 MB `.exe`. It needs no browser engine or runtime, and its fonts,
+  icons and translations are built in.
+- The UI uses [Slint](https://slint.dev). It draws on the GPU, or entirely
+  in software on PCs without working OpenGL.
+- Languages: Uzbek (Latin), Russian and English.
+
+## What it does
+
+- **Order entry**:
+  - menu with categories and search that finds Cyrillic and Latin spellings
+    of a dish;
+  - dish notes with one-tap chips ("Piyozsiz", "Achchiq"…), dine-in,
+    takeaway and delivery (customer, address, comment);
+  - the on-screen keyboard (Uzbek Latin, Russian, Uzbek Cyrillic, English).
+- **Payment**:
+  - split tenders, cash change, discount codes;
+  - a retry after a lost answer never charges twice;
+  - only cash may be more than what is due.
+- **Smart Coin loyalty**:
+  - the member QR is scanned on any screen, even with a Russian keyboard
+    layout; a member can also be found by phone or by the 11 digits under
+    their QR;
+  - the member card shows level, coins and gifts;
+  - level perks: member price of the day, free sauce, drink upsize;
+  - gift codes and the Coffee Club;
+  - the phone goes on the order, so coins are credited.
+- **Orders board**:
+  - today's orders, live from the till's socket;
+  - accept QR orders, mark ready, hand over, pay, edit, assign a courier;
+  - cancel and refund with a reason.
+- **Shift**: live totals, payments by method, pay-outs from the drawer, and
+  closing with a blind count. Unpaid orders block the close, with a
+  shortcut to them.
+- **Printing on any printer**:
+  - receipts are drawn as 1-bit images, so Uzbek and Russian always print
+    right;
+  - they are sent as ESC/POS raster, ESC/POS column images, ESC/POS text
+    with code pages (impact kitchen printers), Star line mode, or through
+    the Windows driver of any printer;
+  - connections: USB with or without a driver, network (9100), COM and
+    Bluetooth, Windows queues, or a folder (virtual printer);
+  - customer receipt, bill, kitchen tickets by category, shift report, cash
+    drawer, and the till's queue of Telegram orders;
+  - a receipt designer with a live preview.
+- **Customer history**: with a caller or a member, the order count, the
+  usual dishes (tap to add) and "repeat the last order".
+- **Operator phones**: the cafe's Android operator app pairs by QR, with the
+  same protocol, ports and pairing file as Smart POS. A caller pops up with
+  their Smart Coin card and open orders, and "New order" puts their phone on
+  the ticket.
+- **Kitchen screen**: the cook queue as tickets (⚡ priority first, colour by
+  waiting time). Tap a dish when it is ready, or bump the whole order.
+- **Customer display** on a second monitor:
+  - Mirror mode: the ticket as it is built, the member's card, then a thank
+    you with the order number;
+  - Queue mode: preparing and ready numbers, for the hall TV.
+- **Settings**:
+  - looks (Day, Night, Saffron, Auto), accent colour, density, text size;
+  - motion (off for weak PCs), and drawing without the graphics card for
+    old drivers (the app also switches to it by itself);
+  - menu columns, order-type names;
+  - printers, receipt, screens, till connection, language, PIN length,
+    updates.
+- **Owner reports in Telegram**:
+  - a private bot, linked to the owner by a one-time QR;
+  - answers /today, /yesterday, /week, /cashiers, /orders, /export (CSV)
+    and /status;
+  - sends the finished business day (07:00–03:00) every morning.
+- **Status page** (Settings → Status): the till, session, live updates,
+  licence, printers, phones, reports and updates, checked in one go.
+- **Licence gate**: one calm screen while the till refuses because of its
+  licence. It re-checks every minute.
+- **Updates**: the app reads a manifest from an address set in Settings.
+  The download is checked against its SHA-256, then the installer runs
+  silently and starts the new version.
+
+## Layout
+
+```
+crates/core    money, scans (QR, Damm check, keyboard layouts), the ticket,
+               tenders, till data shapes, time
+crates/api     the till's HTTP API and its live socket (blocking, std threads)
+crates/print   receipts as documents -> 1-bit images -> any printer
+crates/link    the operator-phone LAN link (WebSocket + UDP discovery)
+crates/reports the owner's Telegram report bot (pairing, commands, daily report)
+crates/app     the Slint UI and its controller (one module per screen)
+crates/setup   the Windows installer (its own workspace; see below)
+ui/            Slint screens and components; lang/ the uz/ru catalogs
+tools/         icons, translations, Windows build and installer scripts
+docs/          FEATURES.md (vs Smart POS), ROLLOUT.md (pilot checklist),
+               research notes on the old app and the till API, screenshots
+```
+
+## Build and run
+
+Development on Linux (Rust 1.92 or newer):
+
+```sh
+cargo build -p alpha-pos
+ALPHA_POS_SERVER=http://192.168.1.20:8000 ./target/debug/alpha-pos
+cargo test --workspace
+```
+
+The Windows `.exe` and installer, cross-built on Linux with an isolated
+toolchain in `~/.local/share/alpha-pos-toolchain`:
+
+```sh
+tools/build-windows.sh       # dist/windows/alpha-pos.exe
+tools/build-installer.sh     # dist/windows/AlphaPOS-Setup-<version>.exe
+```
+
+The installer is per user (no admin rights) and puts the app in
+`%LOCALAPPDATA%\Programs\Alpha POS`. It accepts these flags:
+- `/S`: silent install;
+- `/S --launch`: install, then start Alpha POS (used by self-update);
+- `--uninstall [/S]`: removes the app but keeps the settings.
+
+## Testing without a screen
+
+- `alpha-pos --snapshot <dir>` renders demo screens to PNG.
+- `alpha-pos --drive <dir> <user> <pin>` runs the real app against a real
+  till, with no display, and screenshots every step: login, menu, Cyrillic
+  search, the scanner, payment, printing to a virtual printer, the board,
+  settings, a fake operator phone, the shift, the kitchen screen and the
+  customer display.
+  - Set `ALPHA_POS_LINK_BIND=127.0.0.1` to keep the phone link off the LAN.
+  - It needs a sandbox till: it creates orders.
+
+## Settings
+
+- **Where they live:** settings are per PC, in
+  `%APPDATA%\AlphaPOS-Kassa\settings.json` (Linux:
+  `$XDG_CONFIG_HOME/alpha-pos/`).
+- **Logo:** put a black-and-white `logo.png` next to it and the receipt
+  prints it.
+- **Phone pairing:** kept where Smart POS kept it,
+  `%PROGRAMDATA%\AlphaPOS\operator-link.json`, so paired phones keep working.

@@ -1,0 +1,269 @@
+import { Theme } from "../theme.slint";
+
+// Everything tappable shares one press feedback: a quick 97 % scale and a
+// darker fill. Only transform and colour animate, which stays smooth on weak
+// GPUs and costs nothing when motion is off.
+export component Pressable inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <bool> press-scale: true;
+    out property <bool> pressed: ta.pressed;
+    out property <bool> hovered: ta.has-hover;
+    callback clicked();
+
+    transform-scale-x: (press-scale && ta.pressed) ? 97% : 100%;
+    transform-scale-y: (press-scale && ta.pressed) ? 97% : 100%;
+    animate transform-scale-x, transform-scale-y { duration: Theme.quick; easing: ease-out; }
+
+    @children
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export enum ButtonKind { primary, secondary, ghost, danger, soft, ink, coin }
+
+export component Button inherits Pressable {
+    in property <string> text;
+    in property <image> icon;
+    in property <ButtonKind> kind: ButtonKind.secondary;
+    in property <length> font-size: Theme.fs-body;
+    in property <length> icon-size: 18px;
+    in property <length> h: Theme.control-h;
+    in property <length> pad-x: 16px * Theme.density;
+    in property <TextHorizontalAlignment> align: center;
+
+    property <color> fg: kind == ButtonKind.primary ? Theme.text-on-accent
+        : kind == ButtonKind.ink ? Theme.text-on-ink
+        : kind == ButtonKind.danger ? #FFFFFF
+        : kind == ButtonKind.soft ? Theme.accent-text
+        : kind == ButtonKind.coin ? #3A2A00
+        : Theme.text;
+    property <color> fill: kind == ButtonKind.primary ? (root.pressed ? Theme.accent-pressed : Theme.accent)
+        : kind == ButtonKind.ink ? (root.pressed ? Theme.ink-2 : Theme.ink)
+        : kind == ButtonKind.danger ? (root.pressed ? Theme.danger.darker(15%) : Theme.danger)
+        : kind == ButtonKind.soft ? (root.pressed ? Theme.accent-soft.darker(6%) : Theme.accent-soft)
+        : kind == ButtonKind.coin ? (root.pressed ? Theme.coin.darker(10%) : Theme.coin)
+        : kind == ButtonKind.ghost ? (root.pressed ? Theme.sunken : transparent)
+        : (root.pressed ? Theme.sunken : Theme.surface);
+
+    height: root.h;
+    min-width: root.h;
+    border-radius: Theme.radius-m;
+    background: root.enabled ? root.fill : Theme.sunken;
+    border-width: kind == ButtonKind.secondary ? 1px : 0px;
+    border-color: Theme.line-strong;
+    opacity: root.enabled ? 1 : 0.6;
+    animate background { duration: Theme.quick; }
+
+    HorizontalLayout {
+        padding-left: root.pad-x;
+        padding-right: root.pad-x;
+        spacing: 8px;
+        alignment: root.align == TextHorizontalAlignment.left ? start : center;
+        if root.icon.width > 0: Image {
+            source: root.icon;
+            colorize: root.enabled ? root.fg : Theme.text-3;
+            width: root.icon-size;
+            image-fit: contain;
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.enabled ? root.fg : Theme.text-3;
+            font-size: root.font-size;
+            font-weight: 650;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// Round or square icon-only button with an optional count badge.
+export component IconButton inherits Pressable {
+    in property <image> icon;
+    in property <length> size: Theme.control-h;
+    in property <length> icon-size: 20px;
+    in property <color> tint: Theme.text-2;
+    in property <bool> filled: false;
+    in property <bool> round: false;
+    in property <int> badge: 0;
+    in property <color> badge-color: Theme.danger;
+
+    width: root.size;
+    height: root.size;
+    border-radius: root.round ? root.size / 2 : Theme.radius-m;
+    background: root.pressed ? Theme.sunken : (root.filled ? Theme.surface : transparent);
+    border-width: root.filled ? 1px : 0px;
+    border-color: Theme.line;
+    animate background { duration: Theme.quick; }
+
+    Image {
+        source: root.icon;
+        colorize: root.enabled ? root.tint : Theme.text-3;
+        width: root.icon-size;
+        height: root.icon-size;
+        image-fit: contain;
+    }
+    if root.badge > 0: Rectangle {
+        x: parent.width - self.width + 2px;
+        y: -2px;
+        height: 18px;
+        width: max(18px, badge-text.preferred-width + 10px);
+        border-radius: 9px;
+        background: root.badge-color;
+        border-width: 2px;
+        border-color: Theme.canvas;
+        badge-text := Text {
+            text: root.badge > 99 ? "99+" : root.badge;
+            color: #FFFFFF;
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+    }
+}
+
+// Small rounded label: statuses, tags, counts.
+export component Tag inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <color> tone: Theme.text-2;
+    in property <color> fill: Theme.sunken;
+    in property <length> font-size: Theme.fs-caption;
+    height: 22px;
+    width: row.preferred-width;
+    border-radius: 11px;
+    background: root.fill;
+    row := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 4px;
+        if root.icon.width > 0: Image { source: root.icon; colorize: root.tone; width: 12px; image-fit: contain; }
+        Text {
+            text: root.text;
+            color: root.tone;
+            font-size: root.font-size;
+            font-weight: 700;
+            vertical-alignment: center;
+            letter-spacing: 0.2px;
+        }
+    }
+}
+
+export component Divider inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+// Initials in a soft circle, coloured per person.
+export component Avatar inherits Rectangle {
+    in property <string> name;
+    in property <color> tone: Theme.accent;
+    in property <length> size: 36px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.tone.with-alpha(16%);
+    Text {
+        text: root.name;
+        color: root.tone.darker(25%);
+        font-size: root.size * 0.38;
+        font-weight: 750;
+    }
+}
+
+export struct SegmentItem {
+    label: string,
+    icon: image,
+}
+
+// Segmented control with a sliding thumb.
+export component Segmented inherits Rectangle {
+    in property <[SegmentItem]> items;
+    in-out property <int> current: 0;
+    in property <length> h: 48px * Theme.density;
+    callback picked(int);
+
+    property <length> cell: (root.width - 8px) / max(1, root.items.length);
+    height: root.h;
+    border-radius: Theme.radius-m;
+    background: Theme.sunken;
+
+    thumb := Rectangle {
+        x: 4px + root.current * root.cell;
+        y: 4px;
+        width: root.cell;
+        height: root.height - 8px;
+        border-radius: Theme.radius-m - 3px;
+        background: Theme.surface;
+        drop-shadow-blur: Theme.motion > 0 ? 6px : 0px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: Theme.shadow;
+        animate x { duration: Theme.base; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    }
+    for item[i] in root.items: TouchArea {
+        x: 4px + i * root.cell;
+        y: 4px;
+        width: root.cell;
+        height: root.height - 8px;
+        clicked => {
+            root.current = i;
+            root.picked(i);
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 6px;
+            if item.icon.width > 0: Image {
+                source: item.icon;
+                colorize: i == root.current ? Theme.text : Theme.text-3;
+                width: 18px;
+                image-fit: contain;
+            }
+            Text {
+                text: item.label;
+                color: i == root.current ? Theme.text : Theme.text-2;
+                font-size: Theme.fs-body;
+                font-weight: i == root.current ? 700 : 550;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+// The quiet container most panels sit in.
+export component Card inherits Rectangle {
+    background: Theme.surface;
+    border-radius: Theme.radius-l;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+// An on/off switch with a sliding knob.
+export component Switch inherits Pressable {
+    in-out property <bool> on;
+    callback toggled(bool);
+    press-scale: false;
+    width: 48px;
+    height: 28px;
+    border-radius: 14px;
+    background: root.on ? Theme.accent : Theme.line-strong;
+    animate background { duration: Theme.quick; }
+    knob := Rectangle {
+        x: root.on ? root.width - self.width - 3px : 3px;
+        y: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: #FFFFFF;
+        drop-shadow-blur: Theme.motion > 0 ? 3px : 0px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: #00000033;
+        animate x { duration: Theme.base; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    }
+    clicked => {
+        root.on = !root.on;
+        root.toggled(root.on);
+    }
+}

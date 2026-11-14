@@ -1,0 +1,59 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Licence } from "../state.slint";
+import { Button, ButtonKind } from "../components/basics.slint";
+
+export component LicenceGate inherits Rectangle {
+    if Licence.blocked: Rectangle {
+        background: Theme.canvas;
+        TouchArea { }
+        VerticalLayout {
+            alignment: center;
+            spacing: 18px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 96px;
+                    height: 96px;
+                    border-radius: 32px;
+                    background: Theme.warning-soft;
+                    Image { source: Icons.shield-check; colorize: Theme.warning; width: 46px; height: 46px; }
+                }
+            }
+            Text { text: @tr("The till's licence is not active"); color: Theme.text; font-size: Theme.fs-display; font-weight: 800; horizontal-alignment: center; }
+            HorizontalLayout {
+                alignment: center;
+                Text {
+                    width: min(560px, root.width - 80px);
+                    text: Licence.message;
+                    color: Theme.text-2;
+                    font-size: Theme.fs-title;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                }
+            }
+            Text { text: @tr("Orders are safe. Ask the administrator to renew the licence, then check again."); color: Theme.text-3; font-size: Theme.fs-body; horizontal-alignment: center; wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: center;
+                Button {
+                    min-width: 220px;
+                    h: 54px;
+                    text: Licence.checking ? @tr("Checking…") : @tr("Check again");
+                    icon: Icons.refresh-cw;
+                    kind: ButtonKind.ink;
+                    enabled: !Licence.checking;
+                    clicked => { Licence.recheck(); }
+                }
+            }
+        }
+    }
+    if !Licence.blocked && Licence.warning != "": Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height - 64px;
+        width: warn.preferred-width + 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: Theme.warning-soft;
+        warn := Text { text: "⚠ " + Licence.warning; color: Theme.warning; font-size: Theme.fs-small; font-weight: 700; }
+    }
+}

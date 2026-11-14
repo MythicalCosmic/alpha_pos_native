@@ -1,0 +1,52 @@
+[package]
+name = "alpha-pos-setup"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "LicenseRef-Proprietary"
+publish = false
+description = "Per-user Windows installer for Alpha POS"
+
+[[bin]]
+name = "AlphaPOS-Setup"
+path = "src/main.rs"
+
+# Built on its own (tools/build-installer.sh): it embeds the release
+# alpha-pos.exe, so it is not a member of the root workspace.
+[workspace]
+
+[dependencies]
+slint = { version = "1.18.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2", "unstable-winit-030"] }
+png = "0.18"
+ruzstd = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+self-replace = "1.5"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+slint-build = "1.18.1"
+winresource = { version = "0.1.34", default-features = false }
+zstd = { version = "0.13", default-features = false }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# build.rs zstd-compresses the ~20 MB app; unoptimised C would take minutes.
+[profile.release.package.zstd-sys]
+opt-level = 3

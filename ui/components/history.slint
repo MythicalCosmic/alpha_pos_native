@@ -1,0 +1,59 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { History, UsualDish } from "../state.slint";
+import { Button, ButtonKind, Pressable } from "basics.slint";
+
+component Usual inherits Pressable {
+    in property <UsualDish> data;
+    height: 36px;
+    border-radius: 18px;
+    background: root.pressed ? Theme.accent-soft.darker(4%) : Theme.accent-soft;
+    row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 14px;
+        spacing: 6px;
+        Image { source: Icons.plus; colorize: Theme.accent-text; width: 14px; image-fit: contain; }
+        Text { horizontal-stretch: 1; text: root.data.name; color: Theme.accent-text; font-size: Theme.fs-small + 0.5px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+        Text { text: "×" + root.data.times; color: Theme.text-3; font-size: Theme.fs-caption; vertical-alignment: center; }
+    }
+}
+
+// What this customer usually orders, and their last order again in one tap.
+export component HistoryBlock inherits VerticalLayout {
+    in property <string> repeat-label: @tr("Repeat the last order");
+    spacing: 10px;
+    if History.known: HorizontalLayout {
+        spacing: 8px;
+        Image { source: Icons.history; colorize: Theme.text-3; width: 16px; image-fit: contain; }
+        Text { horizontal-stretch: 1; text: History.summary; color: Theme.text-2; font-size: Theme.fs-small + 0.5px; vertical-alignment: center; overflow: elide; }
+    }
+    if History.usual.length > 0: VerticalLayout {
+        spacing: 6px;
+        Text { text: @tr("Usually orders"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 700; }
+        flow := Rectangle {
+            // Up to six chips, three to a row.
+            property <length> gap: 6px;
+            property <length> cw: (self.width - 2 * self.gap) / 3;
+            height: History.usual.length > 3 ? 78px : 36px;
+            for u[i] in History.usual: Usual {
+                x: mod(i, 3) * (flow.cw + flow.gap);
+                y: floor(i / 3) * 42px;
+                width: flow.cw;
+                data: u;
+                clicked => { History.add-usual(u.id); }
+            }
+        }
+    }
+    if History.can-repeat: HorizontalLayout {
+        spacing: 10px;
+        Button {
+            text: root.repeat-label;
+            icon: Icons.rotate-ccw;
+            kind: ButtonKind.soft;
+            h: 40px;
+            font-size: Theme.fs-small + 0.5px;
+            clicked => { History.repeat-last(); }
+        }
+        Text { horizontal-stretch: 1; text: History.last; color: Theme.text-3; font-size: Theme.fs-small; vertical-alignment: center; overflow: elide; }
+    }
+}

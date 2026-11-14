@@ -1,0 +1,209 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Details, NoteLine, Keyboard } from "../state.slint";
+import { Button, ButtonKind, Pressable, Card, Divider } from "../components/basics.slint";
+
+component Input inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> multi: false;
+    in property <bool> enabled: true;
+    callback edited(string);
+    height: root.multi ? 84px : 46px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.enabled ? Theme.surface : Theme.sunken;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line-strong;
+    Rectangle {
+        x: 12px;
+        y: root.multi ? 10px : 0px;
+        width: parent.width - 24px;
+        height: root.multi ? parent.height - 20px : parent.height;
+        if input.text == "": Text {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: root.multi ? 20px : parent.height;
+            text: root.placeholder;
+            color: Theme.text-3;
+            font-size: Theme.fs-body;
+            vertical-alignment: root.multi ? top : center;
+        }
+        input := TextInput {
+            changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+            enabled: root.enabled;
+            text <=> root.text;
+            color: Theme.text;
+            font-size: Theme.fs-body;
+            single-line: !root.multi;
+            wrap: root.multi ? word-wrap : no-wrap;
+            vertical-alignment: root.multi ? top : center;
+            edited => { root.edited(self.text); }
+        }
+    }
+}
+
+component Label inherits Text {
+    color: Theme.text-3;
+    font-size: Theme.fs-small;
+    font-weight: 700;
+}
+
+component LineChoice inherits Pressable {
+    in property <NoteLine> data;
+    in property <bool> selected;
+    height: max(48px, col.preferred-height + 14px);
+    border-radius: Theme.radius-m;
+    background: root.selected ? Theme.accent-soft : (root.pressed ? Theme.sunken : Theme.surface);
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.accent : Theme.line;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        Text { text: root.data.qty + "×"; color: Theme.text-2; font-size: Theme.fs-body; font-weight: 750; vertical-alignment: center; }
+        col := VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text { text: root.data.name; color: Theme.text; font-size: Theme.fs-body; font-weight: 650; overflow: elide; }
+            if root.data.note != "": Text { text: root.data.note; color: Theme.warning; font-size: Theme.fs-small; font-weight: 650; wrap: word-wrap; }
+        }
+        if root.data.note == "": VerticalLayout {
+            alignment: center;
+            Image { source: Icons.sticky-note; colorize: Theme.text-3; width: 16px; image-fit: contain; }
+        }
+    }
+}
+
+export component DetailsSheet inherits Rectangle {
+    visible: Details.open;
+    background: Theme.scrim;
+    TouchArea { clicked => { Details.close(); } }
+    Card {
+        // Grows with the screen like everything in it.
+        width: min(root.width - 48px, 880px * Theme.zoom);
+        height: min(600px * Theme.zoom, root.height - 32px);
+        x: (root.width - self.width) / 2;
+        // Moves up while the on-screen keyboard would cover the field being typed in.
+        property <length> lift: 0px;
+        property <length> focus-bottom: Keyboard.field-bottom;
+        property <bool> keyboard-up: Keyboard.up;
+        changed focus-bottom => { if (Keyboard.up) { self.lift = max(0px, self.lift + self.focus-bottom + 16px - Keyboard.top); } }
+        changed keyboard-up => { self.lift = self.keyboard-up ? max(0px, self.focus-bottom + 16px - Keyboard.top) : 0px; }
+        animate lift { duration: Theme.base; easing: ease-out; }
+        y: (root.height - self.height) / 2 - self.lift;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        VerticalLayout {
+            padding: 22px;
+            spacing: 16px;
+            Text { text: @tr("Order details"); color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                spacing: 22px;
+                // Dish notes.
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 10px;
+                    Label { text: Details.draft ? @tr("A note for a dish: pick it, then tap or type") : @tr("Dish notes can change only before the order is sent"); }
+                    lines := Flickable {
+                        vertical-stretch: 1;
+                        preferred-height: 100px;
+                        max-height: 100000px;
+                        content-height: col.preferred-height;
+                        col := VerticalLayout {
+                            width: lines.width;
+                            spacing: 6px;
+                            for l in Details.lines: LineChoice {
+                                data: l;
+                                selected: Details.pick == l.key;
+                                clicked => { Details.pick-line(l.key); }
+                            }
+                        }
+                    }
+                    if Details.draft && Details.pick >= 0: VerticalLayout {
+                        spacing: 8px;
+                        chips := Rectangle {
+                            property <int> cols: 3;
+                            property <length> gap: 6px;
+                            property <length> cw: (self.width - 2 * self.gap) / 3;
+                            property <length> ch: 36px;
+                            height: ceil(Details.quick-notes.length / self.cols) * (self.ch + self.gap) - self.gap;
+                            for q[i] in Details.quick-notes: Button {
+                                x: mod(i, chips.cols) * (chips.cw + chips.gap);
+                                y: floor(i / chips.cols) * (chips.ch + chips.gap);
+                                width: chips.cw;
+                                h: chips.ch;
+                                text: q;
+                                font-size: Theme.fs-small;
+                                kind: ButtonKind.soft;
+                                clicked => { Details.quick-note(i); }
+                            }
+                        }
+                        Input {
+                            text <=> Details.line-note;
+                            placeholder: @tr("Note for this dish");
+                            edited(t) => { Details.line-note-edited(t); }
+                        }
+                    }
+                }
+                Rectangle { width: 1px; background: Theme.line; }
+                // The customer and the order.
+                VerticalLayout {
+                    width: 340px;
+                    spacing: 10px;
+                    Label { text: @tr("Customer phone"); }
+                    Input { text <=> Details.phone; placeholder: "90 123 45 67"; edited(t) => { Details.phone-edited(t); } }
+                    // A customer who ordered before: their name and history.
+                    if Details.found-name != "" || Details.found-note != "": HorizontalLayout {
+                        spacing: 8px;
+                        Image { source: Icons.history; colorize: Theme.success; width: 16px; image-fit: contain; }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: (Details.found-name != "" ? Details.found-name + " · " : "") + Details.found-note;
+                            color: Theme.success;
+                            font-size: Theme.fs-small;
+                            font-weight: 700;
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Label { text: @tr("Customer's name"); }
+                    Input { text <=> Details.name; placeholder: "Aziz"; }
+                    if Details.delivery: Label { text: @tr("Delivery address"); }
+                    if Details.delivery: Input { multi: true; text <=> Details.address; placeholder: @tr("Street, house, flat, landmark"); }
+                    // Where they had orders delivered before: one tap fills it in.
+                    if Details.delivery && Details.past-addresses.length > 0: VerticalLayout {
+                        spacing: 6px;
+                        Text { text: @tr("Earlier addresses"); color: Theme.text-3; font-size: Theme.fs-caption + 0.5px; font-weight: 650; }
+                        for a[i] in Details.past-addresses: Pressable {
+                            height: 36px;
+                            border-radius: Theme.radius-s;
+                            background: self.pressed ? Theme.accent-soft : Theme.sunken;
+                            clicked => { Details.use-address(i); }
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 8px;
+                                Image { source: Icons.map-pin; colorize: Theme.accent-text; width: 14px; image-fit: contain; }
+                                Text { horizontal-stretch: 1; text: a; color: Theme.text; font-size: Theme.fs-small; overflow: elide; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                    Label { text: @tr("Comment for the kitchen"); }
+                    Input { multi: true; text <=> Details.comment; placeholder: @tr("For example: everything in one bag"); }
+                    Rectangle { vertical-stretch: 1; }
+                }
+            }
+            if Details.error != "": Text { text: Details.error; color: Theme.danger; font-size: Theme.fs-small; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 10px;
+                Button { text: @tr("Cancel"); clicked => { Details.close(); } }
+                Rectangle { horizontal-stretch: 1; }
+                Button { min-width: 160px; text: @tr("Save"); icon: Icons.check; kind: ButtonKind.primary; clicked => { Details.save(); } }
+            }
+        }
+    }
+}

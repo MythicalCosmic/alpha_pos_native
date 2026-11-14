@@ -1,0 +1,1118 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Keyboard, Login } from "../state.slint";
+import { Button, ButtonKind, IconButton, Tag, Divider, Pressable, Card } from "../components/basics.slint";
+import { EmptyState, StatusPill } from "../components/status.slint";
+import { Keypad, PadKey } from "../components/keypad.slint";
+
+component Stat inherits Card {
+    in property <StatTile> data;
+    in property <bool> hero;
+    height: 112px * Theme.density;
+    background: root.hero ? Theme.ink : Theme.surface;
+    border-width: root.hero ? 0px : 1px;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                border-radius: 10px;
+                background: root.hero ? #FFFFFF1A : root.data.tone.with-alpha(14%);
+                Image { source: root.data.icon; colorize: root.hero ? Theme.accent : root.data.tone; width: 16px; height: 16px; }
+            }
+            Text {
+                text: root.data.label;
+                color: root.hero ? #FFFFFFB3 : Theme.text-2;
+                font-size: Theme.fs-small;
+                font-weight: 650;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.data.value;
+            color: root.hero ? #FFFFFF : Theme.text;
+            font-size: root.hero ? Theme.fs-display : Theme.fs-headline + 2px;
+            font-weight: 800;
+            overflow: elide;
+        }
+        if root.data.note != "": Text {
+            text: root.data.note;
+            color: root.hero ? #FFFFFF99 : Theme.text-3;
+            font-size: Theme.fs-caption + 0.5px;
+            overflow: elide;
+        }
+    }
+}
+
+component MethodBar inherits VerticalLayout {
+    in property <MethodTotal> data;
+    spacing: 8px;
+    height: 40px;
+    alignment: start;
+    HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle { width: 9px; height: 9px; border-radius: 4.5px; background: root.data.tone; }
+        }
+        Text { horizontal-stretch: 1; text: root.data.label; color: Theme.text; font-size: Theme.fs-body; font-weight: 600; }
+        Text { text: root.data.amount; color: Theme.text; font-size: Theme.fs-body; font-weight: 750; }
+    }
+    Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.sunken;
+        Rectangle {
+            x: 0px;
+            width: parent.width * clamp(root.data.share, 0, 1);
+            height: parent.height;
+            border-radius: 3px;
+            background: root.data.tone;
+            animate width { duration: Theme.slow; easing: ease-out; }
+        }
+    }
+}
+
+component SumLine inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <bool> strong;
+    in property <color> tone: Theme.text;
+    Text {
+        horizontal-stretch: 1;
+        text: root.label;
+        color: root.strong ? Theme.text : Theme.text-2;
+        font-size: root.strong ? Theme.fs-body : Theme.fs-small + 0.5px;
+        font-weight: root.strong ? 750 : 550;
+        vertical-alignment: center;
+    }
+    Text {
+        text: root.value;
+        color: root.tone;
+        font-size: root.strong ? Theme.fs-title + 2px : Theme.fs-body;
+        font-weight: root.strong ? 800 : 700;
+        vertical-alignment: center;
+    }
+}
+
+component ExpenseItem inherits Rectangle {
+    in property <ExpenseRow> data;
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: 12px;
+                background: Theme.danger-soft;
+                Image { source: Icons.hand-coins; colorize: Theme.danger; width: 18px; height: 18px; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text { text: root.data.title; color: Theme.text; font-size: Theme.fs-body; font-weight: 650; overflow: elide; }
+            if root.data.note != "": Text { text: root.data.note; color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            Text { text: "−" + root.data.amount; color: Theme.text; font-size: Theme.fs-body; font-weight: 750; horizontal-alignment: right; }
+            Text { text: root.data.time; color: Theme.text-3; font-size: Theme.fs-caption; horizontal-alignment: right; }
+        }
+    }
+}
+
+component Sheet inherits Rectangle {
+    in property <length> sheet-width: 720px;
+    in property <length> sheet-height: 520px;
+    callback dismiss();
+    background: Theme.scrim;
+    TouchArea { clicked => { root.dismiss(); } }
+    Card {
+        // Grows with the screen like everything in it.
+        width: min(root.sheet-width * Theme.zoom, root.width - 32px);
+        height: min(root.sheet-height * Theme.zoom, root.height - 32px);
+        x: (root.width - self.width) / 2;
+        // Moves up while the on-screen keyboard would cover the field being typed in.
+        property <length> lift: 0px;
+        property <length> focus-bottom: Keyboard.field-bottom;
+        property <bool> keyboard-up: Keyboard.up;
+        changed focus-bottom => { if (Keyboard.up) { self.lift = max(0px, self.lift + self.focus-bottom + 16px - Keyboard.top); } }
+        changed keyboard-up => { self.lift = self.keyboard-up ? max(0px, self.focus-bottom + 16px - Keyboard.top) : 0px; }
+        animate lift { duration: Theme.base; easing: ease-out; }
+        y: (root.height - self.height) / 2 - self.lift;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        @children
+    }
+}
+
+component SheetTitle inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> note;
+    in property <image> icon;
+    in property <color> tone: Theme.accent;
+    spacing: 12px;
+    Rectangle {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: root.tone.with-alpha(14%);
+        Image { source: root.icon; colorize: root.tone; width: 22px; height: 22px; }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; }
+        if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    }
+}
+
+// "✓ Amount": one thing a pay-out needs, done or not yet.
+component NeedChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> done;
+    height: 30px;
+    width: chip.preferred-width;
+    border-radius: 15px;
+    background: root.done ? Theme.success-soft : Theme.sunken;
+    chip := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 6px;
+        Image { source: root.done ? Icons.circle-check : Icons.circle-dot; colorize: root.done ? Theme.success : Theme.text-3; width: 15px; image-fit: contain; }
+        Text { text: root.label; color: root.done ? Theme.text : Theme.text-3; font-size: Theme.fs-small; font-weight: 700; vertical-alignment: center; }
+    }
+}
+
+component ExpenseSheet inherits Sheet {
+    sheet-width: 780px;
+    sheet-height: 600px;
+    dismiss => { ShiftView.expense-close(); }
+    HorizontalLayout {
+        padding: 22px;
+        spacing: 20px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 14px;
+            SheetTitle {
+                title: @tr("Pay out of the drawer");
+                note: @tr("The amount leaves the drawer and shows on the shift");
+                icon: Icons.hand-coins;
+                tone: Theme.danger;
+            }
+            // What is still needed before it can be saved.
+            HorizontalLayout {
+                spacing: 8px;
+                NeedChip { label: @tr("Amount"); done: ShiftView.expense-amount != ""; }
+                NeedChip { label: @tr("What for"); done: ShiftView.expense-category >= 0; }
+                NeedChip { label: @tr("To whom"); done: ShiftView.expense-to != ""; }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Rectangle {
+                height: 72px;
+                border-radius: Theme.radius-l;
+                background: Theme.sunken;
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: ShiftView.expense-amount == "" ? "0" : ShiftView.expense-amount;
+                        color: ShiftView.expense-amount == "" ? Theme.text-3 : Theme.text;
+                        font-size: Theme.fs-hero - 4px;
+                        font-weight: 800;
+                        vertical-alignment: center;
+                    }
+                    Text { text: @tr("sum"); color: Theme.text-3; font-size: Theme.fs-title; font-weight: 650; vertical-alignment: center; }
+                }
+            }
+            Text { text: @tr("What for"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; }
+            cats := Flickable {
+                vertical-stretch: 1;
+                property <int> cols: 2;
+                property <length> gap: 8px;
+                property <length> cw: (self.width - self.gap) / 2;
+                property <length> ch: 40px * Theme.density;
+                property <int> n: ShiftView.expense-categories.length + (ShiftView.can-add-category ? 1 : 0);
+                content-height: ceil(self.n / self.cols) * (self.ch + self.gap);
+                for c[i] in ShiftView.expense-categories: Button {
+                    x: mod(i, cats.cols) * (cats.cw + cats.gap);
+                    y: floor(i / cats.cols) * (cats.ch + cats.gap);
+                    width: cats.cw;
+                    h: cats.ch;
+                    text: c;
+                    font-size: Theme.fs-small;
+                    kind: ShiftView.expense-category == i ? ButtonKind.ink : ButtonKind.secondary;
+                    clicked => { ShiftView.expense-pick(i); }
+                }
+                // A manager adds a category on the spot.
+                if ShiftView.can-add-category: Button {
+                    x: mod(ShiftView.expense-categories.length, cats.cols) * (cats.cw + cats.gap);
+                    y: floor(ShiftView.expense-categories.length / cats.cols) * (cats.ch + cats.gap);
+                    width: cats.cw;
+                    h: cats.ch;
+                    text: @tr("New category");
+                    icon: Icons.plus;
+                    font-size: Theme.fs-small;
+                    kind: ButtonKind.ghost;
+                    clicked => { ShiftView.adding-category = true; }
+                }
+            }
+            if ShiftView.adding-category: HorizontalLayout {
+                spacing: 8px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 44px * Theme.density;
+                    border-radius: Theme.radius-m;
+                    background: Theme.surface;
+                    border-width: 1px;
+                    border-color: newcat.has-focus ? Theme.accent : Theme.line-strong;
+                    Rectangle {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        if newcat.text == "": Text {
+                            x: 0px;
+                            height: parent.height;
+                            text: @tr("Category name");
+                            color: Theme.text-3;
+                            font-size: Theme.fs-body;
+                            vertical-alignment: center;
+                        }
+                        newcat := TextInput {
+                            changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                            text <=> ShiftView.new-category;
+                            color: Theme.text;
+                            font-size: Theme.fs-body;
+                            single-line: true;
+                            vertical-alignment: center;
+                            accepted => { ShiftView.add-category(self.text); }
+                        }
+                    }
+                }
+                Button { h: 44px * Theme.density; text: @tr("Add"); kind: ButtonKind.ink; enabled: ShiftView.new-category != "" && !ShiftView.busy; clicked => { ShiftView.add-category(ShiftView.new-category); } }
+                IconButton { icon: Icons.x; size: 44px * Theme.density; icon-size: 16px; clicked => { ShiftView.adding-category = false; } }
+            }
+            Rectangle {
+                height: 44px * Theme.density;
+                border-radius: Theme.radius-m;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: note.has-focus ? Theme.accent : Theme.line-strong;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    Rectangle {
+                        if note.text == "": Text {
+                            x: 0px;
+                            height: parent.height;
+                            text: @tr("Comment (who got it, why)");
+                            color: Theme.text-3;
+                            font-size: Theme.fs-body;
+                            vertical-alignment: center;
+                        }
+                        note := TextInput {
+                            changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                            text <=> ShiftView.expense-comment;
+                            color: Theme.text;
+                            font-size: Theme.fs-body;
+                            single-line: true;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+            // Who got the money: staff or a supplier (lowers their balance).
+            if ShiftView.expense-to != "": HorizontalLayout {
+                spacing: 8px;
+                Text { text: @tr("To"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; vertical-alignment: center; }
+                Tag { height: 30px; text: ShiftView.expense-to; icon: Icons.user-round; tone: Theme.info; fill: Theme.info-soft; font-size: Theme.fs-small; }
+                IconButton { icon: Icons.x; size: 30px; icon-size: 14px; clicked => { ShiftView.expense-to-clear(); } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if ShiftView.expense-to == "": Rectangle {
+                height: 40px * Theme.density;
+                border-radius: Theme.radius-m;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: who.has-focus ? Theme.accent : Theme.line-strong;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 8px;
+                    Image { source: Icons.user-round; colorize: Theme.text-3; width: 16px; image-fit: contain; }
+                    Rectangle {
+                        if who.text == "": Text {
+                            x: 0px;
+                            height: parent.height;
+                            text: @tr("To whom: type a staff or supplier name");
+                            color: Theme.text-3;
+                            font-size: Theme.fs-small + 0.5px;
+                            vertical-alignment: center;
+                        }
+                        who := TextInput {
+                            changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                            text <=> ShiftView.expense-to-query;
+                            color: Theme.text;
+                            font-size: Theme.fs-body;
+                            single-line: true;
+                            vertical-alignment: center;
+                            edited => { ShiftView.expense-to-search(self.text); }
+                        }
+                    }
+                }
+            }
+            // Found: staff and suppliers apart.
+            if ShiftView.expense-to == "" && ShiftView.expense-to-found.length > 0: VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text { width: 120px; text: @tr("Staff"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; vertical-alignment: center; }
+                    for r[i] in ShiftView.expense-to-found: Rectangle {
+                        width: r.supplier ? 0px : staffb.preferred-width;
+                        visible: !r.supplier;
+                        staffb := Button {
+                            h: 34px;
+                            text: r.name;
+                            icon: Icons.user-round;
+                            font-size: Theme.fs-small;
+                            kind: ButtonKind.soft;
+                            clicked => { ShiftView.expense-to-pick(i); }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text { width: 120px; text: @tr("Suppliers"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; vertical-alignment: center; }
+                    for r[i] in ShiftView.expense-to-found: Rectangle {
+                        width: r.supplier ? supb.preferred-width : 0px;
+                        visible: r.supplier;
+                        supb := Button {
+                            h: 34px;
+                            text: r.name;
+                            icon: Icons.store;
+                            font-size: Theme.fs-small;
+                            kind: ButtonKind.soft;
+                            clicked => { ShiftView.expense-to-pick(i); }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+            if ShiftView.expense-error != "": Text { text: ShiftView.expense-error; color: Theme.danger; font-size: Theme.fs-small; wrap: word-wrap; }
+        }
+        VerticalLayout {
+            width: 300px;
+            spacing: 12px;
+            Keypad { vertical-stretch: 1; key(k) => { ShiftView.expense-key(k); } }
+            HorizontalLayout {
+                spacing: 10px;
+                Button { horizontal-stretch: 1; h: 52px * Theme.density; text: @tr("Back"); clicked => { ShiftView.expense-close(); } }
+                Button {
+                    horizontal-stretch: 1;
+                    h: 52px * Theme.density;
+                    text: @tr("Save");
+                    kind: ButtonKind.danger;
+                    enabled: ShiftView.expense-amount != "" && ShiftView.expense-category >= 0 && ShiftView.expense-to != "" && !ShiftView.busy;
+                    clicked => { ShiftView.expense-save(); }
+                }
+            }
+        }
+    }
+}
+
+// One method of the count: what it is, what to count it from, and the
+// amount typed. The row being typed into is marked; tap another to switch.
+component CountItem inherits Pressable {
+    in property <CountRow> data;
+    in property <bool> selected;
+    height: 64px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.selected ? Theme.accent-soft : Theme.sunken;
+    border-width: root.selected ? 2px : 0px;
+    border-color: Theme.accent;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle { width: 10px; height: 10px; border-radius: 5px; background: root.data.tone; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text { text: root.data.label; color: Theme.text; font-size: Theme.fs-body; font-weight: 700; }
+            if root.data.hint != "": Text { text: root.data.hint; color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+        }
+        if root.selected: VerticalLayout {
+            alignment: center;
+            Image { source: Icons.pencil; colorize: Theme.accent-text; width: 16px; image-fit: contain; }
+        }
+        Text {
+            text: root.data.entered ? root.data.amount : root.selected ? @tr("type it") : root.data.required ? @tr("required") : @tr("optional");
+            color: root.data.entered ? Theme.text : root.selected ? Theme.accent-text : root.data.required ? Theme.danger : Theme.text-3;
+            font-size: root.data.entered ? Theme.fs-title + 1px : Theme.fs-small;
+            font-weight: root.data.entered ? 800 : 650;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// One line of the check before closing: a state dot, what it is, why.
+component CheckRow inherits Rectangle {
+    in property <string> state; // "ok", "bad", "wait", "info"
+    in property <string> title;
+    in property <string> note;
+    in property <image> icon;
+    in property <string> action;
+    in property <image> action-icon;
+    callback act();
+    property <color> tone: root.state == "ok" ? Theme.success : root.state == "bad" ? Theme.danger : root.state == "wait" ? Theme.text-3 : Theme.info;
+    min-height: 74px * Theme.density;
+    border-radius: Theme.radius-l;
+    background: root.state == "bad" ? Theme.danger-soft : Theme.surface;
+    border-width: 1px;
+    border-color: root.state == "bad" ? Theme.danger.with-alpha(35%) : Theme.line;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 14px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 20px;
+                background: root.tone.with-alpha(15%);
+                Image {
+                    source: root.state == "ok" ? Icons.circle-check : root.state == "bad" ? Icons.circle-alert : root.state == "wait" ? Icons.hourglass : root.icon;
+                    colorize: root.tone;
+                    width: 20px;
+                    height: 20px;
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Text { text: root.title; color: Theme.text; font-size: Theme.fs-body + 1px; font-weight: 750; wrap: word-wrap; }
+            if root.note != "": Text { text: root.note; color: Theme.text-2; font-size: Theme.fs-small; wrap: word-wrap; }
+        }
+        if root.action != "": VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.action;
+                icon: root.action-icon;
+                kind: root.state == "bad" ? ButtonKind.danger : ButtonKind.secondary;
+                font-size: Theme.fs-small + 0.5px;
+                clicked => { root.act(); }
+            }
+        }
+    }
+}
+
+// "1 Check · 2 Count · 3 Confirm": where the close is.
+component StepChip inherits HorizontalLayout {
+    in property <int> n;
+    in property <string> label;
+    in property <int> at;
+    property <bool> done: root.at > root.n - 1;
+    property <bool> here: root.at == root.n - 1;
+    spacing: 8px;
+    Rectangle {
+        width: 26px;
+        height: 26px;
+        y: (parent.height - self.height) / 2;
+        border-radius: 13px;
+        background: root.here ? Theme.accent : root.done ? Theme.success : Theme.sunken;
+        if root.done: Image { source: Icons.check; colorize: #FFFFFF; width: 14px; height: 14px; }
+        if !root.done: Text { text: root.n; color: root.here ? Theme.text-on-accent : Theme.text-3; font-size: Theme.fs-small; font-weight: 800; }
+    }
+    Text {
+        text: root.label;
+        color: root.here ? Theme.text : Theme.text-3;
+        font-size: Theme.fs-small + 0.5px;
+        font-weight: root.here ? 750 : 600;
+        vertical-alignment: center;
+    }
+}
+
+// The last word: "Close shift #352?" with the person's own PIN.
+component ConfirmClose inherits Rectangle {
+    background: Theme.scrim;
+    border-radius: Theme.radius-xl;
+    TouchArea { }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Backspace) { ShiftView.confirm-key("back"); return accept; }
+            if (event.text == Key.Escape) { ShiftView.confirm-cancel(); return accept; }
+            if (event.text == Key.Return) { ShiftView.confirm-key("ok"); return accept; }
+            if (event.text.character-count == 1 && event.text.is-float()) { ShiftView.confirm-key(event.text); return accept; }
+            return reject;
+        }
+    }
+    init => { keys.focus(); }
+    Rectangle {
+        width: min(parent.width - 32px, 420px);
+        height: min(parent.height - 24px, ShiftView.confirm-with-pin ? 600px : 300px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Theme.radius-xl;
+        background: Theme.surface;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        VerticalLayout {
+            padding: 22px;
+            spacing: 12px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 56px;
+                    height: 56px;
+                    border-radius: 28px;
+                    background: Theme.accent-soft;
+                    Image { source: Icons.lock; colorize: Theme.accent-text; width: 26px; height: 26px; }
+                }
+            }
+            Text {
+                text: @tr("Close {}?", ShiftView.close-title);
+                color: Theme.text;
+                font-size: Theme.fs-headline;
+                font-weight: 800;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: ShiftView.confirm-with-pin ? @tr("A closed shift cannot be opened again. Enter your PIN to close it.") : @tr("A closed shift cannot be opened again.");
+                color: Theme.text-2;
+                font-size: Theme.fs-small + 0.5px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            if ShiftView.confirm-with-pin: Rectangle {
+                height: 30px;
+                HorizontalLayout {
+                    x: (parent.width - self.width) / 2;
+                    width: self.preferred-width;
+                    spacing: 18px;
+                    for i in max(Login.pin-max, ShiftView.confirm-length): Rectangle {
+                        width: 18px;
+                        height: 18px;
+                        y: 6px;
+                        border-radius: 9px;
+                        background: i < ShiftView.confirm-length ? Theme.accent : transparent;
+                        border-width: 2px;
+                        border-color: ShiftView.confirm-error != "" ? Theme.danger : (i < ShiftView.confirm-length ? Theme.accent : Theme.line-strong);
+                    }
+                }
+            }
+            Text {
+                text: ShiftView.busy ? @tr("Closing…") : ShiftView.confirm-error;
+                color: ShiftView.busy ? Theme.text-2 : Theme.danger;
+                font-size: Theme.fs-small + 0.5px;
+                font-weight: 650;
+                horizontal-alignment: center;
+                height: 18px;
+            }
+            if ShiftView.confirm-with-pin: GridLayout {
+                vertical-stretch: 1;
+                spacing: 10px;
+                Row {
+                    PadKey { label: "1"; clicked => { ShiftView.confirm-key("1"); } }
+                    PadKey { label: "2"; clicked => { ShiftView.confirm-key("2"); } }
+                    PadKey { label: "3"; clicked => { ShiftView.confirm-key("3"); } }
+                }
+                Row {
+                    PadKey { label: "4"; clicked => { ShiftView.confirm-key("4"); } }
+                    PadKey { label: "5"; clicked => { ShiftView.confirm-key("5"); } }
+                    PadKey { label: "6"; clicked => { ShiftView.confirm-key("6"); } }
+                }
+                Row {
+                    PadKey { label: "7"; clicked => { ShiftView.confirm-key("7"); } }
+                    PadKey { label: "8"; clicked => { ShiftView.confirm-key("8"); } }
+                    PadKey { label: "9"; clicked => { ShiftView.confirm-key("9"); } }
+                }
+                Row {
+                    PadKey { icon: Icons.check; quiet: true; clicked => { ShiftView.confirm-key("ok"); } }
+                    PadKey { label: "0"; clicked => { ShiftView.confirm-key("0"); } }
+                    PadKey { icon: Icons.delete; quiet: true; clicked => { ShiftView.confirm-key("back"); } }
+                }
+            }
+            if !ShiftView.confirm-with-pin: Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                spacing: 10px;
+                Button { horizontal-stretch: 1; h: 52px * Theme.density; text: @tr("Cancel"); enabled: !ShiftView.busy; clicked => { ShiftView.confirm-cancel(); } }
+                if !ShiftView.confirm-with-pin: Button {
+                    horizontal-stretch: 1;
+                    h: 52px * Theme.density;
+                    text: @tr("Yes, close it");
+                    kind: ButtonKind.ink;
+                    enabled: !ShiftView.busy;
+                    clicked => { ShiftView.close-confirm(); }
+                }
+            }
+        }
+    }
+}
+
+component CloseSheet inherits Sheet {
+    sheet-width: 940px;
+    sheet-height: 660px;
+    // A tap beside the sheet never throws away a count being made.
+    dismiss => {
+        if (ShiftView.close-step == 0) {
+            ShiftView.close-cancel();
+        }
+    }
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        // The shift, and where the close is.
+        HorizontalLayout {
+            spacing: 16px;
+            SheetTitle {
+                horizontal-stretch: 1;
+                title: ShiftView.close-step == 3 ? ShiftView.result-title : @tr("Close {}", ShiftView.close-title);
+                note: ShiftView.close-since;
+                icon: ShiftView.close-step == 3 ? Icons.circle-check : Icons.calculator;
+                tone: ShiftView.close-step == 3 ? Theme.success : Theme.info;
+            }
+            if ShiftView.close-step < 3: HorizontalLayout {
+                spacing: 18px;
+                StepChip { n: 1; label: @tr("Check"); at: ShiftView.close-step; }
+                StepChip { n: 2; label: @tr("Count"); at: ShiftView.close-step; }
+                StepChip { n: 3; label: @tr("Confirm"); at: ShiftView.close-step; }
+            }
+        }
+        Divider { }
+
+        // 1. Check: nothing left open, every pay-out recorded.
+        if ShiftView.close-step == 0: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 10px;
+            CheckRow {
+                state: ShiftView.unpaid < 0 ? "wait" : ShiftView.unpaid == 0 ? "ok" : "bad";
+                title: ShiftView.unpaid < 0 ? @tr("Looking for unpaid orders…") : ShiftView.unpaid == 0 ? @tr("No unpaid orders") : @tr("{} unpaid orders", ShiftView.unpaid);
+                note: ShiftView.unpaid > 0
+                    ? @tr("Take payment or cancel them: the till does not close a shift with unpaid orders.")
+                    : @tr("Every order of this shift is paid or cancelled.");
+                action: ShiftView.unpaid > 0 ? @tr("Show them") : "";
+                action-icon: Icons.receipt-text;
+                act => { ShiftView.show-unpaid(); }
+            }
+            CheckRow {
+                state: "info";
+                icon: Icons.hand-coins;
+                title: @tr("Paid out of the drawer: {}", ShiftView.check-payouts);
+                note: @tr("Record every pay-out before counting: it changes the cash that should be in the drawer.");
+                action: @tr("Pay out");
+                action-icon: Icons.plus;
+                act => { ShiftView.expense-ask(); }
+            }
+            CheckRow {
+                state: "info";
+                icon: Icons.trending-up;
+                title: @tr("Orders this shift: {}", ShiftView.check-orders);
+                note: @tr("Print an X report to see the day so far: it does not close the shift.");
+                action: ShiftView.printing ? @tr("Printing…") : @tr("X report");
+                action-icon: Icons.printer;
+                act => { ShiftView.print-x(); }
+            }
+            CheckRow {
+                state: "info";
+                icon: Icons.banknote;
+                title: @tr("Have everything to count at hand");
+                note: @tr("The cash in the drawer, the card terminal's day report (Uzcard, Humo) and Payme.");
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        // 2. Count, blind: what the till expects is not shown.
+        if ShiftView.close-step == 1: HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 20px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                Text {
+                    text: ShiftView.recounted ? @tr("Count the cash again, carefully, note by note.") : @tr("Tap a row, then type the amount on the keypad. Cash is required; cards and Payme are optional. The till compares it afterwards.");
+                    color: ShiftView.recounted ? Theme.warning : Theme.text-2;
+                    font-size: Theme.fs-small + 0.5px;
+                    font-weight: ShiftView.recounted ? 700 : 500;
+                    wrap: word-wrap;
+                }
+                for c[i] in ShiftView.counts: CountItem {
+                    data: c;
+                    selected: ShiftView.count-pick == i;
+                    clicked => { ShiftView.count-pick-row(i); }
+                }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    Text { horizontal-stretch: 1; text: @tr("Counted in all"); color: Theme.text-2; font-size: Theme.fs-body; font-weight: 650; vertical-alignment: center; }
+                    Text { text: ShiftView.counted-total; color: Theme.text; font-size: Theme.fs-title + 2px; font-weight: 800; vertical-alignment: center; }
+                }
+            }
+            Keypad { width: 300px; key(k) => { ShiftView.count-key(k); } }
+        }
+
+        // 3. Confirm: what was counted; a count that does not match is
+        // counted again, or explained.
+        if ShiftView.close-step == 2: HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 20px;
+            Rectangle {
+                horizontal-stretch: 2;
+                min-width: 320px;
+                border-radius: Theme.radius-l;
+                background: Theme.sunken;
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 10px;
+                    Text { text: @tr("Counted"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 700; }
+                    for c in ShiftView.counts: HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle { width: 10px; height: 10px; border-radius: 5px; background: c.tone; }
+                        }
+                        Text { horizontal-stretch: 1; text: c.label; color: Theme.text; font-size: Theme.fs-body; font-weight: 600; vertical-alignment: center; }
+                        Text {
+                            text: c.entered ? c.amount : @tr("not counted");
+                            color: c.entered ? Theme.text : Theme.text-3;
+                            font-size: c.entered ? Theme.fs-title : Theme.fs-small;
+                            font-weight: c.entered ? 750 : 500;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    Divider { }
+                    HorizontalLayout {
+                        Text { horizontal-stretch: 1; text: @tr("In all"); color: Theme.text; font-size: Theme.fs-body + 1px; font-weight: 750; vertical-alignment: center; }
+                        Text { text: ShiftView.counted-total; color: Theme.text; font-size: Theme.fs-headline + 2px; font-weight: 850; vertical-alignment: center; }
+                    }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 3;
+                spacing: 12px;
+                // The verdict on the cash count.
+                Rectangle {
+                    border-radius: Theme.radius-l;
+                    background: !ShiftView.mismatch ? Theme.success-soft : ShiftView.recounted ? Theme.danger-soft : Theme.warning-soft;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Image {
+                                source: !ShiftView.mismatch ? Icons.circle-check : Icons.triangle-alert;
+                                colorize: !ShiftView.mismatch ? Theme.success : ShiftView.recounted ? Theme.danger : Theme.warning;
+                                width: 22px;
+                                image-fit: contain;
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: !ShiftView.mismatch ? @tr("Ready to close") : ShiftView.recounted ? @tr("There is a difference") : @tr("The cash does not match");
+                                color: Theme.text;
+                                font-size: Theme.fs-title;
+                                font-weight: 800;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Text {
+                            text: !ShiftView.mismatch
+                                ? @tr("After closing, the shift cannot be opened again. The report prints and you sign out.")
+                                : ShiftView.recounted
+                                    ? @tr("Write what happened in the note: the manager sees it on the report.")
+                                    : @tr("What you counted is not what the till expects. Count the drawer again: notes stuck together, money in another place.");
+                            color: Theme.text-2;
+                            font-size: Theme.fs-small + 0.5px;
+                            wrap: word-wrap;
+                        }
+                        if ShiftView.mismatch && !ShiftView.recounted: HorizontalLayout {
+                            spacing: 10px;
+                            Button { text: @tr("Count again"); icon: Icons.rotate-ccw; kind: ButtonKind.ink; clicked => { ShiftView.count-again(); } }
+                            Button { text: @tr("My count is right"); kind: ButtonKind.ghost; clicked => { ShiftView.count-accept(); } }
+                        }
+                    }
+                }
+                // The note: required once a difference stays.
+                Rectangle {
+                    height: 96px;
+                    border-radius: Theme.radius-m;
+                    background: Theme.surface;
+                    border-width: ShiftView.note-required && note.text == "" ? 2px : 1px;
+                    border-color: note.has-focus ? Theme.accent : (ShiftView.note-required && note.text == "" ? Theme.danger : Theme.line-strong);
+                    Rectangle {
+                        x: 12px;
+                        y: 10px;
+                        width: parent.width - 24px;
+                        height: parent.height - 20px;
+                        if note.text == "": Text {
+                            x: 0px;
+                            y: 0px;
+                            text: ShiftView.note-required ? @tr("What happened? (required)") : @tr("Note for the manager (optional)");
+                            color: ShiftView.note-required ? Theme.danger : Theme.text-3;
+                            font-size: Theme.fs-body;
+                        }
+                        note := TextInput {
+                            changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                            text <=> ShiftView.close-note;
+                            color: Theme.text;
+                            font-size: Theme.fs-body;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+
+        // 4. Closed.
+        if ShiftView.close-step == 3: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 14px;
+            res := Rectangle {
+                height: 120px * Theme.density;
+                property <int> n: max(1, ShiftView.result.length);
+                property <length> gap: 12px;
+                property <length> cw: (self.width - (self.n - 1) * self.gap) / self.n;
+                for t[i] in ShiftView.result: Stat {
+                    x: i * (res.cw + res.gap);
+                    width: res.cw;
+                    height: res.height;
+                    data: t;
+                }
+            }
+            Text {
+                text: @tr("The Z report prints by itself when a receipt printer is set. Sign out so the next cashier can open their shift.");
+                color: Theme.text-2;
+                font-size: Theme.fs-small + 0.5px;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        if ShiftView.close-error != "": HorizontalLayout {
+            spacing: 8px;
+            Image { source: Icons.circle-alert; colorize: Theme.danger; width: 18px; image-fit: contain; }
+            Text { horizontal-stretch: 1; text: ShiftView.close-error; color: Theme.danger; font-size: Theme.fs-small; wrap: word-wrap; vertical-alignment: center; }
+            if ShiftView.close-blocked: Button {
+                h: 36px;
+                text: @tr("Show unpaid");
+                kind: ButtonKind.soft;
+                font-size: Theme.fs-small;
+                clicked => { ShiftView.show-unpaid(); }
+            }
+        }
+
+        // The buttons of the step.
+        HorizontalLayout {
+            spacing: 10px;
+            if ShiftView.close-step == 3: Button {
+                h: 56px * Theme.density;
+                text: @tr("Print the report again");
+                icon: Icons.printer;
+                clicked => { ShiftView.print-report(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if ShiftView.close-step < 3: Button {
+                h: 56px * Theme.density;
+                min-width: 150px;
+                text: ShiftView.close-step == 0 ? @tr("Cancel") : @tr("Back");
+                icon: ShiftView.close-step == 0 ? Icons.x : Icons.arrow-left;
+                enabled: !ShiftView.busy;
+                clicked => { ShiftView.close-back(); }
+            }
+            if ShiftView.close-step == 0: Button {
+                h: 56px * Theme.density;
+                min-width: 240px;
+                text: @tr("Count the money");
+                icon: Icons.arrow-right;
+                kind: ButtonKind.ink;
+                enabled: ShiftView.unpaid == 0;
+                clicked => { ShiftView.close-next(); }
+            }
+            if ShiftView.close-step == 1: Button {
+                h: 56px * Theme.density;
+                min-width: 240px;
+                text: ShiftView.busy ? @tr("Checking…") : @tr("Next");
+                icon: Icons.arrow-right;
+                kind: ButtonKind.ink;
+                enabled: !ShiftView.busy;
+                clicked => { ShiftView.close-next(); }
+            }
+            if ShiftView.close-step == 2: Button {
+                h: 56px * Theme.density;
+                min-width: 240px;
+                text: @tr("Close the shift");
+                icon: Icons.lock;
+                kind: ButtonKind.danger;
+                enabled: !ShiftView.busy && (!ShiftView.mismatch || ShiftView.recounted);
+                clicked => { ShiftView.close-next(); }
+            }
+            if ShiftView.close-step == 3: Button {
+                h: 56px * Theme.density;
+                min-width: 240px;
+                text: @tr("Sign out");
+                icon: Icons.log-out;
+                kind: ButtonKind.ink;
+                clicked => { ShiftView.finish(); }
+            }
+        }
+    }
+    if ShiftView.confirm-open: ConfirmClose { }
+}
+
+export component ShiftScreen inherits Rectangle {
+    background: Theme.canvas;
+    if !ShiftView.open: EmptyState {
+        icon: ShiftView.loading ? Icons.hourglass : Icons.wallet;
+        title: ShiftView.loading ? @tr("Loading the shift…") : @tr("No open shift");
+        text: ShiftView.loading ? "" : @tr("A shift opens when a cashier signs in");
+    }
+    if ShiftView.open: VerticalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-bottom: 10px;
+        spacing: 10px;
+        Card {
+            height: 76px;
+            HorizontalLayout {
+                padding-left: 18px;
+                padding-right: 14px;
+                spacing: 14px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 44px;
+                        height: 44px;
+                        border-radius: 14px;
+                        background: Theme.accent-soft;
+                        Image { source: Icons.wallet; colorize: Theme.accent-text; width: 22px; height: 22px; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: ShiftView.title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; vertical-alignment: center; }
+                        VerticalLayout { alignment: center; StatusPill { status: "ready"; text: @tr("Opened"); } }
+                    }
+                    Text { text: ShiftView.since; color: Theme.text-3; font-size: Theme.fs-small; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: ShiftView.printing ? @tr("Printing…") : @tr("X report");
+                        icon: Icons.printer;
+                        kind: ButtonKind.ghost;
+                        enabled: !ShiftView.printing;
+                        clicked => { ShiftView.print-x(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button { text: @tr("Pay out"); icon: Icons.hand-coins; clicked => { ShiftView.expense-ask(); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button { text: @tr("Close shift"); icon: Icons.calculator; kind: ButtonKind.ink; clicked => { ShiftView.close-ask(); } }
+                }
+            }
+        }
+        stats := Rectangle {
+            height: 112px * Theme.density;
+            property <length> gap: 10px;
+            property <length> w: (self.width - 3 * self.gap) / 4;
+            for t[i] in ShiftView.stats: Stat {
+                x: i * (stats.w + stats.gap);
+                width: stats.w;
+                data: t;
+                hero: i == 0;
+            }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 10px;
+            Card {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 16px;
+                    HorizontalLayout {
+                        Text { horizontal-stretch: 1; text: @tr("Payments"); color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; }
+                        if ShiftView.peak != "": Tag { text: @tr("Busiest") + " " + ShiftView.peak; icon: Icons.flame; tone: Theme.warning; fill: Theme.warning-soft; }
+                    }
+                    for m in ShiftView.methods: MethodBar { data: m; }
+                    Rectangle { vertical-stretch: 1; }
+                    Divider { }
+                    SumLine { label: @tr("Paid out"); value: ShiftView.expenses-total; tone: Theme.danger; }
+                    if ShiftView.show-expected: SumLine { label: @tr("Cash in the drawer should be"); value: ShiftView.expected-cash; strong: true; }
+                    if !ShiftView.show-expected: HorizontalLayout {
+                        spacing: 8px;
+                        Image { source: Icons.lock; colorize: Theme.text-3; width: 16px; image-fit: contain; }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: @tr("The cash in the drawer is counted blind when the shift closes");
+                            color: Theme.text-3;
+                            font-size: Theme.fs-small;
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+            Card {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    HorizontalLayout {
+                        Text { horizontal-stretch: 1; text: @tr("Paid out of the drawer"); color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; vertical-alignment: center; }
+                        IconButton { icon: Icons.plus; filled: true; size: 38px; clicked => { ShiftView.expense-ask(); } }
+                    }
+                    if ShiftView.expenses.length == 0: EmptyState {
+                        vertical-stretch: 1;
+                        icon: Icons.piggy-bank;
+                        title: @tr("Nothing paid out");
+                        text: @tr("Bread, taxi, small purchases: record them here");
+                    }
+                    if ShiftView.expenses.length > 0: list := Flickable {
+                        vertical-stretch: 1;
+                        property <length> row-h: 52px;
+                        content-height: ShiftView.expenses.length * self.row-h;
+                        for e[i] in ShiftView.expenses: ExpenseItem {
+                            x: 0px;
+                            y: i * list.row-h;
+                            width: list.width;
+                            height: list.row-h;
+                            data: e;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if ShiftView.close-open: CloseSheet { }
+    // Above the close sheet: a pay-out can be added from its check.
+    if ShiftView.expense-open: ExpenseSheet { }
+}

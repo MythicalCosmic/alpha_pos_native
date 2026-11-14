@@ -1,0 +1,444 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Login, Session, StaffData, Keyboard } from "../state.slint";
+import { Button, ButtonKind, IconButton, Tag, Avatar, Pressable } from "../components/basics.slint";
+import { PadKey } from "../components/keypad.slint";
+
+// Every login step sits in this frame: on the left the dark brand panel (the
+// cafe, a big clock and the date, the till it talks to), on the right the
+// step itself. As POS sign-in screens do: big, calm, readable from afar.
+component LoginFrame inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    // The room the step's own content has (its children sit in `slot`).
+    out property <length> slot-w: slot.width;
+    out property <length> slot-h: slot.height;
+    background: Theme.canvas;
+
+    HorizontalLayout {
+        Rectangle {
+            horizontal-stretch: 37;
+            min-width: 330px;
+            max-width: 500px;
+            background: Theme.chrome;
+            clip: true;
+            // A warm glow rising from the corner.
+            Rectangle {
+                x: -160px;
+                y: parent.height - 300px;
+                width: 520px;
+                height: 520px;
+                border-radius: 260px;
+                background: @radial-gradient(circle, Theme.accent.with-alpha(32%) 0%, Theme.accent.with-alpha(0%) 70%);
+            }
+            VerticalLayout {
+                padding: 36px;
+                padding-bottom: 26px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 14px;
+                    Rectangle {
+                        width: 58px;
+                        height: 58px;
+                        border-radius: 18px;
+                        background: Theme.accent;
+                        Text { text: "α"; color: Theme.text-on-accent; font-size: 38px; font-weight: 800; y: 4px; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: Session.tenant != "" ? Session.tenant : "Alpha POS"; color: Theme.on-chrome; font-size: Theme.fs-headline + 1px; font-weight: 800; overflow: elide; }
+                        Text { text: "Alpha POS"; color: Theme.on-chrome-2; font-size: Theme.fs-small; font-weight: 600; }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+                Text { text: Session.clock; color: Theme.on-chrome; font-size: 88px; font-weight: 800; }
+                Text { text: Session.date; color: Theme.on-chrome-2; font-size: Theme.fs-title + 2px; font-weight: 600; }
+                Rectangle { vertical-stretch: 1; }
+                // The till this PC talks to; a tap changes it.
+                HorizontalLayout {
+                    Pressable {
+                        height: 44px;
+                        width: addr.preferred-width + 28px;
+                        border-radius: 22px;
+                        background: self.pressed ? Theme.chrome-2.brighter(20%) : Theme.chrome-2;
+                        clicked => { Login.open-connect(); }
+                        addr := HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 9px;
+                            Rectangle {
+                                width: 10px;
+                                height: 10px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 5px;
+                                background: Login.server-state == "fail" ? Theme.danger : (Login.server-state == "ok" ? #2FD27E : Theme.on-chrome-2);
+                            }
+                            Text { text: Login.server; color: Theme.on-chrome; font-size: Theme.fs-small; font-weight: 600; vertical-alignment: center; }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                Text { text: Login.version; color: Theme.on-chrome-2; font-size: Theme.fs-caption; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 63;
+            padding: 36px;
+            padding-bottom: 24px;
+            spacing: 22px;
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: root.title; color: Theme.text; font-size: Theme.fs-display + 2px; font-weight: 800; }
+                if root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; font-size: Theme.fs-title; }
+            }
+            slot := Rectangle {
+                vertical-stretch: 1;
+                @children
+            }
+        }
+    }
+}
+
+// One person in the picker: a big round avatar, the name, the role.
+component StaffCard inherits Pressable {
+    in property <StaffData> data;
+    border-radius: Theme.radius-xl;
+    background: self.pressed ? Theme.accent-soft : Theme.surface;
+    border-width: 1px;
+    border-color: self.pressed ? Theme.accent : Theme.line;
+    drop-shadow-blur: Theme.motion > 0 ? 10px : 0px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-color: Theme.shadow;
+    animate background, border-color { duration: Theme.quick; }
+    VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Avatar { name: root.data.initials; tone: root.data.tone; size: 76px; }
+        }
+        Text {
+            text: root.data.name;
+            color: Theme.text;
+            font-size: Theme.fs-title;
+            font-weight: 750;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 6px;
+            if root.data.on-shift: Rectangle {
+                width: 9px;
+                height: 9px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 5px;
+                background: Theme.success;
+            }
+            Text {
+                text: root.data.on-shift ? root.data.role + " · " + @tr("On shift") : root.data.role;
+                color: root.data.on-shift ? Theme.accent-text : Theme.text-3;
+                font-size: Theme.fs-small;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+export component StaffScreen inherits LoginFrame {
+    title: Login.kitchen ? @tr("Who is in the kitchen?") : @tr("Who is at the till?");
+    subtitle: @tr("Tap your name, then enter your PIN");
+
+    property <length> card-w: 176px;
+    property <length> card-h: 188px;
+    property <length> gap: 16px;
+    property <int> cols: max(2, floor((root.slot-w + root.gap) / (root.card-w + root.gap)));
+    property <length> w: (root.slot-w - (root.cols - 1) * root.gap) / root.cols;
+
+    list := Flickable {
+        x: 0px;
+        width: root.slot-w;
+        height: root.slot-h;
+        content-height: ceil(Login.staff.length / root.cols) * (root.card-h + root.gap);
+        for s[i] in Login.staff: StaffCard {
+            x: mod(i, root.cols) * (root.w + root.gap);
+            y: floor(i / root.cols) * (root.card-h + root.gap);
+            width: root.w;
+            height: root.card-h;
+            data: s;
+            clicked => { Login.pick(s.id); }
+        }
+    }
+    if Login.staff.length == 0: VerticalLayout {
+        width: root.slot-w;
+        height: root.slot-h;
+        alignment: center;
+        spacing: 14px;
+        Text {
+            text: Login.server-state == "fail" ? @tr("The till does not answer") : Login.server-state == "ok" ? @tr("Nobody to sign in here") : @tr("Loading staff…");
+            color: Theme.text-2;
+            font-size: Theme.fs-headline;
+            font-weight: 650;
+            horizontal-alignment: center;
+        }
+        if Login.server-state == "ok": Text {
+            text: Login.kitchen
+                ? @tr("The till has no active chefs or managers. Add them in the admin panel, or make this PC a till in Settings.")
+                : @tr("The till has no active cashiers or managers. Add them in the admin panel.");
+            color: Theme.text-3;
+            font-size: Theme.fs-body;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if Login.server-state == "fail" || Login.server-state == "ok": HorizontalLayout {
+            alignment: center;
+            spacing: 12px;
+            Button { text: @tr("Try again"); icon: Icons.refresh-cw; h: Theme.control-h-l; clicked => { Login.reload-staff(); } }
+            Button { text: @tr("Till address"); icon: Icons.settings; kind: ButtonKind.ghost; h: Theme.control-h-l; clicked => { Login.open-connect(); } }
+        }
+    }
+}
+
+export component PinScreen inherits LoginFrame {
+    title: @tr("Enter your PIN");
+    subtitle: "";
+
+    // The physical keyboard works too: digits, Backspace, Enter, Escape.
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (Login.open-shift-ask) {
+                if (event.text == Key.Return) { Login.open-shift-yes(); return accept; }
+                if (event.text == Key.Escape) { Login.open-shift-no(); return accept; }
+                return accept;
+            }
+            if (event.text == Key.Backspace) { Login.backspace(); return accept; }
+            if (event.text == Key.Return) { Login.submit(); return accept; }
+            if (event.text == Key.Escape) { Login.back(); return accept; }
+            if (event.text.character-count == 1 && event.text.is-float()) { Login.digit(event.text); return accept; }
+            return reject;
+        }
+    }
+    init => { keys.focus(); }
+
+    HorizontalLayout {
+        width: root.slot-w;
+        height: root.slot-h;
+        alignment: center;
+        VerticalLayout {
+            preferred-width: 380px;
+            max-width: 380px;
+            alignment: center;
+            spacing: 16px;
+            // Who is signing in; "Not you?" goes back to the names.
+            HorizontalLayout {
+                spacing: 14px;
+                Avatar { name: Login.picked-initials; tone: Login.picked-tone; size: 64px; y: (parent.height - self.height) / 2; }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    horizontal-stretch: 1;
+                    Text { text: Login.picked-name; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; wrap: word-wrap; }
+                    if Login.opens-shift: HorizontalLayout {
+                        spacing: 6px;
+                        Image { source: Icons.wallet; colorize: Theme.accent-text; width: 16px; image-fit: contain; }
+                        Text { text: @tr("A new shift opens when you sign in"); color: Theme.accent-text; font-size: Theme.fs-small + 0.5px; font-weight: 700; vertical-alignment: center; }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: Login.picked-role; color: Theme.text-3; font-size: Theme.fs-body; vertical-alignment: center; }
+                        TouchArea {
+                            width: back.preferred-width;
+                            clicked => { Login.back(); }
+                            back := Text { text: "‹ " + @tr("Not you?"); color: Theme.accent-text; font-size: Theme.fs-body; font-weight: 700; vertical-alignment: center; }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                }
+            }
+            // The PIN as dots; a wrong one shakes.
+            Rectangle {
+                height: 34px;
+                HorizontalLayout {
+                    x: (parent.width - self.width) / 2 + Login.shake-x;
+                    width: self.preferred-width;
+                    spacing: 20px;
+                    animate x { duration: 420ms * Theme.motion; easing: ease-out-elastic; }
+                    for i in max(Login.pin-max, Login.pin-length): Rectangle {
+                        width: 22px;
+                        height: 22px;
+                        y: 6px;
+                        border-radius: 11px;
+                        background: i < Login.pin-length ? (Login.error != "" ? Theme.danger : Theme.accent) : transparent;
+                        border-width: 2.5px;
+                        border-color: Login.error != "" ? Theme.danger : (i < Login.pin-length ? Theme.accent : Theme.line-strong);
+                        animate background, border-color { duration: Theme.quick; }
+                    }
+                }
+            }
+            Text {
+                text: Login.busy ? @tr("Checking…") : Login.error;
+                color: Login.busy ? Theme.text-2 : Theme.danger;
+                font-size: Theme.fs-body;
+                font-weight: 600;
+                horizontal-alignment: center;
+                height: 20px;
+            }
+            GridLayout {
+                spacing: 12px;
+                Row {
+                    PadKey { label: "1"; height: 74px; clicked => { Login.digit("1"); } }
+                    PadKey { label: "2"; height: 74px; clicked => { Login.digit("2"); } }
+                    PadKey { label: "3"; height: 74px; clicked => { Login.digit("3"); } }
+                }
+                Row {
+                    PadKey { label: "4"; height: 74px; clicked => { Login.digit("4"); } }
+                    PadKey { label: "5"; height: 74px; clicked => { Login.digit("5"); } }
+                    PadKey { label: "6"; height: 74px; clicked => { Login.digit("6"); } }
+                }
+                Row {
+                    PadKey { label: "7"; height: 74px; clicked => { Login.digit("7"); } }
+                    PadKey { label: "8"; height: 74px; clicked => { Login.digit("8"); } }
+                    PadKey { label: "9"; height: 74px; clicked => { Login.digit("9"); } }
+                }
+                Row {
+                    PadKey { icon: Icons.x; quiet: true; height: 74px; clicked => { Login.clear-pin(); } }
+                    PadKey { label: "0"; height: 74px; clicked => { Login.digit("0"); } }
+                    PadKey { icon: Icons.delete; quiet: true; height: 74px; clicked => { Login.backspace(); } }
+                }
+            }
+            Button {
+                text: @tr("Log in");
+                kind: ButtonKind.primary;
+                h: Theme.control-h-l;
+                font-size: Theme.fs-title;
+                enabled: Login.pin-length > 0 && !Login.busy;
+                clicked => { Login.submit(); }
+            }
+        }
+    }
+}
+
+export component ConnectScreen inherits LoginFrame {
+    title: @tr("Connect to the till");
+    subtitle: @tr("The address of the PC that runs Alpha POS (the server), e.g. 192.168.1.20");
+
+    VerticalLayout {
+        width: min(root.slot-w, 520px);
+        height: root.slot-h;
+        alignment: start;
+        spacing: 14px;
+        Rectangle {
+            height: 56px;
+            border-radius: Theme.radius-m;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: input.has-focus ? Theme.accent : Theme.line-strong;
+            input := TextInput {
+                changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                x: 16px;
+                width: parent.width - 32px;
+                text: Login.server;
+                color: Theme.text;
+                font-size: Theme.fs-title + 2px;
+                single-line: true;
+                vertical-alignment: center;
+                accepted => { Login.connect(self.text); }
+            }
+        }
+        if Login.server-error != "": Text { text: Login.server-error; color: Theme.danger; font-size: Theme.fs-small; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Button {
+                text: Login.server-state == "checking" ? @tr("Checking…") : @tr("Connect");
+                kind: ButtonKind.primary;
+                h: Theme.control-h-l;
+                enabled: Login.server-state != "checking";
+                clicked => { Login.connect(input.text); }
+            }
+            Button {
+                text: @tr("Back");
+                kind: ButtonKind.ghost;
+                h: Theme.control-h-l;
+                clicked => { Login.back(); }
+            }
+        }
+    }
+}
+
+// Signing in opens a new shift for a cashier who has none: asked first.
+export component OpenShiftAsk inherits Rectangle {
+    background: Theme.scrim;
+    TouchArea { }
+    Rectangle {
+        width: min(parent.width - 32px, 520px);
+        height: min(parent.height - 32px, 440px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Theme.radius-xl;
+        background: Theme.surface;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        VerticalLayout {
+            padding: 26px;
+            spacing: 14px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 64px;
+                    height: 64px;
+                    border-radius: 32px;
+                    background: Theme.accent-soft;
+                    Image { source: Icons.wallet; colorize: Theme.accent-text; width: 30px; height: 30px; }
+                }
+            }
+            Text { text: @tr("Open a new shift?"); color: Theme.text; font-size: Theme.fs-headline + 6px; font-weight: 800; horizontal-alignment: center; wrap: word-wrap; }
+            Text {
+                text: Login.picked-name + " · " + Login.picked-role;
+                color: Theme.text-2;
+                font-size: Theme.fs-body;
+                font-weight: 650;
+                horizontal-alignment: center;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                Image { source: Icons.clock; colorize: Theme.text-3; width: 16px; image-fit: contain; }
+                Text { text: Login.open-shift-time; color: Theme.text-3; font-size: Theme.fs-small + 0.5px; vertical-alignment: center; }
+            }
+            Text {
+                text: @tr("The sales and the money taken from now on go into this shift. At the end of the day it is closed with a count.");
+                color: Theme.text-2;
+                font-size: Theme.fs-small + 0.5px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            if Login.open-shift-note != "": Text {
+                text: Login.open-shift-note;
+                color: Theme.warning;
+                font-size: Theme.fs-small + 0.5px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                spacing: 10px;
+                Button { horizontal-stretch: 1; h: 56px * Theme.density; text: @tr("Not now"); clicked => { Login.open-shift-no(); } }
+                Button {
+                    horizontal-stretch: 1;
+                    h: 56px * Theme.density;
+                    text: @tr("Open the shift");
+                    icon: Icons.lock-open;
+                    kind: ButtonKind.primary;
+                    enabled: !Login.busy;
+                    clicked => { Login.open-shift-yes(); }
+                }
+            }
+        }
+    }
+}

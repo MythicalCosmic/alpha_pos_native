@@ -1,0 +1,22 @@
+[package]
+name = "alpha-pos-link"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "LicenseRef-Proprietary"
+publish = false
+description = "Till side of the operator phone link: the LAN WebSocket server, UDP discovery and call archive used by the Smart POS Operator Android app."
+
+[lib]
+name = "alpha_pos_link"
+path = "src/lib.rs"
+
+[dependencies]
+# Same WebSocket library and version as the app's API crate; server handshake only, no TLS.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+serde_json = "1"
+# Archive file names are the SHA-256 of the call id, exactly like the old till.
+sha2 = "0.11"
+# Pairing id and token generation (the same version tungstenite already uses).
+getrandom = "0.4"
+log = "0.4"

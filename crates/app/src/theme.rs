@@ -1,0 +1,354 @@
+//! The looks. Every colour token of the `Theme` global comes from a
+//! `Palette`, which is plain data: a look (Day, Night, Saffron, or Auto,
+//! which follows the clock), optionally re-tinted with the owner's accent.
+//! Density, text size and motion are separate knobs (`apply_feel`).
+
+use slint::{Color, ComponentHandle};
+
+use crate::{AppWindow, Theme};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Look {
+    Day,
+    Night,
+    Saffron,
+    /// Day from 07:00 to 19:00, Night otherwise.
+    Auto,
+}
+
+impl Look {
+    pub const ALL: [Look; 4] = [Look::Day, Look::Night, Look::Saffron, Look::Auto];
+
+    pub fn from_name(name: &str) -> Look {
+        match name {
+            "night" => Look::Night,
+            "saffron" => Look::Saffron,
+            "auto" => Look::Auto,
+            _ => Look::Day,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Look::Day => "day",
+            Look::Night => "night",
+            Look::Saffron => "saffron",
+            Look::Auto => "auto",
+        }
+    }
+
+    /// The look to show at `hour` (0–23, local time).
+    pub fn at(self, hour: u32) -> Look {
+        match self {
+            Look::Auto if (7..19).contains(&hour) => Look::Day,
+            Look::Auto => Look::Night,
+            other => other,
+        }
+    }
+}
+
+/// Accent colours offered in Settings (the look's own comes first).
+pub const ACCENTS: [u32; 8] = [0x0E8655, 0xC94C00, 0x2F6BDB, 0x7A5AC8, 0xD23B3B, 0x1F9AA0, 0xC08A00, 0x3C4655];
+
+/// Every colour token, as 0xRRGGBB (or 0xRRGGBBAA when it has alpha).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Palette {
+    pub dark: bool,
+    pub canvas: u32,
+    pub sunken: u32,
+    pub surface: u32,
+    pub raised: u32,
+    pub scrim: u32,
+    pub line: u32,
+    pub line_strong: u32,
+    pub text: u32,
+    pub text_2: u32,
+    pub text_3: u32,
+    pub ink: u32,
+    pub ink_2: u32,
+    pub text_on_ink: u32,
+    /// The dark frame: top bar and category rail.
+    pub chrome: u32,
+    pub chrome_2: u32,
+    pub on_chrome: u32,
+    pub on_chrome_2: u32,
+    pub accent: u32,
+    pub accent_pressed: u32,
+    pub accent_soft: u32,
+    pub accent_text: u32,
+    pub text_on_accent: u32,
+    pub success: u32,
+    pub success_soft: u32,
+    pub warning: u32,
+    pub warning_soft: u32,
+    pub danger: u32,
+    pub danger_soft: u32,
+    pub info: u32,
+    pub info_soft: u32,
+    pub coin: u32,
+    pub coin_soft: u32,
+    pub shadow: u32,
+}
+
+// Ember: warm paper to work on inside a charcoal frame, and the Smart Food
+// orange (white on it is 4.66:1) for the one main action. Green is for money
+// taken.
+const DAY: Palette = Palette {
+    dark: false,
+    canvas: 0xF4F2EE,
+    sunken: 0xEBE7E1,
+    surface: 0xFFFFFF,
+    raised: 0xFFFFFF,
+    scrim: 0x110D0A99,
+    line: 0xE4DFD8,
+    line_strong: 0xCFC8BE,
+    text: 0x16130F,
+    text_2: 0x57504A,
+    text_3: 0x857D74,
+    ink: 0x16181D,
+    ink_2: 0x24272F,
+    text_on_ink: 0xFFFFFF,
+    chrome: 0xFFFFFF,
+    chrome_2: 0xF3F0EB,
+    on_chrome: 0x16130F,
+    on_chrome_2: 0x6B635B,
+    accent: 0xC94C00,
+    accent_pressed: 0xA84200,
+    accent_soft: 0xFFEADB,
+    accent_text: 0xB34300,
+    text_on_accent: 0xFFFFFF,
+    success: 0x0E8655,
+    success_soft: 0xDCF2E7,
+    warning: 0xB86E00,
+    warning_soft: 0xFDF0D5,
+    danger: 0xD23B3B,
+    danger_soft: 0xFBE3E1,
+    info: 0x2F6BDB,
+    info_soft: 0xE2EBFC,
+    coin: 0xE0A100,
+    coin_soft: 0xFFF3CC,
+    shadow: 0x0B1A301F,
+};
+
+const NIGHT: Palette = Palette {
+    dark: true,
+    canvas: 0x0E1117,
+    sunken: 0x090B10,
+    surface: 0x161A22,
+    raised: 0x1C212B,
+    scrim: 0x000000A6,
+    line: 0x252B36,
+    line_strong: 0x343C4A,
+    text: 0xEEF1F5,
+    text_2: 0xA7B0BE,
+    text_3: 0x6F7A8B,
+    ink: 0x1E2533,
+    ink_2: 0x273046,
+    text_on_ink: 0xFFFFFF,
+    chrome: 0x090B0F,
+    chrome_2: 0x1A1E26,
+    on_chrome: 0xFFFFFF,
+    on_chrome_2: 0x8D96A5,
+    accent: 0xFF7A2E,
+    accent_pressed: 0xE5661C,
+    accent_soft: 0x3A2112,
+    accent_text: 0xFF9A5C,
+    text_on_accent: 0x1A0B00,
+    success: 0x22B47A,
+    success_soft: 0x133628,
+    warning: 0xE5A23A,
+    warning_soft: 0x3A2C14,
+    danger: 0xF26464,
+    danger_soft: 0x3A1A1C,
+    info: 0x6EA2FF,
+    info_soft: 0x17243D,
+    coin: 0xF0B429,
+    coin_soft: 0x3A2E0A,
+    shadow: 0x00000066,
+};
+
+// Charcoal: the bold look, a charcoal frame (top bar and rail) around the
+// same warm paper. Kept under the old "saffron" key, so saved settings stay.
+const SAFFRON: Palette = Palette { chrome: 0x16181D, chrome_2: 0x262A33, on_chrome: 0xFFFFFF, on_chrome_2: 0x9BA2AE, ..DAY };
+
+/// The palette of a look (Auto must be resolved first with `Look::at`).
+pub fn palette(look: Look) -> Palette {
+    match look {
+        Look::Night => NIGHT,
+        Look::Saffron => SAFFRON,
+        Look::Day | Look::Auto => DAY,
+    }
+}
+
+/// Re-tints a palette's accent family around `accent`, keeping text on it
+/// readable and the soft tint quiet on both light and dark looks.
+pub fn tinted(mut p: Palette, accent: u32) -> Palette {
+    let light_text = luminance(accent) < 0.30;
+    p.accent = accent;
+    p.accent_pressed = mix(accent, 0x000000, 0.16);
+    p.text_on_accent = if light_text { 0xFFFFFF } else { mix(accent, 0x000000, 0.85) };
+    if p.dark {
+        p.accent_soft = mix(accent, p.surface, 0.78);
+        p.accent_text = mix(accent, 0xFFFFFF, 0.35);
+    } else {
+        p.accent_soft = mix(accent, 0xFFFFFF, 0.86);
+        p.accent_text = mix(accent, 0x000000, 0.25);
+    }
+    p
+}
+
+/// The look's palette (with Auto resolved for `hour`) and the owner's accent.
+pub fn resolve(look: Look, accent: Option<u32>, hour: u32) -> Palette {
+    let p = palette(look.at(hour));
+    accent.map_or(p, |a| tinted(p, a))
+}
+
+pub fn apply_palette(ui: &AppWindow, p: &Palette) {
+    set_palette(&ui.global::<Theme>(), p);
+}
+
+/// Sets every token of a window's `Theme` (each window has its own copy).
+pub fn set_palette(t: &Theme<'_>, p: &Palette) {
+    t.set_dark(p.dark);
+    t.set_canvas(hex(p.canvas));
+    t.set_sunken(hex(p.sunken));
+    t.set_surface(hex(p.surface));
+    t.set_raised(hex(p.raised));
+    t.set_scrim(rgba(p.scrim));
+    t.set_line(hex(p.line));
+    t.set_line_strong(hex(p.line_strong));
+    t.set_text(hex(p.text));
+    t.set_text_2(hex(p.text_2));
+    t.set_text_3(hex(p.text_3));
+    t.set_ink(hex(p.ink));
+    t.set_ink_2(hex(p.ink_2));
+    t.set_text_on_ink(hex(p.text_on_ink));
+    t.set_chrome(hex(p.chrome));
+    t.set_chrome_dark(luminance(p.chrome) < 0.3);
+    t.set_chrome_2(hex(p.chrome_2));
+    t.set_on_chrome(hex(p.on_chrome));
+    t.set_on_chrome_2(hex(p.on_chrome_2));
+    t.set_accent(hex(p.accent));
+    t.set_accent_pressed(hex(p.accent_pressed));
+    t.set_accent_soft(hex(p.accent_soft));
+    t.set_accent_text(hex(p.accent_text));
+    t.set_text_on_accent(hex(p.text_on_accent));
+    t.set_success(hex(p.success));
+    t.set_success_soft(hex(p.success_soft));
+    t.set_warning(hex(p.warning));
+    t.set_warning_soft(hex(p.warning_soft));
+    t.set_danger(hex(p.danger));
+    t.set_danger_soft(hex(p.danger_soft));
+    t.set_info(hex(p.info));
+    t.set_info_soft(hex(p.info_soft));
+    t.set_coin(hex(p.coin));
+    t.set_coin_soft(hex(p.coin_soft));
+    t.set_shadow(rgba(p.shadow));
+}
+
+/// Applies a fixed look (snapshots, demos).
+pub fn apply_look(ui: &AppWindow, look: Look) {
+    apply_palette(ui, &palette(look.at(12)));
+}
+
+pub fn apply_feel(ui: &AppWindow, density: f32, font_scale: f32, motion: f32) {
+    let t = ui.global::<Theme>();
+    t.set_user_density(density.clamp(0.8, 1.3));
+    t.set_user_font_scale(font_scale.clamp(0.85, 1.35));
+    t.set_motion(motion.clamp(0.0, 1.0));
+}
+
+/// 0xRRGGBBAA, always with alpha (a mostly transparent black like
+/// 0x000000A6 is numerically small, so `hex` cannot tell it apart from RGB).
+pub fn rgba(v: u32) -> Color {
+    Color::from_argb_u8((v & 0xFF) as u8, (v >> 24) as u8, (v >> 16 & 0xFF) as u8, (v >> 8 & 0xFF) as u8)
+}
+
+/// 0xRRGGBB, or 0xRRGGBBAA when the value is larger than 24 bits. Colours
+/// that may start with 00 and carry alpha go through `rgba`.
+pub fn hex(v: u32) -> Color {
+    if v > 0xFF_FFFF {
+        Color::from_argb_u8((v & 0xFF) as u8, (v >> 24) as u8, (v >> 16 & 0xFF) as u8, (v >> 8 & 0xFF) as u8)
+    } else {
+        Color::from_rgb_u8((v >> 16) as u8, (v >> 8 & 0xFF) as u8, (v & 0xFF) as u8)
+    }
+}
+
+/// "#36db33" (as the till stores category colours) -> a colour.
+pub fn parse_hex(text: &str) -> Option<Color> {
+    parse_rgb(text).map(hex)
+}
+
+/// "#36db33" -> 0x36DB33.
+pub fn parse_rgb(text: &str) -> Option<u32> {
+    let t = text.trim().trim_start_matches('#');
+    if t.len() != 6 {
+        return None;
+    }
+    u32::from_str_radix(t, 16).ok()
+}
+
+/// 0x36DB33 -> "#36DB33".
+pub fn rgb_text(v: u32) -> String {
+    format!("#{:06X}", v & 0xFF_FFFF)
+}
+
+fn channels(v: u32) -> [f32; 3] {
+    [(v >> 16 & 0xFF) as f32, (v >> 8 & 0xFF) as f32, (v & 0xFF) as f32]
+}
+
+/// `a` moved `t` of the way towards `b` (RGB only).
+fn mix(a: u32, b: u32, t: f32) -> u32 {
+    let (x, y) = (channels(a), channels(b & 0xFF_FFFF));
+    let c = |i: usize| ((x[i] + (y[i] - x[i]) * t).round().clamp(0.0, 255.0)) as u32;
+    c(0) << 16 | c(1) << 8 | c(2)
+}
+
+/// Relative luminance (WCAG): 0 = black, 1 = white.
+fn luminance(v: u32) -> f32 {
+    let lin = |c: f32| {
+        let c = c / 255.0;
+        if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    let [r, g, b] = channels(v);
+    0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn contrast(a: u32, b: u32) -> f32 {
+        let (x, y) = (luminance(a) + 0.05, luminance(b) + 0.05);
+        x.max(y) / x.min(y)
+    }
+
+    #[test]
+    fn every_accent_keeps_its_text_readable() {
+        for look in [Look::Day, Look::Night, Look::Saffron] {
+            for accent in ACCENTS {
+                let p = tinted(palette(look), accent);
+                assert!(contrast(p.text_on_accent, p.accent) >= 3.0, "{look:?} {accent:06X}: text on the accent button");
+                assert!(contrast(p.accent_text, p.surface) >= 3.0, "{look:?} {accent:06X}: accent text on a card");
+            }
+        }
+    }
+
+    #[test]
+    fn transparent_black_stays_black() {
+        let scrim = rgba(NIGHT.scrim);
+        assert_eq!((scrim.red(), scrim.green(), scrim.blue(), scrim.alpha()), (0, 0, 0, 0xA6));
+        let day = rgba(DAY.scrim);
+        // The day look's warm charcoal dim, as it is written.
+        assert_eq!((day.red(), day.green(), day.blue(), day.alpha()), (0x11, 0x0D, 0x0A, 0x99));
+    }
+
+    #[test]
+    fn auto_follows_the_clock() {
+        assert_eq!(Look::Auto.at(9), Look::Day);
+        assert_eq!(Look::Auto.at(21), Look::Night);
+        assert_eq!(Look::Saffron.at(23), Look::Saffron);
+        assert_eq!(Look::from_name(Look::Auto.name()), Look::Auto);
+        assert_eq!(rgb_text(parse_rgb("#36db33").unwrap()), "#36DB33");
+    }
+}

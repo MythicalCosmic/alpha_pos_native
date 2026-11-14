@@ -1,0 +1,278 @@
+// Demo data and the built-in looks, until the live till connection lands.
+
+use slint::{ComponentHandle, Image, ModelRc, SharedString, VecModel};
+
+use crate::{AppWindow, CategoryData, Icons, LineData, MemberData, OrderState, ProductData, SegmentItem, Session};
+
+pub use crate::theme::{Look, hex};
+
+#[derive(Clone, Copy)]
+pub enum State {
+    Busy,
+    Empty,
+}
+
+fn s(v: &str) -> SharedString {
+    v.into()
+}
+
+pub fn sum(v: i64) -> String {
+    // 125000 -> "125 000" with no-break spaces, the way prices are printed here.
+    let digits = v.abs().to_string();
+    let mut out = String::new();
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push('\u{00A0}');
+        }
+        out.push(ch);
+    }
+    if v < 0 { format!("−{out}") } else { out }
+}
+
+fn initials(name: &str) -> String {
+    name.split_whitespace().take(2).filter_map(|w| w.chars().next()).collect::<String>().to_uppercase()
+}
+
+pub fn fill(ui: &AppWindow, look: Look) {
+    crate::theme::apply_look(ui, look);
+    let icons = ui.global::<Icons>();
+    let session = ui.global::<Session>();
+    session.set_tenant(s(crate::brand::NAME));
+    session.set_staff_name(s("Dilnoza Karimova"));
+    session.set_staff_initials(s("DK"));
+    session.set_staff_role(s("Kassir"));
+    session.set_clock(s("12:45"));
+    session.set_calls(2);
+    session.set_open_orders(7);
+    session.set_online(true);
+
+    let cats: Vec<(i32, &str, Image, u32, i32)> = vec![
+        (1, "Burgerlar", icons.get_beef(), 0xE0782B, 12),
+        (2, "Lavash va shaurma", icons.get_sandwich(), 0xC9932B, 9),
+        (3, "Hot-doglar", icons.get_flame(), 0xD2493A, 6),
+        (4, "Pitsa", icons.get_pizza(), 0xCF5E2E, 8),
+        (5, "Tovuq", icons.get_drumstick(), 0xB8742E, 7),
+        (6, "Salatlar", icons.get_salad(), 0x3E9B5B, 5),
+        (7, "Ichimliklar", icons.get_cup_soda(), 0x2F7FD0, 14),
+        (8, "Kofe", icons.get_coffee(), 0x8A5A3C, 9),
+        (9, "Desertlar", icons.get_cake_slice(), 0xC0508A, 6),
+        (10, "Souslar", icons.get_soup(), 0x9A7A20, 8),
+    ];
+    let categories: Vec<CategoryData> =
+        cats.into_iter().map(|(id, name, icon, tone, count)| CategoryData { id, name: s(name), icon, tone: hex(tone), count }).collect();
+    let state = ui.global::<OrderState>();
+    state.set_categories(ModelRc::new(VecModel::from(categories)));
+    state.set_category(1);
+
+    state.set_order_types(ModelRc::new(VecModel::from(vec![
+        SegmentItem { label: s("Zalda"), icon: icons.get_utensils() },
+        SegmentItem { label: s("Olib ketish"), icon: icons.get_shopping_bag() },
+        SegmentItem { label: s("Yetkazish"), icon: icons.get_bike() },
+    ])));
+}
+
+pub fn state(ui: &AppWindow, which: State) {
+    let state = ui.global::<OrderState>();
+    let tone = |c: u32| hex(c);
+    let icons = ui.global::<Icons>();
+    let prod = |id: i32, name: &str, price: i64, t: u32, badge: &str, sold_out: bool, in_cart: i32, member: i64| ProductData {
+        id,
+        name: s(name),
+        price: s(&sum(price)),
+        photo: Image::default(),
+        icon: crate::menu::icon_for(name, &icons),
+        sizes: if name.contains("Mega") { 3 } else { 0 },
+        tone: tone(t),
+        badge: s(badge),
+        sold_out,
+        in_cart,
+        member_price: if member > 0 { s(&sum(member)) } else { s("") },
+        initials: s(&initials(name)),
+    };
+    let products = vec![
+        prod(101, "Klassik burger", 32_000, 0xE0782B, "", false, 0, 0),
+        prod(102, "Chizburger", 36_000, 0xE0782B, "", false, 2, 0),
+        prod(103, "Dabl chizburger", 48_000, 0xE0782B, "Yangi", false, 0, 0),
+        prod(104, "Smart burger", 52_000, 0xE0782B, "", false, 1, 46_000),
+        prod(105, "Tovuq burger", 34_000, 0xB8742E, "", false, 0, 0),
+        prod(106, "Baliq burger", 39_000, 0x2F7FD0, "", true, 0, 0),
+        prod(107, "Achchiq burger", 37_000, 0xD2493A, "", false, 0, 0),
+        prod(108, "BBQ burger", 44_000, 0x8A5A3C, "", false, 0, 0),
+        prod(109, "Qo‘ziqorinli burger", 41_000, 0x6E7F3A, "", false, 0, 0),
+        prod(110, "Bolalar burger", 24_000, 0xC0508A, "", false, 0, 0),
+        prod(111, "Burger kombo", 59_000, 0xCF5E2E, "-10%", false, 0, 0),
+        prod(112, "Mega burger", 64_000, 0x9A2E2E, "", false, 0, 0),
+    ];
+    let busy = matches!(which, State::Busy);
+    let line = |id: i32, name: &str, detail: &str, qty: i32, unit: i64, kind: &str| LineData {
+        id,
+        name: s(name),
+        detail: s(detail),
+        qty,
+        unit_price: s(&sum(unit)),
+        total: s(&if kind == "gift" { "0".to_string() } else { sum(unit * qty as i64) }),
+        kind: s(kind),
+        fresh: false,
+    };
+    let lines = if busy {
+        vec![
+            line(1, "Chizburger", "Piyozsiz", 2, 36_000, ""),
+            line(2, "Smart burger", "", 1, 46_000, ""),
+            line(3, "Kartoshka fri, katta", "", 1, 18_000, ""),
+            line(4, "Coca-Cola 0,5 l", "", 2, 9_000, ""),
+            line(5, "Sous pishloqli", "Smart Coin sovg‘asi", 1, 4_000, "gift"),
+        ]
+    } else {
+        vec![]
+    };
+    let products = products
+        .into_iter()
+        .map(|mut p| {
+            if !busy {
+                p.in_cart = 0;
+                p.member_price = s("");
+            }
+            p
+        })
+        .collect::<Vec<_>>();
+    state.set_products(ModelRc::new(VecModel::from(products)));
+    state.set_lines(ModelRc::new(VecModel::from(lines)));
+    state.set_selected_line(if busy { 2 } else { -1 });
+    state.set_order_type(0);
+    state.set_order_label(s("Buyurtma #128"));
+    state.set_order_tag(s(""));
+    state.set_photo_mode(false);
+    state.set_member(if busy {
+        MemberData {
+            attached: true,
+            name: s("Aziz Rahimov"),
+            phone: s("+998 90 *** 45 67"),
+            level: s("Oltin"),
+            level_tone: hex(0xF0B429),
+            balance: s("1 240"),
+            earn: s("15"),
+            gifts: 3,
+            offline: false,
+        }
+    } else {
+        MemberData::default()
+    });
+    state.set_subtotal(s(&sum(154_000)));
+    state.set_discount(if busy { s(&sum(-6_000)) } else { s("") });
+    state.set_coins_earn(if busy { s("15") } else { s("") });
+    state.set_total(s(&if busy { sum(148_000) } else { "0".into() }));
+    state.set_can_pay(busy);
+    if !busy {
+        state.set_subtotal(s("0"));
+    }
+}
+
+/// The sign-in screens with a few people (design review).
+pub fn login(ui: &AppWindow, pin: bool) {
+    use crate::{Login, Nav, Screen, StaffData};
+    let session = ui.global::<Session>();
+    session.set_date(s("Payshanba, 12-noyabr"));
+    let login = ui.global::<Login>();
+    let person = |id: i32, name: &str, role: &str, on: bool, t: u32| StaffData {
+        id,
+        name: s(name),
+        initials: s(&initials(name)),
+        role: s(role),
+        on_shift: on,
+        tone: hex(t),
+    };
+    login.set_staff(ModelRc::new(VecModel::from(vec![
+        person(1, "Dilnoza Karimova", "Kassir", true, 0xC94C00),
+        person(2, "Aziz Rahimov", "Menejer", false, 0x2F6BDB),
+        person(3, "Sardor Tursunov", "Kassir", false, 0x1F9AA0),
+        person(4, "Malika Yusupova", "Kassir", false, 0x7A5AC8),
+        person(5, "Javohir Aliyev", "Oshpaz", false, 0x3E9B5B),
+        person(6, "Nilufar Saidova", "Kassir", false, 0xC0508A),
+    ])));
+    login.set_server(s("192.168.1.20:8000"));
+    login.set_server_state(s("ok"));
+    login.set_version(s("Alpha POS 0.1.0"));
+    if pin {
+        login.set_picked(1);
+        login.set_picked_name(s("Dilnoza Karimova"));
+        login.set_picked_initials(s("DK"));
+        login.set_picked_role(s("Kassir"));
+        login.set_picked_tone(hex(0xC94C00));
+        login.set_pin_length(2);
+        ui.global::<Nav>().set_screen(Screen::Pin);
+    } else {
+        ui.global::<Nav>().set_screen(Screen::Staff);
+    }
+}
+
+/// The pay sheet: 0 one payment, 1 split evenly, 2 by dishes (design review).
+pub fn payment(ui: &AppWindow, mode: i32) {
+    use crate::{GuestRow, MethodData, PayLine, Payment};
+    let icons = ui.global::<Icons>();
+    let pay = ui.global::<Payment>();
+    let tones = pay.get_guest_tones();
+    let tone = |i: usize| slint::Model::row_data(&tones, i).unwrap_or_default();
+    pay.set_methods(ModelRc::new(VecModel::from(vec![
+        MethodData { code: s("CASH"), label: s("Naqd"), tone: hex(0x0E8655), icon: icons.get_banknote() },
+        MethodData { code: s("UZCARD"), label: s("Uzcard"), tone: hex(0x2F6BDB), icon: icons.get_credit_card() },
+        MethodData { code: s("HUMO"), label: s("Humo"), tone: hex(0x1F9AA0), icon: icons.get_credit_card() },
+        MethodData { code: s("PAYME"), label: s("Payme"), tone: hex(0x00A8C6), icon: icons.get_smartphone() },
+    ])));
+    let units = |v: &[i32]| ModelRc::new(VecModel::from(v.to_vec()));
+    pay.set_lines(ModelRc::new(VecModel::from(vec![
+        PayLine { key: 1, name: s("Chizburger"), qty: 2, total: s(&sum(72_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
+        PayLine { key: 2, name: s("Coca-Cola 0,5"), qty: 2, total: s(&sum(18_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
+        PayLine { key: 3, name: s("Kartoshka fri"), qty: 1, total: s(&sum(16_000)), units: units(if mode == 2 { &[0] } else { &[] }) },
+    ])));
+    pay.set_order_label(s("Buyurtma #128"));
+    pay.set_items(5);
+    pay.set_subtotal(s(&sum(106_000)));
+    pay.set_total(s(&sum(106_000)));
+    pay.set_discount(s(""));
+    pay.set_percent(s(""));
+    pay.set_discount_mode(s("open"));
+    pay.set_can_discount(true);
+    pay.set_percent_options(ModelRc::new(VecModel::from(vec![s("5"), s("10"), s("15"), s("20")])));
+    pay.set_method(s("CASH"));
+    pay.set_split_mode(mode);
+    pay.set_done(false);
+    pay.set_error(s(""));
+    let guest = |i: usize, share: i64, method: &str, paid: bool, change: i64| GuestRow {
+        label: s(&format!("{}-mehmon", i + 1)),
+        share: s(&sum(share)),
+        method: s(method),
+        paid,
+        empty: share == 0 && !paid,
+        change: if change > 0 { s(&sum(change)) } else { s("") },
+        tone: tone(i),
+    };
+    match mode {
+        1 => {
+            pay.set_guests(ModelRc::new(VecModel::from(vec![guest(0, 53_000, "Naqd", true, 47_000), guest(1, 53_000, "", false, 0)])));
+            pay.set_guest(1);
+            pay.set_method(s("UZCARD"));
+            pay.set_entry(s(&sum(53_000)));
+            pay.set_entry_fresh(true);
+            pay.set_change(s(""));
+            pay.set_quick(ModelRc::default());
+        }
+        2 => {
+            pay.set_guests(ModelRc::new(VecModel::from(vec![guest(0, 61_000, "", false, 0), guest(1, 45_000, "", false, 0)])));
+            pay.set_guest(0);
+            pay.set_entry(s(&sum(100_000)));
+            pay.set_entry_fresh(false);
+            pay.set_change(s(&sum(39_000)));
+            pay.set_quick(ModelRc::new(VecModel::from(vec![s(&sum(61_000)), s(&sum(65_000)), s(&sum(70_000)), s(&sum(100_000))])));
+        }
+        _ => {
+            pay.set_guests(ModelRc::default());
+            pay.set_entry(s(&sum(106_000)));
+            pay.set_entry_fresh(true);
+            pay.set_change(s(""));
+            pay.set_quick(ModelRc::new(VecModel::from(vec![s(&sum(106_000)), s(&sum(110_000)), s(&sum(150_000)), s(&sum(200_000))])));
+            pay.set_can_confirm(true);
+        }
+    }
+    pay.set_all_paid(false);
+    pay.set_open(true);
+}

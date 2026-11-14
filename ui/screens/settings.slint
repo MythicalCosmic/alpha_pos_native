@@ -1,0 +1,874 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Prefs, LookData, Keyboard, Reports, Diag, DiagRow } from "../state.slint";
+import { Button, ButtonKind, IconButton, Tag, Divider, Segmented, SegmentItem, Pressable, Card, Switch } from "../components/basics.slint";
+import { EmptyState } from "../components/status.slint";
+import { PrinterSection, ReceiptSection } from "printers.slint";
+
+component SectionItem inherits Pressable {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active;
+    in property <bool> locked;
+    height: 46px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.active ? Theme.accent-soft : (root.pressed ? Theme.sunken : transparent);
+    animate background { duration: Theme.quick; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 12px;
+        Image {
+            source: root.icon;
+            colorize: root.active ? Theme.accent-text : Theme.text-2;
+            width: 19px;
+            image-fit: contain;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: root.active ? Theme.accent-text : Theme.text;
+            font-size: Theme.fs-body;
+            font-weight: root.active ? 700 : 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.locked: Image {
+            source: Icons.lock;
+            colorize: Theme.text-3;
+            width: 14px;
+            image-fit: contain;
+        }
+    }
+}
+
+// A titled block of settings.
+component Group inherits VerticalLayout {
+    in property <string> title;
+    in property <string> note;
+    spacing: 12px;
+    VerticalLayout {
+        spacing: 3px;
+        Text { text: root.title; color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; }
+        if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    }
+    @children
+}
+
+// One setting: what it is on the left, its control on the right.
+component Row inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> note;
+    spacing: 16px;
+    min-height: 52px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.label; color: Theme.text; font-size: Theme.fs-body; font-weight: 650; wrap: word-wrap; }
+        if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    }
+    @children
+}
+
+component LookTile inherits Pressable {
+    in property <LookData> look;
+    in property <bool> selected;
+    height: 128px;
+    border-radius: Theme.radius-l;
+    background: Theme.surface;
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.accent : Theme.line;
+    animate border-color { duration: Theme.quick; }
+    VerticalLayout {
+        padding: 10px;
+        spacing: 9px;
+        // A tiny picture of the till in this look.
+        Rectangle {
+            height: 76px;
+            border-radius: 10px;
+            background: root.look.canvas;
+            clip: true;
+            Rectangle {
+                x: 8px;
+                y: 8px;
+                width: (parent.width - 24px) * 0.58;
+                height: parent.height - 16px;
+                border-radius: 7px;
+                background: root.look.surface;
+                Rectangle { x: 8px; y: 9px; width: parent.width * 0.6; height: 6px; border-radius: 3px; background: root.look.text; }
+                Rectangle { x: 8px; y: 21px; width: parent.width * 0.4; height: 5px; border-radius: 2.5px; background: root.look.text.with-alpha(35%); }
+                Rectangle { x: 8px; y: parent.height - 22px; width: parent.width - 16px; height: 13px; border-radius: 6.5px; background: root.look.accent; }
+            }
+            Rectangle {
+                x: 16px + (parent.width - 24px) * 0.58;
+                y: 8px;
+                width: (parent.width - 24px) * 0.42;
+                height: parent.height - 16px;
+                border-radius: 7px;
+                background: root.look.ink;
+                Rectangle { x: 7px; y: 9px; width: parent.width * 0.5; height: 5px; border-radius: 2.5px; background: #FFFFFF; opacity: 0.8; }
+                Rectangle { x: 7px; y: 20px; width: 10px; height: 10px; border-radius: 5px; background: root.look.accent; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.look.name;
+                color: Theme.text;
+                font-size: Theme.fs-small + 0.5px;
+                font-weight: 700;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.selected: Image { source: Icons.circle-check; colorize: Theme.accent; width: 18px; image-fit: contain; }
+        }
+    }
+}
+
+component Swatch inherits Pressable {
+    in property <color> tone;
+    in property <bool> selected;
+    in property <bool> own;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: transparent;
+    border-width: root.selected ? 2px : 0px;
+    border-color: Theme.text;
+    Rectangle {
+        width: 30px;
+        height: 30px;
+        border-radius: 15px;
+        background: root.tone;
+        if root.own: Text { text: "A"; color: #FFFFFF; font-size: 12px; font-weight: 800; }
+    }
+}
+
+component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    // Secrets (a bot token) show as dots.
+    in property <bool> secret: false;
+    in property <bool> enabled: true;
+    // Saved on Enter and when the field loses the focus; a tick says so.
+    callback accepted(string);
+    property <string> at-focus;
+    property <bool> saved: false;
+    height: 44px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.enabled ? Theme.surface : Theme.sunken;
+    border-width: 1px;
+    border-color: root.saved ? Theme.accent : (input.has-focus ? Theme.accent : Theme.line-strong);
+    animate border-color { duration: Theme.quick; }
+    Timer {
+        interval: 1600ms;
+        running: root.saved;
+        triggered => { root.saved = false; }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        Rectangle {
+            if input.text == "": Text {
+                x: 0px;
+                height: parent.height;
+                text: root.placeholder;
+                color: Theme.text-3;
+                font-size: Theme.fs-body;
+                vertical-alignment: center;
+            }
+            input := TextInput {
+                changed has-focus => {
+                    Keyboard.focused = self.has-focus;
+                    if (self.has-focus) {
+                        Keyboard.hidden = false;
+                        Keyboard.field-bottom = self.absolute-position.y + self.height;
+                        root.at-focus = self.text;
+                    } else if (self.text != root.at-focus && root.enabled) {
+                        root.at-focus = self.text;
+                        root.accepted(self.text);
+                        root.saved = true;
+                    }
+                }
+                input-type: root.secret ? InputType.password : InputType.text;
+                read-only: !root.enabled;
+                text <=> root.text;
+                color: root.enabled ? Theme.text : Theme.text-3;
+                font-size: Theme.fs-body;
+                single-line: true;
+                vertical-alignment: center;
+                accepted => {
+                    root.at-focus = self.text;
+                    root.accepted(self.text);
+                    root.saved = true;
+                }
+            }
+        }
+        if root.saved: Image {
+            source: Icons.check;
+            colorize: Theme.accent;
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+}
+
+component Locked inherits Rectangle {
+    height: 140px;
+    EmptyState {
+        icon: Icons.lock;
+        title: @tr("Managers only");
+        text: @tr("Ask a manager to sign in to change this");
+    }
+}
+
+component Appearance inherits VerticalLayout {
+    spacing: 26px;
+    Group {
+        title: @tr("Look");
+        note: @tr("Auto switches to Night after 19:00");
+        looks := Rectangle {
+            property <int> cols: 4;
+            property <length> gap: 10px;
+            property <length> w: (self.width - (self.cols - 1) * self.gap) / self.cols;
+            height: 128px;
+            for l[i] in Prefs.looks: LookTile {
+                x: i * (looks.w + looks.gap);
+                y: 0px;
+                width: looks.w;
+                look: l;
+                selected: Prefs.look == l.key;
+                clicked => { Prefs.pick-look(l.key); }
+            }
+        }
+    }
+    Group {
+        title: @tr("Accent colour");
+        note: @tr("The colour of the main buttons");
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for c[i] in Prefs.accents: Swatch {
+                tone: c;
+                own: i == 0;
+                selected: Prefs.accent == i - 1;
+                clicked => { Prefs.pick-accent(i - 1); }
+            }
+        }
+    }
+    Group {
+        title: @tr("Dishes on the menu");
+        note: @tr("White cards are the calmest; colour makes categories easier to tell apart");
+        Segmented {
+            items: [{ label: @tr("White cards") }, { label: @tr("Soft colour") }, { label: @tr("Solid colour") }];
+            current: Prefs.tile-style;
+            picked(i) => { Prefs.set-tile-style(i); }
+        }
+    }
+    Group {
+        title: @tr("Size and motion");
+        Row {
+            label: @tr("Spacing");
+            note: @tr("Large is easier on touch screens");
+            Segmented {
+                width: 300px;
+                items: [{ label: @tr("Compact") }, { label: @tr("Comfortable") }, { label: @tr("Large") }];
+                current: Prefs.density;
+                picked(i) => { Prefs.set-density(i); }
+            }
+        }
+        Divider { }
+        Row {
+            label: @tr("Text size");
+            Segmented {
+                width: 300px;
+                items: [{ label: "90%" }, { label: "100%" }, { label: "110%" }, { label: "125%" }];
+                current: Prefs.text-size;
+                picked(i) => { Prefs.set-text-size(i); }
+            }
+        }
+        Divider { }
+        Row {
+            label: @tr("On-screen keyboard");
+            note: @tr("For touch screens without a keyboard");
+            VerticalLayout { alignment: center; Switch { on: Prefs.keyboard; toggled(v) => { Prefs.set-keyboard(v); } } }
+        }
+        Divider { }
+        Row {
+            label: @tr("Draw without the graphics card");
+            note: @tr("For old PCs whose graphics drivers fail. Takes effect at the next start.");
+            VerticalLayout { alignment: center; Switch { on: Prefs.software-drawing; toggled(v) => { Prefs.set-software-drawing(v); } } }
+        }
+        Divider { }
+        Row {
+            label: @tr("Animations");
+            note: @tr("Off makes weak computers faster");
+            Segmented {
+                width: 300px;
+                items: [{ label: @tr("Full") }, { label: @tr("Calm") }, { label: @tr("Off") }];
+                current: Prefs.motion;
+                picked(i) => { Prefs.set-motion(i); }
+            }
+        }
+    }
+}
+
+component MenuLayout inherits VerticalLayout {
+    spacing: 26px;
+    Group {
+        title: @tr("Menu");
+        Row {
+            label: @tr("Columns");
+            note: @tr("Auto fits the screen");
+            Segmented {
+                width: 320px;
+                items: [{ label: @tr("Auto") }, { label: "3" }, { label: "4" }, { label: "5" }, { label: "6" }];
+                current: Prefs.columns;
+                picked(i) => { Prefs.set-columns(i); }
+            }
+        }
+        Divider { }
+        Row {
+            label: @tr("Hide free dishes");
+            note: @tr("Smart Coin gift dishes cost 0 and are added by scanning");
+            VerticalLayout {
+                alignment: center;
+                Switch {
+                    on: Prefs.hide-free;
+                    toggled(v) => { Prefs.set-hide-free(v); }
+                }
+            }
+        }
+    }
+    Group {
+        title: @tr("Order type names");
+        note: @tr("Your own words on the buttons, the board and the receipts; empty keeps the standard name");
+        Row {
+            label: @tr("Dine in");
+            Field { width: 260px; text: Prefs.order-labels[0]; placeholder: @tr("Dine in"); accepted(t) => { Prefs.set-order-label(0, t); } }
+        }
+        Row {
+            label: @tr("Takeaway");
+            Field { width: 260px; text: Prefs.order-labels[1]; placeholder: @tr("Takeaway"); accepted(t) => { Prefs.set-order-label(1, t); } }
+        }
+        Row {
+            label: @tr("Delivery");
+            Field { width: 260px; text: Prefs.order-labels[2]; placeholder: @tr("Delivery"); accepted(t) => { Prefs.set-order-label(2, t); } }
+        }
+    }
+    Group {
+        title: @tr("New tickets");
+        Row {
+            label: @tr("Start as");
+            Segmented {
+                width: 360px;
+                items: [{ label: @tr("Dine in"), icon: Icons.utensils }, { label: @tr("Takeaway"), icon: Icons.shopping-bag }, { label: @tr("Delivery"), icon: Icons.bike }];
+                current: Prefs.default-type;
+                picked(i) => { Prefs.set-default-type(i); }
+            }
+        }
+    }
+}
+
+component PaymentsSection inherits VerticalLayout {
+    spacing: 26px;
+    Group {
+        title: @tr("Discounts");
+        note: @tr("Managers can always give a discount. A cashier can only on this PC, and only after the PIN.");
+        Row {
+            label: @tr("Cashiers may give discounts");
+            note: Prefs.discount-cashiers ? @tr("The cashier types the PIN first") : @tr("Only a manager can");
+            VerticalLayout {
+                alignment: center;
+                Switch {
+                    on: Prefs.discount-cashiers;
+                    toggled(v) => { Prefs.set-discount-cashiers(v); }
+                }
+            }
+        }
+        if Prefs.discount-cashiers: Divider { }
+        if Prefs.discount-cashiers: Row {
+            label: @tr("Discount PIN");
+            note: Prefs.discount-pin-set ? @tr("A PIN is set. Type a new one to change it.") : @tr("No PIN yet: cashiers cannot give discounts until one is set");
+            pin := Field {
+                width: 200px;
+                secret: true;
+                placeholder: @tr("4 digits");
+                accepted(t) => {
+                    Prefs.set-discount-pin(t);
+                    self.text = "";
+                }
+            }
+        }
+    }
+    Group {
+        title: @tr("Cash");
+        Row {
+            label: @tr("Quick cash amounts");
+            note: @tr("The notes customers usually hand over, separated by commas. Empty: the next round amounts.");
+            Field {
+                width: 300px;
+                text: Prefs.quick-cash;
+                placeholder: "50 000, 100 000, 200 000";
+                accepted(t) => { Prefs.set-quick-cash(t); }
+            }
+        }
+    }
+}
+
+// One sound: what it is for, on or off, and a button to hear it.
+component SoundRow inherits Row {
+    in property <bool> on;
+    in property <int> which;
+    callback toggled(bool);
+    VerticalLayout {
+        alignment: center;
+        Button {
+            text: @tr("Test");
+            icon: Icons.play;
+            kind: ButtonKind.ghost;
+            enabled: Prefs.sounds;
+            clicked => { Prefs.test-sound(root.which); }
+        }
+    }
+    VerticalLayout { alignment: center; Switch { on: root.on; enabled: Prefs.sounds; toggled(v) => { root.toggled(v); } } }
+}
+
+component SoundsSection inherits VerticalLayout {
+    spacing: 26px;
+    Group {
+        title: @tr("Sounds");
+        note: Prefs.sounds-here ? @tr("Short tones so nobody misses an order. Each can be switched off, and tested here.") : @tr("This computer plays no sounds: they play on the Windows till. The switches still save.");
+        Row {
+            label: @tr("Sounds on");
+            note: @tr("Off: this computer stays silent");
+            VerticalLayout { alignment: center; Switch { on: Prefs.sounds; toggled(v) => { Prefs.set-sounds(v); } } }
+        }
+        Divider { }
+        SoundRow {
+            label: @tr("New Telegram or QR order");
+            note: @tr("A chime at the till when an online order comes in");
+            on: Prefs.sound-online;
+            which: 0;
+            toggled(v) => { Prefs.set-sound-online(v); }
+        }
+        Divider { }
+        SoundRow {
+            label: @tr("New order in the kitchen");
+            note: @tr("A beep on the kitchen screen for each new order");
+            on: Prefs.sound-kitchen;
+            which: 1;
+            toggled(v) => { Prefs.set-sound-kitchen(v); }
+        }
+        Divider { }
+        SoundRow {
+            label: @tr("Order ready on the hall screen");
+            note: @tr("A chime on the order numbers board when a number is ready");
+            on: Prefs.sound-ready;
+            which: 0;
+            toggled(v) => { Prefs.set-sound-ready(v); }
+        }
+        Divider { }
+        Row {
+            label: @tr("Volume");
+            note: @tr("As loud as the kitchen needs; the computer's own volume counts too");
+            Segmented {
+                width: 360px;
+                items: [{ label: @tr("Low"), icon: Icons.volume-2 }, { label: @tr("Medium"), icon: Icons.volume-2 }, { label: @tr("High"), icon: Icons.volume-2 }];
+                current: Prefs.sound-volume;
+                picked(i) => { Prefs.set-sound-volume(i); }
+            }
+        }
+    }
+}
+
+component Screens inherits VerticalLayout {
+    spacing: 26px;
+    Row {
+        label: @tr("Full screen");
+        note: @tr("The till fills the whole screen, without a title bar. Off makes it an ordinary window.");
+        VerticalLayout { alignment: center; Switch { on: !Prefs.windowed; toggled(v) => { Prefs.set-windowed(!v); } } }
+    }
+    Group {
+        title: @tr("This computer");
+        note: @tr("A kitchen screen shows the orders to cook instead of the till");
+        Segmented {
+            items: [{ label: @tr("Cashier till"), icon: Icons.store }, { label: @tr("Kitchen screen"), icon: Icons.chef-hat }];
+            current: Prefs.device-role;
+            picked(i) => { Prefs.set-device-role(i); }
+        }
+    }
+    Group {
+        title: @tr("Second monitor");
+        note: @tr("Shown on a second screen next to this one");
+        Segmented {
+            items: [{ label: @tr("Off"), icon: Icons.monitor }, { label: @tr("Customer sees the ticket"), icon: Icons.monitor-speaker }, { label: @tr("Order numbers board"), icon: Icons.tv }];
+            current: Prefs.customer-display;
+            picked(i) => { Prefs.set-customer-display(i); }
+        }
+    }
+}
+
+component TillSection inherits VerticalLayout {
+    spacing: 26px;
+    Group {
+        title: @tr("Till server");
+        note: @tr("The computer that runs Alpha POS for this branch");
+        HorizontalLayout {
+            spacing: 10px;
+            server := Field {
+                horizontal-stretch: 1;
+                text: Prefs.server;
+                placeholder: "192.168.1.20:8000";
+                accepted(t) => { Prefs.check-server(t); }
+            }
+            Button {
+                text: @tr("Connect");
+                icon: Icons.plug;
+                kind: ButtonKind.ink;
+                enabled: Prefs.server-state != "checking";
+                clicked => { Prefs.check-server(server.text); }
+            }
+        }
+        if Prefs.server-note != "": HorizontalLayout {
+            spacing: 8px;
+            Image {
+                source: Prefs.server-state == "ok" ? Icons.circle-check : Prefs.server-state == "fail" ? Icons.circle-alert : Icons.hourglass;
+                colorize: Prefs.server-state == "ok" ? Theme.success : Prefs.server-state == "fail" ? Theme.danger : Theme.text-3;
+                width: 16px;
+                image-fit: contain;
+            }
+            Text {
+                text: Prefs.server-note;
+                color: Prefs.server-state == "fail" ? Theme.danger : Theme.text-2;
+                font-size: Theme.fs-small;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    Group {
+        title: @tr("This computer");
+        Row {
+            label: @tr("Name");
+            note: @tr("For example \"Till 1\": helps tell computers apart");
+            Field {
+                width: 240px;
+                text: Prefs.device-name;
+                placeholder: @tr("Till 1");
+                accepted(t) => { Prefs.set-device-name(t); }
+            }
+        }
+        Divider { }
+        Row {
+            label: @tr("PIN length");
+            note: @tr("The PIN is checked as soon as this many digits are typed");
+            Segmented {
+                width: 220px;
+                items: [{ label: "4" }, { label: "5" }, { label: "6" }];
+                current: Prefs.pin-length;
+                picked(i) => { Prefs.set-pin-length(i); }
+            }
+        }
+    }
+}
+
+component LanguageSection inherits VerticalLayout {
+    spacing: 26px;
+    Group {
+        title: @tr("Language");
+        note: @tr("Screens, receipts and messages");
+        Segmented {
+            h: 48px * Theme.density;
+            items: [{ label: "Oʻzbekcha" }, { label: "Русский" }, { label: "English" }];
+            current: Prefs.language;
+            picked(i) => { Prefs.set-language(i); }
+        }
+    }
+}
+
+component Updates inherits VerticalLayout {
+    spacing: 12px;
+    Text { text: @tr("Updates"); color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; }
+    Text { text: @tr("The address where new versions are published (an update manifest). Empty means no automatic updates."); color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    HorizontalLayout {
+        spacing: 10px;
+        url := Field {
+            horizontal-stretch: 1;
+            enabled: Prefs.can-manage;
+            text: Prefs.update-url;
+            placeholder: "https://…/alpha-pos/latest.json";
+            accepted(t) => { Prefs.set-update-url(t); }
+        }
+        Button {
+            text: Prefs.update-state == "checking" ? @tr("Checking…") : @tr("Check");
+            icon: Icons.refresh-cw;
+            enabled: Prefs.update-state != "checking" && Prefs.update-state != "downloading";
+            clicked => {
+                if (Prefs.can-manage) {
+                    Prefs.set-update-url(url.text);
+                }
+                Prefs.check-update();
+            }
+        }
+    }
+    if Prefs.update-note != "": Text {
+        text: Prefs.update-note;
+        color: Prefs.update-state == "failed" ? Theme.danger : Theme.text-2;
+        font-size: Theme.fs-small + 0.5px;
+        wrap: word-wrap;
+    }
+    if Prefs.update-state == "downloading": Rectangle {
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.sunken;
+        Rectangle { x: 0px; width: parent.width * Prefs.update-progress; height: parent.height; border-radius: 4px; background: Theme.accent; }
+    }
+    if Prefs.update-state == "available": HorizontalLayout {
+        Button {
+            text: @tr("Download and install") + " " + Prefs.update-version;
+            icon: Icons.arrow-down;
+            kind: ButtonKind.primary;
+            enabled: Prefs.can-manage;
+            clicked => { Prefs.install-update(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+}
+
+component ReportsSection inherits VerticalLayout {
+    spacing: 22px;
+    Group {
+        title: @tr("Telegram reports for the owner");
+        note: @tr("A private bot sends the owner the day's sales, cashiers and orders, and a report every morning. Run it on one computer only.");
+        HorizontalLayout {
+            spacing: 10px;
+            token := Field {
+                horizontal-stretch: 1;
+                text: Reports.token;
+                secret: true;
+                placeholder: @tr("Bot token from @BotFather");
+                accepted(t) => { Reports.connect(t); }
+            }
+            if Reports.state == "off" || Reports.state == "problem": Button {
+                text: @tr("Connect");
+                icon: Icons.send;
+                kind: ButtonKind.ink;
+                clicked => { Reports.connect(token.text); }
+            }
+            if Reports.state == "running" || Reports.state == "starting": Button {
+                text: @tr("Switch off");
+                icon: Icons.power;
+                clicked => { Reports.disconnect(); }
+            }
+        }
+        if Reports.note != "": HorizontalLayout {
+            spacing: 8px;
+            Image {
+                source: Reports.state == "running" ? Icons.circle-check : Reports.state == "problem" ? Icons.circle-alert : Icons.hourglass;
+                colorize: Reports.state == "running" ? Theme.success : Reports.state == "problem" ? Theme.danger : Theme.text-3;
+                width: 16px;
+                image-fit: contain;
+            }
+            Text { horizontal-stretch: 1; text: Reports.note; color: Reports.state == "problem" ? Theme.danger : Theme.text-2; font-size: Theme.fs-small; wrap: word-wrap; }
+        }
+    }
+    if Reports.state == "running": Group {
+        title: @tr("Owner");
+        if Reports.owner != "": Row {
+            label: Reports.owner;
+            note: @tr("Gets the reports. Only this Telegram account can ask the bot anything.");
+            Button { text: @tr("Unlink"); icon: Icons.x; kind: ButtonKind.ghost; clicked => { Reports.unpair(); } }
+        }
+        if Reports.owner == "" && !Reports.pairing: Row {
+            label: @tr("No owner yet");
+            note: @tr("Make a one-time link and open it on the owner's phone");
+            Button { text: @tr("Link the owner"); icon: Icons.qr-code; kind: ButtonKind.primary; clicked => { Reports.pair(); } }
+        }
+        if Reports.pairing: HorizontalLayout {
+            spacing: 18px;
+            Rectangle {
+                width: 180px;
+                height: 180px;
+                border-radius: Theme.radius-l;
+                background: #FFFFFF;
+                Image { source: Reports.pairing-qr; width: 160px; height: 160px; image-rendering: pixelated; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                Text { text: @tr("Scan with the owner's phone camera, or open the link in Telegram. It works once, for 10 minutes."); color: Theme.text-2; font-size: Theme.fs-small + 0.5px; wrap: word-wrap; }
+                Text { text: Reports.pairing-link; color: Theme.info; font-size: Theme.fs-small; wrap: word-wrap; }
+            }
+        }
+    }
+    if Reports.state == "running" && Reports.owner != "": Group {
+        title: @tr("Daily report");
+        Row {
+            label: @tr("Send the finished day every morning");
+            note: @tr("The business day runs from 07:00 to 03:00");
+            VerticalLayout { alignment: center; Switch { on: Reports.daily; toggled(v) => { Reports.set-daily(v); } } }
+        }
+        Divider { }
+        Row {
+            label: @tr("At");
+            Field { width: 120px; text: Reports.daily-time; placeholder: "03:10"; accepted(t) => { Reports.set-daily-time(t); } }
+        }
+        HorizontalLayout {
+            Button { text: @tr("Send a test report"); icon: Icons.send; clicked => { Reports.send-test(); } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+    }
+}
+
+component DiagLine inherits HorizontalLayout {
+    in property <DiagRow> data;
+    spacing: 12px;
+    height: 30px;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: root.data.state == "ok" ? Theme.success : root.data.state == "warn" ? Theme.warning : root.data.state == "bad" ? Theme.danger : Theme.line-strong;
+        }
+    }
+    Text { width: 210px; text: root.data.label; color: Theme.text-2; font-size: Theme.fs-small + 0.5px; vertical-alignment: center; }
+    Text { horizontal-stretch: 1; text: root.data.value; color: Theme.text; font-size: Theme.fs-small + 0.5px; font-weight: 650; vertical-alignment: center; overflow: elide; }
+}
+
+component StatusSection inherits VerticalLayout {
+    spacing: 2px;
+    HorizontalLayout {
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            Text { text: @tr("Status"); color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; }
+            Text { text: @tr("Everything this till depends on, checked in one go: send a photo of this page to support"); color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button { text: Diag.busy ? @tr("Checking…") : @tr("Check"); icon: Icons.refresh-cw; kind: ButtonKind.ink; enabled: !Diag.busy; clicked => { Diag.run(); } }
+        }
+    }
+    for r[i] in Diag.rows: VerticalLayout {
+        spacing: 2px;
+        if i == 0 || Diag.rows[i - 1].group != r.group: Text { height: 34px; vertical-alignment: bottom; text: r.group; color: Theme.text; font-size: Theme.fs-body; font-weight: 750; }
+        DiagLine { data: r; }
+    }
+}
+
+component About inherits VerticalLayout {
+    spacing: 22px;
+    HorizontalLayout {
+        spacing: 16px;
+        Rectangle {
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            background: Theme.ink;
+            Text { text: "α"; color: Theme.accent; font-size: 40px; font-weight: 800; y: 6px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text { text: "Alpha POS"; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; }
+            Text { text: @tr("Cashier till") + " · " + Prefs.version; color: Theme.text-3; font-size: Theme.fs-body; }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        Row {
+            label: @tr("This computer's ID");
+            Text { text: Prefs.device-id; color: Theme.text-2; font-size: Theme.fs-small; vertical-alignment: center; }
+        }
+        Divider { }
+        Row {
+            label: @tr("Settings file");
+            Text { text: Prefs.config-path; color: Theme.text-2; font-size: Theme.fs-small; vertical-alignment: center; overflow: elide; max-width: 380px; }
+        }
+    }
+    Divider { }
+    Updates { }
+}
+
+export component SettingsScreen inherits Rectangle {
+    background: Theme.canvas;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-bottom: 10px;
+        spacing: 10px;
+        Card {
+            width: 236px * Theme.density;
+            VerticalLayout {
+                padding: 10px;
+                padding-top: 16px;
+                spacing: 3px;
+                Text {
+                    text: @tr("Settings");
+                    color: Theme.text;
+                    font-size: Theme.fs-headline;
+                    font-weight: 800;
+                    height: 40px;
+                    x: 12px;
+                }
+                SectionItem { label: @tr("Appearance"); icon: Icons.palette; active: Prefs.section == 0; clicked => { Prefs.pick-section(0); } }
+                SectionItem { label: @tr("Menu"); icon: Icons.layout-grid; active: Prefs.section == 1; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(1); } }
+                SectionItem { label: @tr("Payments"); icon: Icons.percent; active: Prefs.section == 10; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(10); } }
+                SectionItem { label: @tr("Printers"); icon: Icons.printer; active: Prefs.section == 2; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(2); } }
+                SectionItem { label: @tr("Receipt"); icon: Icons.receipt-text; active: Prefs.section == 3; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(3); } }
+                SectionItem { label: @tr("Screens"); icon: Icons.monitor; active: Prefs.section == 4; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(4); } }
+                SectionItem { label: @tr("Till connection"); icon: Icons.server; active: Prefs.section == 5; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(5); } }
+                SectionItem { label: @tr("Sounds"); icon: Icons.volume-2; active: Prefs.section == 11; clicked => { Prefs.pick-section(11); } }
+                SectionItem { label: @tr("Language"); icon: Icons.languages; active: Prefs.section == 6; clicked => { Prefs.pick-section(6); } }
+                SectionItem { label: @tr("Reports"); icon: Icons.send; active: Prefs.section == 8; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(8); } }
+                SectionItem { label: @tr("Status"); icon: Icons.gauge; active: Prefs.section == 9; clicked => { Prefs.pick-section(9); Diag.run(); } }
+                SectionItem { label: @tr("About"); icon: Icons.info; active: Prefs.section == 7; clicked => { Prefs.pick-section(7); } }
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+        Card {
+            horizontal-stretch: 1;
+            page := Flickable {
+                x: 0px;
+                width: parent.width;
+                height: parent.height;
+                content-height: body.preferred-height;
+                // The field being typed in stays above the on-screen keyboard.
+                property <length> focus-bottom: Keyboard.field-bottom;
+                changed focus-bottom => {
+                    if (Keyboard.up && self.focus-bottom + 16px > Keyboard.top) {
+                        self.content-y = max(self.height - body.preferred-height, self.content-y - (self.focus-bottom + 16px - Keyboard.top));
+                    }
+                }
+                body := VerticalLayout {
+                    width: page.width;
+                    padding: 24px;
+                    padding-bottom: Keyboard.up ? Keyboard.height + 32px : 32px;
+                    if Prefs.section == 0: Appearance { }
+                    if Prefs.section == 1 && Prefs.can-manage: MenuLayout { }
+                    if Prefs.section == 1 && !Prefs.can-manage: Locked { }
+                    if Prefs.section == 10 && Prefs.can-manage: PaymentsSection { }
+                    if Prefs.section == 10 && !Prefs.can-manage: Locked { }
+                    if Prefs.section == 2 && Prefs.can-manage: PrinterSection { }
+                    if Prefs.section == 3 && Prefs.can-manage: ReceiptSection { }
+                    if Prefs.section == 4 && Prefs.can-manage: Screens { }
+                    if Prefs.section == 5 && Prefs.can-manage: TillSection { }
+                    if Prefs.section >= 2 && Prefs.section <= 5 && !Prefs.can-manage: Locked { }
+                    if Prefs.section == 11: SoundsSection { }
+                    if Prefs.section == 6: LanguageSection { }
+                    if Prefs.section == 7: About { }
+                    if Prefs.section == 8 && Prefs.can-manage: ReportsSection { }
+                    if Prefs.section == 8 && !Prefs.can-manage: Locked { }
+                    if Prefs.section == 9: StatusSection { }
+                }
+            }
+        }
+    }
+}

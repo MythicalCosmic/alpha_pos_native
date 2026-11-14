@@ -1,0 +1,544 @@
+//! What the printers print, as device-independent documents: the customer
+//! receipt, the bill before payment, kitchen tickets and the shift report.
+//! Each printer turns a document into its own bytes (`alpha_pos_print`), so
+//! these layouts look the same on every model.
+
+use alpha_pos_core::model::{Expense, Order, OrderItem, OrderStatus, OrderType, Origin, PaymentMethod, Shift};
+use alpha_pos_core::report::Breakdown;
+use alpha_pos_core::tender::CASH;
+use alpha_pos_core::{Money, time};
+use alpha_pos_print::{Cell, Doc, Gray, Rule, Style};
+
+use crate::config::ReceiptDesign;
+use crate::i18n::tr;
+
+/// What a receipt needs besides the order.
+pub struct Context<'a> {
+    pub design: &'a ReceiptDesign,
+    pub methods: &'a [PaymentMethod],
+    pub logo: Option<&'a Gray>,
+    /// Cash change handed back (known only right after payment).
+    pub change: Option<Money>,
+    /// A Smart Coin member is on the order.
+    pub member: bool,
+}
+
+/// The customer receipt of a paid order (or the bill of an unpaid one).
+pub fn receipt(order: &Order, ctx: &Context) -> Doc {
+    let mut doc = Doc::new();
+    header(&mut doc, ctx);
+    let title = if order.is_paid { tr("BUYURTMA", "ЗАКАЗ", "ORDER") } else { tr("HISOB", "СЧЁТ", "BILL") };
+    doc.text(format!("{title} № {}", order.number()), Style::NORMAL.large().heavy().center().inverted());
+    if order.status == OrderStatus::Cancelled {
+        doc.text(tr("BEKOR QILINGAN", "ОТМЕНЁН", "CANCELLED").to_string(), Style::NORMAL.large().heavy().center());
+    }
+    doc.space(6);
+    order_facts(&mut doc, order);
+    doc.rule(Rule::Dashed);
+    lines(&mut doc, &order.items);
+    totals(&mut doc, order);
+    if order.is_paid {
+        payments(&mut doc, order, ctx);
+    } else {
+        doc.space(4);
+        doc.text(tr("Toʻlanmagan", "Не оплачен", "Not paid yet").to_string(), Style::NORMAL.bold().center());
+    }
+    footer(&mut doc, order, ctx);
+    doc
+}
+
+/// A receipt for an order that came from the Telegram app: the same
+/// receipt with where it goes and who ordered it on top.
+pub fn online_receipt(order: &Order, ctx: &Context) -> Doc {
+    let mut doc = Doc::new();
+    doc.text("TELEGRAM", Style::NORMAL.small().bold().center());
+    if order.priority() {
+        doc.text(tr("⚡ NAVBATSIZ", "⚡ БЕЗ ОЧЕРЕДИ", "⚡ PRIORITY").to_string(), Style::NORMAL.large().heavy().center().inverted());
+    }
+    doc.append(&receipt(order, ctx));
+    doc
+}
+
+/// The kitchen ticket for the lines `wanted` picks (one station's dishes).
+/// None when the station has nothing to cook in this order.
+/// A kitchen ticket. `added`: only what was added to an order the kitchen
+/// already has, marked as such.
+pub fn kitchen(order: &Order, station: &str, wanted: &dyn Fn(&OrderItem) -> bool, added: bool) -> Option<Doc> {
+    let items: Vec<&OrderItem> = order.items.iter().filter(|i| wanted(i)).collect();
+    if items.is_empty() {
+        return None;
+    }
+    let mut doc = Doc::new();
+    let head = if station.trim().is_empty() { tr("OSHXONA", "КУХНЯ", "KITCHEN").to_string() } else { station.to_uppercase() };
+    doc.text(head, Style::NORMAL.small().bold().center());
+    doc.text(format!("#{}", order.number()), Style::NORMAL.xlarge().heavy().center().inverted());
+    if added {
+        doc.text(tr("+ QOʻSHIMCHA", "+ ДОБАВКА", "+ ADDED").to_string(), Style::NORMAL.large().heavy().center());
+    }
+    if order.priority() {
+        doc.text(tr("⚡ NAVBATSIZ", "⚡ БЕЗ ОЧЕРЕДИ", "⚡ PRIORITY").to_string(), Style::NORMAL.large().heavy().center());
+    }
+    let when = order.created_at.as_deref().and_then(time::parse).map(time::hm).unwrap_or_default();
+    doc.text(format!("{} · {when}", kind_label(order.order_type)), Style::NORMAL.large().bold().center());
+    doc.rule(Rule::Thick);
+    for item in items {
+        doc.row(vec![Cell::fit(format!("{} ×", item.quantity)).heavy(), Cell::fill(item.name()).heavy()], Style::NORMAL.large());
+        let note = item.detail.as_deref().unwrap_or("").trim();
+        if !note.is_empty() {
+            doc.row(vec![Cell::fit("    "), Cell::fill(note.to_string())], Style::NORMAL.bold());
+        }
+        doc.space(4);
+    }
+    doc.rule(Rule::Thick);
+    if let Some(note) = order.description.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+        doc.text(format!("{}: {note}", tr("Izoh", "Комментарий", "Note")), Style::NORMAL.bold());
+    }
+    if let Some(cashier) = order.cashier.as_ref().and_then(|c| c.name.clone()) {
+        doc.text(format!("{}: {cashier}", tr("Kassir", "Кассир", "Cashier")), Style::NORMAL.small());
+    }
+    Some(doc)
+}
+
+/// X: the shift is still open (a look at the day so far). Z: the closing
+/// report, with the count and the difference, signed by the cashier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReportKind {
+    X,
+    Z,
+}
+
+/// Everything a shift report prints.
+pub struct ShiftReport<'a> {
+    pub kind: ReportKind,
+    pub shift: &'a Shift,
+    pub expenses: &'a [Expense],
+    /// The count per method (Z).
+    pub counted: &'a [(String, Money)],
+    /// What the till expected in cash when the count was made (Z), or now
+    /// (X, managers only: cashiers count blind).
+    pub expected_cash: Option<Money>,
+    /// The cashier's note at close.
+    pub note: &'a str,
+    /// Times the cash was counted again because it did not match.
+    pub recounts: u32,
+    /// Worked out from the shift's paid orders, when they could be read.
+    pub breakdown: Option<&'a Breakdown>,
+    /// Who printed it.
+    pub printed_by: &'a str,
+}
+
+/// The shift report: the till's totals, the breakdown by method, order type
+/// and source, the pay-outs, the cash drawer (expected, counted, difference),
+/// the best sellers and the signatures.
+pub fn shift_report(r: &ShiftReport, design: &ReceiptDesign, methods: &[PaymentMethod]) -> Doc {
+    let shift = r.shift;
+    let money = |m: Option<Money>| m.map_or_else(|| "—".to_string(), |m| m.display());
+    let section = |doc: &mut Doc, title: String| {
+        doc.rule(Rule::Dashed);
+        doc.text(title, Style::NORMAL.bold());
+    };
+    let mut doc = Doc::new();
+    if !design.title.trim().is_empty() {
+        doc.text(design.title.to_uppercase(), Style::NORMAL.large().heavy().center());
+    }
+    let (title, sub) = match r.kind {
+        ReportKind::X => (
+            tr("X HISOBOT", "X-ОТЧЁТ", "X REPORT"),
+            tr("Smena ochiq — hisobot smenani yopmaydi", "Смена открыта — отчёт её не закрывает", "The shift stays open"),
+        ),
+        ReportKind::Z => (tr("Z HISOBOT", "Z-ОТЧЁТ", "Z REPORT"), tr("Smena yopildi", "Смена закрыта", "The shift is closed")),
+    };
+    doc.text(title.to_string(), Style::NORMAL.large().heavy().center().inverted());
+    doc.text(sub.to_string(), Style::NORMAL.small().center());
+    doc.space(6);
+
+    // The shift.
+    doc.pair(tr("Smena", "Смена", "Shift").to_string(), format!("#{}", shift.id), Style::NORMAL.bold());
+    if let Some(name) = shift.user.as_ref().and_then(|u| u.name.clone()).filter(|n| !n.trim().is_empty()) {
+        doc.pair(tr("Kassir", "Кассир", "Cashier").to_string(), name, Style::NORMAL);
+    }
+    let started = shift.start_time.as_deref().and_then(time::parse);
+    let ended = shift.end_time.as_deref().and_then(time::parse);
+    let stamp = |t: Option<i64>| t.map(|t| format!("{} {}", time::dmy(t), time::hm(t))).unwrap_or_else(|| "—".into());
+    doc.pair(tr("Ochildi", "Открыта", "Opened").to_string(), stamp(started), Style::NORMAL);
+    if r.kind == ReportKind::Z {
+        doc.pair(tr("Yopildi", "Закрыта", "Closed").to_string(), stamp(ended.or(Some(time::now()))), Style::NORMAL);
+    }
+    let minutes = shift.duration_minutes.or_else(|| started.map(|s| (ended.unwrap_or_else(time::now) - s).max(0) / 60));
+    if let Some(m) = minutes {
+        doc.pair(tr("Davomiyligi", "Длительность", "Length").to_string(), duration(m), Style::NORMAL);
+    }
+
+    // Sales.
+    section(&mut doc, tr("SAVDO", "ПРОДАЖИ", "SALES").to_string());
+    doc.pair(tr("Tushum", "Выручка", "Revenue").to_string(), money(shift.total_revenue), Style::NORMAL.large().heavy());
+    doc.pair(tr("Buyurtmalar", "Заказы", "Orders").to_string(), shift.total_orders.map_or("—".into(), |n| n.to_string()), Style::NORMAL);
+    doc.pair(tr("Oʻrtacha chek", "Средний чек", "Average ticket").to_string(), money(shift.avg_ticket.map(whole)), Style::NORMAL);
+    if let Some(n) = shift.items_sold {
+        doc.pair(tr("Sotilgan taomlar", "Продано блюд", "Dishes sold").to_string(), n.to_string(), Style::NORMAL);
+    }
+    if let Some(peak) = shift.peak_hour.as_deref().filter(|p| !p.is_empty()) {
+        doc.pair(tr("Eng band soat", "Пиковый час", "Busiest hour").to_string(), peak.replace('-', "–"), Style::NORMAL);
+    }
+    if let Some(b) = r.breakdown.filter(|b| b.discounted > 0) {
+        doc.pair(format!("{} ({})", tr("Chegirmalar", "Скидки", "Discounts"), b.discounted), (-b.discounts()).display(), Style::NORMAL);
+    }
+    let cancelled = match (shift.cancelled_count, shift.cancelled_amount) {
+        (Some(n), Some(a)) if n > 0 => format!("{n} · {}", a.display()),
+        (Some(n), _) => n.to_string(),
+        _ => "—".into(),
+    };
+    doc.pair(tr("Bekor / qaytarilgan", "Отмены / возвраты", "Cancelled / refunded").to_string(), cancelled, Style::NORMAL);
+
+    // Payments: the till's totals, card types from the orders.
+    section(&mut doc, tr("TOʻLOVLAR", "ОПЛАТЫ", "PAYMENTS").to_string());
+    doc.pair(tr("Naqd", "Наличные", "Cash").to_string(), money(shift.cash_collected), Style::NORMAL);
+    doc.pair(tr("Kartalar", "Карты", "Cards").to_string(), money(shift.card_collected), Style::NORMAL);
+    if let Some(b) = r.breakdown {
+        for (code, amount) in b.by_method.iter().filter(|(c, _)| is_card(c)) {
+            doc.pair(format!("  {}", method_label(code, methods)), amount.display(), Style::NORMAL.small());
+        }
+    }
+    doc.pair("Payme", money(shift.payme_collected), Style::NORMAL);
+
+    if let Some(b) = r.breakdown.filter(|b| b.orders > 0) {
+        section(&mut doc, tr("BUYURTMA TURLARI", "ТИПЫ ЗАКАЗОВ", "ORDER TYPES").to_string());
+        for (t, n, amount) in &b.by_type {
+            doc.row(three(kind_label(*t), n.to_string(), amount.display()), Style::NORMAL);
+        }
+        if b.by_origin.len() > 1 {
+            section(&mut doc, tr("QAYERDAN", "ОТКУДА", "WHERE FROM").to_string());
+            for (o, n, amount) in &b.by_origin {
+                doc.row(three(origin_label(*o), n.to_string(), amount.display()), Style::NORMAL);
+            }
+        }
+    }
+
+    // Money paid out of the drawer.
+    section(&mut doc, tr("XARAJATLAR", "РАСХОДЫ", "PAID OUT").to_string());
+    let mut paid_out: Vec<&Expense> = r.expenses.iter().collect();
+    paid_out.sort_by_key(|e| e.created_at.as_deref().and_then(time::parse).unwrap_or(e.id));
+    for e in paid_out {
+        let what = e.category.clone().or(e.comment.clone()).unwrap_or_else(|| tr("Xarajat", "Расход", "Expense").to_string());
+        let at = e.created_at.as_deref().and_then(time::parse).map(|t| format!("{} ", time::hm(t))).unwrap_or_default();
+        doc.pair(format!("{at}{what}"), (-e.amount).display(), Style::NORMAL.small());
+        if let Some(to) = e.recipient_user.clone().or(e.recipient_supplier.clone()) {
+            doc.text(format!("   → {to}"), Style::NORMAL.small());
+        }
+    }
+    doc.pair(tr("Jami", "Итого", "Total").to_string(), shift.expenses_total.map_or("0".into(), |m| (-m).display()), Style::NORMAL.bold());
+
+    // The drawer.
+    let counted_cash = r.counted.iter().find(|c| c.0 == CASH).map(|c| c.1);
+    if r.kind == ReportKind::Z || r.expected_cash.is_some() {
+        section(&mut doc, tr("KASSA (NAQD)", "КАССА (НАЛИЧНЫЕ)", "CASH DRAWER").to_string());
+        doc.pair(tr("Kutilgan", "Ожидалось", "Expected").to_string(), money(r.expected_cash), Style::NORMAL);
+        if r.kind == ReportKind::Z {
+            doc.pair(tr("Sanalgan", "Пересчитано", "Counted").to_string(), money(counted_cash), Style::NORMAL);
+            if let (Some(c), Some(e)) = (counted_cash, r.expected_cash) {
+                let d = c - e;
+                let word = if d > Money::ZERO {
+                    tr("ortiqcha", "излишек", "over")
+                } else if d < Money::ZERO {
+                    tr("kam", "недостача", "short")
+                } else {
+                    tr("toʻgʻri", "сходится", "exact")
+                };
+                let shown = if d > Money::ZERO { format!("+{}", d.display()) } else { d.display() };
+                doc.pair(format!("{} ({word})", tr("FARQ", "РАЗНИЦА", "DIFFERENCE")), shown, Style::NORMAL.large().heavy());
+            }
+            if r.recounts > 0 {
+                doc.text(format!("{}: {}", tr("Qayta sanaldi", "Пересчитано заново", "Counted again"), r.recounts), Style::NORMAL.small());
+            }
+        }
+    }
+    if r.kind == ReportKind::Z {
+        let others: Vec<&(String, Money)> = r.counted.iter().filter(|c| c.0 != CASH).collect();
+        if !others.is_empty() {
+            section(&mut doc, tr("SANALGAN (BOSHQA)", "ПЕРЕСЧИТАНО (ПРОЧЕЕ)", "COUNTED (OTHER)").to_string());
+            for (code, amount) in &others {
+                doc.pair(method_label(code, methods), amount.display(), Style::NORMAL);
+            }
+            let cards: Money = others.iter().filter(|c| is_card(&c.0)).map(|c| c.1).sum();
+            if let Some(expected) = shift.card_collected.filter(|_| others.iter().any(|c| is_card(&c.0))) {
+                doc.pair(
+                    format!("{} ({})", tr("Kartalar farqi", "Разница по картам", "Cards difference"), tr("terminal", "терминал", "terminal")),
+                    (cards - expected).display(),
+                    Style::NORMAL.bold(),
+                );
+            }
+        }
+        if !r.note.trim().is_empty() {
+            doc.rule(Rule::Dashed);
+            doc.text(format!("{}: {}", tr("Izoh", "Комментарий", "Note"), r.note.trim()), Style::NORMAL);
+        }
+    }
+
+    // The best sellers.
+    if let Some(b) = r.breakdown.filter(|b| !b.top.is_empty()) {
+        section(&mut doc, tr("KOʻP SOTILGAN", "ХИТЫ ПРОДАЖ", "BEST SELLERS").to_string());
+        for (i, (name, n, amount)) in b.top.iter().enumerate() {
+            doc.row(three(format!("{}. {name}", i + 1), format!("×{n}"), amount.display()), Style::NORMAL.small());
+        }
+    }
+
+    doc.space(24);
+    if r.kind == ReportKind::Z {
+        doc.text(format!("{}: ____________________", tr("Kassir", "Кассир", "Cashier")), Style::NORMAL);
+        doc.space(20);
+        doc.text(format!("{}: ____________________", tr("Menejer", "Менеджер", "Manager")), Style::NORMAL);
+        doc.space(8);
+    }
+    if !r.printed_by.trim().is_empty() {
+        doc.text(format!("{}: {}", tr("Chop etdi", "Напечатал", "Printed by"), r.printed_by.trim()), Style::NORMAL.small().center());
+    }
+    let now = time::now();
+    doc.text(format!("{} {}", time::dmy(now), time::hm(now)), Style::NORMAL.small().center());
+    doc
+}
+
+/// "Name ...... 12 ...... 340 000": a name, a count and an amount.
+fn three(name: String, count: String, amount: String) -> Vec<Cell> {
+    vec![Cell::fill(name), Cell::fit(count).right(), Cell::percent(amount, 34).right().bold()]
+}
+
+fn is_card(code: &str) -> bool {
+    matches!(code, "UZCARD" | "HUMO" | "CARD")
+}
+
+/// "13 h 28 min".
+fn duration(minutes: i64) -> String {
+    let (h, m) = (minutes / 60, minutes % 60);
+    let (hs, ms) = (tr("soat", "ч", "h"), tr("daq", "мин", "min"));
+    if h > 0 { format!("{h} {hs} {m} {ms}") } else { format!("{m} {ms}") }
+}
+
+/// Rounded to a whole so'm, half up (an average can carry tiyin).
+fn whole(m: Money) -> Money {
+    let t = m.tiyin();
+    Money::from_sum(if t >= 0 { (t + 50) / 100 } else { (t - 50) / 100 })
+}
+
+fn origin_label(o: Origin) -> String {
+    match o {
+        Origin::Pos => tr("Kassa", "Касса", "Till").to_string(),
+        Origin::Telegram => "Telegram".to_string(),
+        Origin::Qr => tr("QR menyu", "QR-меню", "QR menu").to_string(),
+        Origin::Other => tr("Boshqa", "Другое", "Other").to_string(),
+    }
+}
+
+/// A sample paid order, for the receipt designer's preview.
+pub fn sample_order() -> Order {
+    let item = |id: i64, name: &str, qty: i64, price: i64| OrderItem {
+        id,
+        product_name: Some(name.into()),
+        quantity: qty,
+        price: Money::from_sum(price),
+        ..Default::default()
+    };
+    Order {
+        id: 1,
+        display_id: Some(serde_json::json!(128)),
+        order_type: OrderType::Pickup,
+        order_origin: Origin::Pos,
+        status: OrderStatus::Completed,
+        is_paid: true,
+        phone_number: Some("998901234567".into()),
+        total_amount: Money::from_sum(96_000),
+        items: vec![item(1, "Lavash tovuqli katta", 2, 32_000), item(2, "Kartoshka fri", 1, 18_000), item(3, "Coca-Cola 0,5 l", 1, 14_000)],
+        payments: vec![alpha_pos_core::model::PaymentLine { method: "CASH".into(), amount: Money::from_sum(96_000) }],
+        cashier: Some(alpha_pos_core::model::Ref { id: Some(1), name: Some("Dilnoza".into()), phone: None }),
+        created_at: Some(format!("{}T12:40:00+05:00", today_iso())),
+        ..Default::default()
+    }
+}
+
+fn today_iso() -> String {
+    let d = time::dmy(time::now());
+    let parts: Vec<&str> = d.split('.').collect();
+    format!("{}-{}-{}", parts[2], parts[1], parts[0])
+}
+
+// --- pieces -------------------------------------------------------------------
+
+fn header(doc: &mut Doc, ctx: &Context) {
+    let d = ctx.design;
+    if let Some(logo) = ctx.logo.filter(|_| d.logo) {
+        doc.image(logo.clone(), 46, alpha_pos_print::Align::Center);
+        doc.space(6);
+    }
+    if !d.title.trim().is_empty() {
+        doc.text(d.title.to_uppercase(), Style::NORMAL.xlarge().heavy().center());
+    }
+    for line in d.lines.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        doc.text(line.to_string(), Style::NORMAL.small().center());
+    }
+    doc.space(10);
+}
+
+fn order_facts(doc: &mut Doc, order: &Order) {
+    let when = order.paid_at.as_deref().or(order.created_at.as_deref()).and_then(time::parse).unwrap_or_else(time::now);
+    doc.pair(tr("Sana", "Дата", "Date").to_string(), format!("{} {}", time::dmy(when), time::hm(when)), Style::NORMAL.small());
+    if let Some(name) = order.cashier.as_ref().and_then(|c| c.name.clone()).filter(|n| !n.trim().is_empty()) {
+        doc.pair(tr("Kassir", "Кассир", "Cashier").to_string(), name, Style::NORMAL.small());
+    }
+    doc.pair(tr("Turi", "Тип", "Type").to_string(), kind_label(order.order_type), Style::NORMAL.small());
+    let phone = order.phone_number.as_deref().or(order.customer.as_ref().and_then(|c| c.phone.as_deref())).filter(|p| !p.is_empty());
+    if let Some(phone) = phone {
+        // A delivery receipt goes with the courier, who has to call.
+        let shown = if order.order_type == OrderType::Delivery { pretty_phone(phone) } else { masked(phone) };
+        doc.pair(tr("Mijoz", "Клиент", "Customer").to_string(), shown, Style::NORMAL.small());
+    }
+    if order.order_type == OrderType::Delivery
+        && let Some(address) = order.delivery_address.as_deref().map(str::trim).filter(|a| !a.is_empty())
+    {
+        doc.text(format!("{}: {address}", tr("Manzil", "Адрес", "Address")), Style::NORMAL.small().bold());
+    }
+}
+
+fn lines(doc: &mut Doc, items: &[OrderItem]) {
+    for item in items {
+        let total = item.price * item.quantity;
+        let free = item.price.is_zero();
+        doc.row(
+            vec![Cell::fill(item.name()), Cell::fit(if free { tr("Bepul", "Бесплатно", "Free").to_string() } else { total.display() }).right().bold()],
+            Style::NORMAL,
+        );
+        let mut under = Vec::new();
+        if item.quantity > 1 || !free {
+            under.push(format!("{} × {}", item.quantity, item.price.display()));
+        }
+        if let Some(d) = item.detail.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+            under.push(d.trim_start_matches("Smart Coin ").to_string());
+        }
+        if !under.is_empty() {
+            doc.text(under.join(" · "), Style::NORMAL.small());
+        }
+    }
+}
+
+fn totals(doc: &mut Doc, order: &Order) {
+    let subtotal: Money = order.items.iter().map(|i| i.price * i.quantity).sum();
+    let discount = subtotal - order.total_amount;
+    if discount > Money::ZERO {
+        doc.rule(Rule::Dashed);
+        doc.pair(tr("Oraliq jami", "Подытог", "Subtotal").to_string(), subtotal.display(), Style::NORMAL);
+        let pct = order.discount_percent.filter(|p| !p.is_zero()).map(|p| format!(" {}%", p.display())).unwrap_or_default();
+        doc.pair(format!("{}{pct}", tr("Chegirma", "Скидка", "Discount")), (-discount).display(), Style::NORMAL);
+    }
+    doc.rule(Rule::Solid);
+    doc.row(
+        vec![Cell::fill(tr("JAMI", "ИТОГО", "TOTAL").to_string()), Cell::fit(format!("{} {}", order.total_amount.display(), tr("soʻm", "сум", "sum"))).right()],
+        Style::NORMAL.large().heavy(),
+    );
+    doc.rule(Rule::Solid);
+}
+
+fn payments(doc: &mut Doc, order: &Order, ctx: &Context) {
+    for p in &order.payments {
+        doc.pair(method_label(&p.method, ctx.methods), p.amount.display(), Style::NORMAL);
+    }
+    if let Some(change) = ctx.change.filter(|c| *c > Money::ZERO) {
+        doc.pair(tr("Qaytim", "Сдача", "Change").to_string(), change.display(), Style::NORMAL.bold());
+    }
+}
+
+fn footer(doc: &mut Doc, order: &Order, ctx: &Context) {
+    let d = ctx.design;
+    if let Some(note) = order.description.as_deref().map(str::trim).filter(|n| !n.is_empty() && !n.starts_with('⚡')) {
+        doc.space(4);
+        doc.text(format!("{}: {note}", tr("Izoh", "Комментарий", "Note")), Style::NORMAL.small());
+    }
+    if ctx.member && d.coin_line {
+        doc.space(8);
+        doc.text(
+            tr("Smart Coin: tangalaringiz Telegram ilovada", "Smart Coin: ваши монеты — в Telegram", "Smart Coin: your coins are in the Telegram app")
+                .to_string(),
+            Style::NORMAL.small().bold().center(),
+        );
+    }
+    if d.qr && !d.qr_data.trim().is_empty() {
+        doc.space(10);
+        doc.qr(d.qr_data.trim().to_string(), 42);
+        if !d.qr_caption.trim().is_empty() {
+            doc.text(d.qr_caption.trim().to_string(), Style::NORMAL.small().center());
+        }
+    }
+    if d.big_number {
+        doc.space(10);
+        doc.text(tr("BUYURTMA RAQAMI", "НОМЕР ЗАКАЗА", "ORDER NUMBER").to_string(), Style::NORMAL.small().bold().center());
+        doc.text(order.number(), Style::NORMAL.huge().heavy().center());
+    }
+    if !d.thanks.trim().is_empty() {
+        doc.space(8);
+        doc.text(d.thanks.trim().to_string(), Style::NORMAL.bold().center());
+    }
+    for line in d.footer.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        doc.text(line.to_string(), Style::NORMAL.small().center());
+    }
+}
+
+fn method_label(code: &str, methods: &[PaymentMethod]) -> String {
+    methods.iter().find(|m| m.code == code).map(|m| m.label.clone()).filter(|l| !l.is_empty()).unwrap_or_else(|| match code {
+        "CASH" => tr("Naqd", "Наличные", "Cash").to_string(),
+        other => other.to_string(),
+    })
+}
+
+fn kind_label(t: OrderType) -> String {
+    crate::i18n::order_type_label(t).to_string()
+}
+
+/// "998901234567" -> "+998 90 123 45 67".
+pub fn pretty_phone(phone: &str) -> String {
+    let d: String = phone.chars().filter(char::is_ascii_digit).collect();
+    if d.len() == 12 && d.starts_with("998") { format!("+998 {} {} {} {}", &d[3..5], &d[5..8], &d[8..10], &d[10..12]) } else { phone.to_string() }
+}
+
+/// "998901234567" -> "+998 90 *** 45 67" (receipts leave the cafe). Only
+/// the digits are read: slicing the raw text could cut a letter in half.
+pub fn masked(phone: &str) -> String {
+    let d: String = phone.chars().filter(char::is_ascii_digit).collect();
+    if d.len() == 12 && d.starts_with("998") { format!("+998 {} *** {} {}", &d[3..5], &d[8..10], &d[10..12]) } else { phone.to_string() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn odd_phone_numbers_never_crash() {
+        // A Cyrillic "о" typed for a zero: 11 characters, 12 bytes.
+        assert_eq!(masked("998901234о5"), "998901234о5");
+        assert_eq!(pretty_phone("998901234о5"), "998901234о5");
+        assert_eq!(masked("+998 90 123 45 67"), "+998 90 *** 45 67");
+        assert_eq!(masked("998901234567"), "+998 90 *** 45 67");
+        assert_eq!(masked(""), "");
+    }
+
+    fn ctx(design: &ReceiptDesign) -> Context<'_> {
+        Context { design, methods: &[], logo: None, change: Some(Money::from_sum(4_000)), member: true }
+    }
+
+    #[test]
+    fn a_receipt_renders_on_every_paper_width() {
+        let design = ReceiptDesign { qr: true, qr_data: "https://t.me/smartfood_bot".into(), ..Default::default() };
+        let doc = receipt(&sample_order(), &ctx(&design));
+        for dots in [384, 512, 576] {
+            let bitmap =
+                alpha_pos_print::render(&doc, &alpha_pos_print::RenderOptions { width_dots: dots, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 });
+            assert_eq!(bitmap.width, dots);
+            assert!(bitmap.height > 600, "{dots}: {}", bitmap.height);
+        }
+    }
+
+    #[test]
+    fn kitchen_tickets_hold_only_their_station() {
+        let order = sample_order();
+        let drinks = kitchen(&order, "Bar", &|i| i.name().contains("Cola"), false).unwrap();
+        assert!(!drinks.is_empty());
+        assert!(kitchen(&order, "Bar", &|_| false, false).is_none());
+        assert!(kitchen(&order, "Bar", &|_| true, true).is_some(), "an added dish prints alone, marked as added");
+    }
+}

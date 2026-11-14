@@ -1,0 +1,665 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Orders, OrderRow, DetailLine, DetailPayment, CourierRow, Keyboard } from "../state.slint";
+import { Button, ButtonKind, IconButton, Tag, Divider, Segmented, Pressable, Card } from "../components/basics.slint";
+import { Tones, StatusPill, EmptyState, InfoRow } from "../components/status.slint";
+
+component SearchBox inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    callback edited(string);
+    height: 46px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line;
+    animate border-color { duration: Theme.quick; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        Image { source: Icons.search; colorize: Theme.text-3; width: 17px; image-fit: contain; }
+        Rectangle {
+            horizontal-stretch: 1;
+            if input.text == "": Text {
+                x: 0px;
+                height: parent.height;
+                text: root.placeholder;
+                color: Theme.text-3;
+                font-size: Theme.fs-small + 0.5px;
+                vertical-alignment: center;
+            }
+            input := TextInput {
+                changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                text <=> root.text;
+                color: Theme.text;
+                font-size: Theme.fs-body;
+                single-line: true;
+                vertical-alignment: center;
+                edited => { root.edited(self.text); }
+            }
+        }
+    }
+}
+
+// One order as a card: its number big, where it came from and how it
+// leaves, who, what, the total, and whether it waits too long.
+component OrderCard inherits Pressable {
+    in property <OrderRow> data;
+    in property <bool> selected;
+    in property <bool> show-status: true;
+    property <color> age-tone: root.data.late == 2 ? Theme.danger : root.data.late == 1 ? Theme.warning : Theme.success;
+    border-radius: Theme.radius-l;
+    background: root.pressed ? Theme.sunken : (root.selected ? Theme.accent-soft : Theme.surface);
+    border-width: root.selected ? 2.5px : 1px;
+    border-color: root.selected ? Theme.accent : (root.data.fresh ? Theme.info : Theme.line);
+    drop-shadow-blur: Theme.motion > 0 ? 6px : 0px;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-color: Theme.shadow.with-alpha(10%);
+    animate background, border-color { duration: Theme.quick; }
+
+    if root.data.priority: Rectangle {
+        x: 0px;
+        y: 12px;
+        width: 5px;
+        height: parent.height - 24px;
+        border-radius: 3px;
+        background: Theme.coin;
+    }
+    VerticalLayout {
+        padding: 14px * Theme.density;
+        padding-left: 16px * Theme.density;
+        spacing: 8px * Theme.density;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: "#" + root.data.number;
+                color: root.data.status == "cancelled" ? Theme.text-3 : Theme.text;
+                font-size: Theme.fs-headline + 2px;
+                font-weight: 850;
+                vertical-alignment: center;
+            }
+            VerticalLayout {
+                alignment: center;
+                Tag { text: root.data.kind-label; icon: Tones.kind-icon(root.data.kind); }
+            }
+            if root.data.origin != "pos": VerticalLayout {
+                alignment: center;
+                Tag {
+                    text: root.data.origin-label;
+                    icon: Tones.origin-icon(root.data.origin);
+                    tone: Tones.origin-tone(root.data.origin);
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            // Waiting time: green, amber after 10 minutes, red after 20.
+            if root.data.age != "": VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 26px * Theme.density;
+                    width: ag.preferred-width + 18px;
+                    border-radius: 13px * Theme.density;
+                    background: root.age-tone.with-alpha(15%);
+                    ag := HorizontalLayout {
+                        x: 9px;
+                        spacing: 4px;
+                        Image { source: Icons.clock; colorize: root.age-tone; width: 13px * Theme.density; image-fit: contain; }
+                        Text { text: root.data.age; color: root.age-tone.darker(15%); font-size: Theme.fs-small; font-weight: 750; vertical-alignment: center; }
+                    }
+                }
+            }
+            if root.data.age == "": Text { text: root.data.time; color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; vertical-alignment: center; }
+        }
+        if root.data.customer != "": Text {
+            text: root.data.customer;
+            color: Theme.text;
+            font-size: Theme.fs-body;
+            font-weight: 650;
+            overflow: elide;
+        }
+        Text {
+            text: root.data.summary;
+            color: Theme.text-2;
+            font-size: Theme.fs-small + 0.5px;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-stretch: 1;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.data.total;
+                color: root.data.status == "cancelled" ? Theme.text-3 : Theme.text;
+                font-size: Theme.fs-title + 1px;
+                font-weight: 850;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if !root.data.paid && root.data.status != "cancelled": VerticalLayout {
+                alignment: center;
+                Tag { text: @tr("Unpaid"); tone: Theme.warning; fill: Theme.warning-soft; }
+            }
+            if root.show-status: VerticalLayout {
+                alignment: center;
+                StatusPill { status: root.data.status; text: root.data.status-label; }
+            }
+        }
+    }
+}
+
+// A column of the active board: new, preparing or ready.
+component BoardColumn inherits Rectangle {
+    in property <string> title;
+    in property <color> tone;
+    in property <[OrderRow]> cards;
+    in property <string> empty;
+    // Equal columns, whatever their text.
+    min-width: 0px;
+    preferred-width: 100px;
+    border-radius: Theme.radius-xl;
+    background: Theme.sunken.with-alpha(60%);
+    VerticalLayout {
+        padding: 10px;
+        spacing: 10px;
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            height: 34px * Theme.density;
+            spacing: 9px;
+            Rectangle {
+                width: 11px;
+                height: 11px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 6px;
+                background: root.tone;
+            }
+            Text { text: root.title; color: Theme.text; font-size: Theme.fs-title; font-weight: 800; vertical-alignment: center; }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 24px * Theme.density;
+                    width: max(24px * Theme.density, cnt.preferred-width + 14px);
+                    border-radius: 12px * Theme.density;
+                    background: root.tone.with-alpha(16%);
+                    cnt := Text { text: root.cards.length; color: root.tone.darker(20%); font-size: Theme.fs-small; font-weight: 800; }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        list := Flickable {
+            vertical-stretch: 1;
+            property <length> card-h: 152px * Theme.density;
+            content-height: root.cards.length * (self.card-h + 10px);
+            for c[i] in root.cards: OrderCard {
+                x: 0px;
+                y: i * (list.card-h + 10px);
+                width: list.width;
+                height: list.card-h;
+                data: c;
+                show-status: false;
+                selected: c.id == Orders.selected;
+                clicked => { Orders.select(c.id); }
+            }
+            if root.cards.length == 0: Text {
+                y: 18px;
+                width: list.width;
+                text: root.empty;
+                color: Theme.text-3;
+                font-size: Theme.fs-small;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// Unpaid and All: the same cards in a grid, newest first.
+component OrderGrid inherits Flickable {
+    property <length> gap: 12px;
+    property <int> cols: max(1, floor((self.width + self.gap) / (300px * Theme.density + self.gap)));
+    property <length> card-w: (self.width - (self.cols - 1) * self.gap) / self.cols;
+    property <length> card-h: 176px * Theme.density;
+    content-height: ceil(Orders.rows.length / self.cols) * (self.card-h + self.gap);
+    for row[i] in Orders.rows: OrderCard {
+        x: mod(i, root.cols) * (root.card-w + root.gap);
+        y: floor(i / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        data: row;
+        selected: row.id == Orders.selected;
+        clicked => { Orders.select(row.id); }
+    }
+}
+
+// A filter as a pill: "Faol · 37".
+component FilterPill inherits Pressable {
+    in property <string> label;
+    in property <bool> active;
+    height: 46px * Theme.density;
+    width: fl.preferred-width + 34px;
+    border-radius: 23px * Theme.density;
+    background: root.active ? Theme.ink : (root.pressed ? Theme.sunken : Theme.surface);
+    border-width: root.active ? 0px : 1px;
+    border-color: Theme.line;
+    animate background { duration: Theme.quick; }
+    fl := Text {
+        text: root.label;
+        color: root.active ? Theme.text-on-ink : Theme.text;
+        font-size: Theme.fs-body;
+        font-weight: 700;
+    }
+}
+
+component LineView inherits Rectangle {
+    in property <DetailLine> line;
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 34px;
+                height: 26px;
+                border-radius: 8px;
+                background: root.line.kind == "" ? Theme.sunken : Theme.coin-soft;
+                Text { text: root.line.qty + "×"; color: Theme.text; font-size: Theme.fs-small; font-weight: 750; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.line.name;
+                color: Theme.text;
+                font-size: Theme.fs-small + 0.5px;
+                font-weight: 650;
+                overflow: elide;
+            }
+            if root.line.detail != "": Text {
+                text: root.line.detail;
+                color: Theme.text-3;
+                font-size: Theme.fs-caption;
+                overflow: elide;
+            }
+        }
+        if root.line.ready: VerticalLayout {
+            alignment: center;
+            Image { source: Icons.check-check; colorize: Theme.success; width: 16px; height: 16px; }
+        }
+        Text {
+            text: root.line.total;
+            color: Theme.text;
+            font-size: Theme.fs-small + 0.5px;
+            font-weight: 700;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            min-width: 64px;
+        }
+    }
+}
+
+component SumRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <bool> strong;
+    in property <color> tone: Theme.text;
+    Text {
+        horizontal-stretch: 1;
+        text: root.label;
+        color: root.strong ? Theme.text : Theme.text-2;
+        font-size: root.strong ? Theme.fs-title : Theme.fs-small;
+        font-weight: root.strong ? 750 : 550;
+        vertical-alignment: center;
+    }
+    Text {
+        text: root.value;
+        color: root.tone;
+        font-size: root.strong ? Theme.fs-headline : Theme.fs-small;
+        font-weight: root.strong ? 800 : 650;
+        vertical-alignment: center;
+    }
+}
+
+component DetailPanel inherits Card {
+    if !Orders.has-detail: EmptyState {
+        icon: Icons.receipt-text;
+        title: @tr("Pick an order");
+        text: @tr("Its dishes, payments and actions show here");
+    }
+    if Orders.has-detail: VerticalLayout {
+        padding: 16px;
+        padding-bottom: 14px;
+        spacing: 12px;
+        // Header.
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: "#" + Orders.detail.number;
+                color: Theme.text;
+                font-size: Theme.fs-display;
+                font-weight: 800;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                StatusPill { h: 28px; status: Orders.detail.status; text: Orders.detail.status-label; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Tag {
+                text: Orders.detail.origin-label;
+                icon: Tones.origin-icon(Orders.detail.origin);
+                tone: Tones.origin-tone(Orders.detail.origin);
+            }
+            Tag { text: Orders.detail.kind-label; icon: Tones.kind-icon(Orders.detail.kind); }
+            if Orders.detail.priority: Tag { text: @tr("Priority"); icon: Icons.zap; tone: #8A5A00; fill: Theme.coin-soft; }
+            if Orders.detail.paid: Tag { text: @tr("Paid"); icon: Icons.check; tone: Theme.accent-text; fill: Theme.accent-soft; }
+            if Orders.detail.progress != "": Tag { text: Orders.detail.progress; icon: Icons.chef-hat; }
+        }
+        VerticalLayout {
+            spacing: 7px;
+            InfoRow { icon: Icons.clock; label: @tr("Time"); value: Orders.detail.time; }
+            if Orders.detail.cashier != "": InfoRow { icon: Icons.user-round; label: @tr("Cashier"); value: Orders.detail.cashier; }
+            if Orders.detail.customer != "": InfoRow { icon: Icons.phone; label: @tr("Customer"); value: Orders.detail.customer; }
+            if Orders.detail.address != "": InfoRow { icon: Icons.map-pin; label: @tr("Address"); value: Orders.detail.address; }
+            if Orders.detail.courier != "": InfoRow { icon: Icons.bike; label: @tr("Courier"); value: Orders.detail.courier; tone: Theme.info; }
+            if Orders.detail.note != "": InfoRow { icon: Icons.sticky-note; label: @tr("Note"); value: Orders.detail.note; tone: Theme.warning; }
+        }
+        Divider { }
+        lines := Flickable {
+            vertical-stretch: 1;
+            min-height: 80px;
+            property <length> line-h: 44px;
+            content-height: Orders.detail.lines.length * self.line-h;
+            for line[i] in Orders.detail.lines: LineView {
+                x: 0px;
+                y: i * lines.line-h;
+                width: lines.width;
+                height: lines.line-h;
+                line: line;
+            }
+        }
+        Divider { }
+        VerticalLayout {
+            spacing: 6px;
+            if Orders.detail.discount != "": SumRow { label: @tr("Subtotal"); value: Orders.detail.subtotal; }
+            if Orders.detail.discount != "": SumRow { label: @tr("Discount"); value: Orders.detail.discount; tone: Theme.danger; }
+            SumRow { label: @tr("Total"); value: Orders.detail.total; strong: true; }
+            if Orders.detail.payments.length > 0: HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for p in Orders.detail.payments: Tag {
+                    height: 26px;
+                    text: p.label + "  " + p.amount;
+                    tone: p.tone;
+                    fill: p.tone.with-alpha(12%);
+                    font-size: Theme.fs-small;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            if Orders.can-edit: IconButton {
+                icon: Icons.pencil;
+                filled: true;
+                size: 48px * Theme.density;
+                enabled: !Orders.busy;
+                clicked => { Orders.edit(); }
+            }
+            if Orders.can-courier: IconButton {
+                icon: Icons.bike;
+                filled: true;
+                size: 48px * Theme.density;
+                enabled: !Orders.busy;
+                clicked => { Orders.courier-ask(); }
+            }
+            if Orders.can-print: IconButton {
+                icon: Icons.printer;
+                filled: true;
+                size: 48px * Theme.density;
+                enabled: !Orders.busy;
+                clicked => { Orders.print(); }
+            }
+            if Orders.can-cancel: IconButton {
+                icon: Icons.circle-x;
+                tint: Theme.danger;
+                filled: true;
+                size: 48px * Theme.density;
+                enabled: !Orders.busy;
+                clicked => { Orders.cancel-ask(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if Orders.primary != "": Button {
+                h: 48px * Theme.density;
+                min-width: 120px;
+                horizontal-stretch: 1;
+                text: Orders.primary-label;
+                icon: Orders.primary == "pay" ? Icons.wallet : Orders.primary == "accept" ? Icons.check : Orders.primary == "ready" ? Icons.chef-hat : Icons.hand-platter;
+                kind: ButtonKind.primary;
+                font-size: Theme.fs-body + 1px;
+                enabled: !Orders.busy;
+                clicked => { Orders.primary-action(); }
+            }
+        }
+    }
+}
+
+component CancelSheet inherits Rectangle {
+    background: Theme.scrim;
+    TouchArea { clicked => { Orders.cancel-close(); } }
+    Card {
+        width: min(480px, parent.width - 40px);
+        height: body.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        body := VerticalLayout {
+            padding: 22px;
+            spacing: 14px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 14px;
+                    background: Theme.danger-soft;
+                    Image { source: Icons.circle-x; colorize: Theme.danger; width: 22px; height: 22px; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Text { text: Orders.cancel-title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; wrap: word-wrap; }
+                    if Orders.cancel-note != "": Text { text: Orders.cancel-note; color: Theme.text-2; font-size: Theme.fs-small; wrap: word-wrap; }
+                }
+            }
+            Text { text: @tr("Reason"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; }
+            reasons := Rectangle {
+                property <int> cols: 2;
+                property <length> gap: 8px;
+                property <length> cell-w: (self.width - self.gap) / 2;
+                property <length> cell-h: 44px * Theme.density;
+                height: ceil(Orders.reasons.length / self.cols) * (self.cell-h + self.gap) - self.gap;
+                for r[i] in Orders.reasons: Button {
+                    x: mod(i, reasons.cols) * (reasons.cell-w + reasons.gap);
+                    y: floor(i / reasons.cols) * (reasons.cell-h + reasons.gap);
+                    width: reasons.cell-w;
+                    h: reasons.cell-h;
+                    text: r;
+                    kind: Orders.reason == i ? ButtonKind.ink : ButtonKind.secondary;
+                    clicked => { Orders.cancel-pick(i); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Button {
+                    horizontal-stretch: 1;
+                    h: 50px * Theme.density;
+                    text: @tr("Back");
+                    clicked => { Orders.cancel-close(); }
+                }
+                Button {
+                    horizontal-stretch: 1;
+                    h: 50px * Theme.density;
+                    text: Orders.cancel-label;
+                    kind: ButtonKind.danger;
+                    enabled: Orders.reason >= 0 && !Orders.busy;
+                    clicked => { Orders.cancel-confirm(); }
+                }
+            }
+        }
+    }
+}
+
+component CourierItem inherits Pressable {
+    in property <CourierRow> data;
+    height: 60px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.data.current ? Theme.accent-soft : (root.pressed ? Theme.sunken : Theme.surface);
+    border-width: root.data.current ? 2px : 1px;
+    border-color: root.data.current ? Theme.accent : Theme.line;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.data.online ? Theme.success : Theme.line-strong;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text { text: root.data.name; color: Theme.text; font-size: Theme.fs-body; font-weight: 700; overflow: elide; }
+            Text { text: root.data.detail; color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+        }
+        if root.data.current: VerticalLayout { alignment: center; Image { source: Icons.circle-check; colorize: Theme.accent; width: 20px; image-fit: contain; } }
+    }
+}
+
+component CourierSheet inherits Rectangle {
+    background: Theme.scrim;
+    TouchArea { clicked => { Orders.courier-close(); } }
+    Card {
+        width: 460px;
+        height: min(560px, parent.height - 40px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        VerticalLayout {
+            padding: 22px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 14px;
+                    background: Theme.info-soft;
+                    Image { source: Icons.bike; colorize: Theme.info; width: 22px; height: 22px; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Text { text: @tr("Courier for #") + Orders.detail.number; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; }
+                }
+            }
+            if Orders.couriers.length == 0: EmptyState {
+                vertical-stretch: 1;
+                icon: Orders.couriers-loading ? Icons.hourglass : Icons.bike;
+                title: Orders.couriers-loading ? @tr("Loading couriers…") : @tr("No couriers in this branch");
+                text: "";
+            }
+            if Orders.couriers.length > 0: list := Flickable {
+                vertical-stretch: 1;
+                content-height: col.preferred-height;
+                col := VerticalLayout {
+                    width: list.width;
+                    spacing: 8px;
+                    for c in Orders.couriers: CourierItem { data: c; clicked => { Orders.courier-pick(c.pk); } }
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Button { text: @tr("Close"); clicked => { Orders.courier-close(); } }
+                Rectangle { horizontal-stretch: 1; }
+                if Orders.detail.courier != "": Button { text: @tr("Without a courier"); icon: Icons.x; kind: ButtonKind.ghost; clicked => { Orders.courier-clear(); } }
+            }
+        }
+    }
+}
+
+export component OrdersScreen inherits Rectangle {
+    background: Theme.canvas;
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 14px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 14px;
+            HorizontalLayout {
+                spacing: 10px;
+                for f[i] in Orders.filters: VerticalLayout {
+                    alignment: center;
+                    FilterPill {
+                        label: f.label;
+                        active: Orders.filter == i;
+                        clicked => { Orders.pick-filter(i); }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                SearchBox {
+                    width: 280px * Theme.density;
+                    placeholder: @tr("Number, phone");
+                    text <=> Orders.query;
+                    edited(t) => { Orders.search(t); }
+                }
+            }
+            if Orders.rows.length == 0: EmptyState {
+                vertical-stretch: 1;
+                icon: Orders.loading ? Icons.hourglass : Icons.clipboard-list;
+                title: Orders.loading ? @tr("Loading orders…") : Orders.empty-title;
+                text: Orders.loading ? "" : Orders.empty-text;
+            }
+            if Orders.rows.length > 0 && Orders.board-mode: HorizontalLayout {
+                vertical-stretch: 1;
+                spacing: 12px;
+                BoardColumn {
+                    horizontal-stretch: 1;
+                    title: @tr("New");
+                    tone: Theme.info;
+                    cards: Orders.col-new;
+                    empty: @tr("Telegram and QR orders that wait for a yes");
+                }
+                BoardColumn {
+                    horizontal-stretch: 1;
+                    title: @tr("Preparing");
+                    tone: Theme.warning;
+                    cards: Orders.col-cooking;
+                    empty: @tr("Nothing cooking");
+                }
+                BoardColumn {
+                    horizontal-stretch: 1;
+                    title: @tr("Ready");
+                    tone: Theme.success;
+                    cards: Orders.col-ready;
+                    empty: @tr("Nothing waiting to be handed over");
+                }
+            }
+            if Orders.rows.length > 0 && !Orders.board-mode: OrderGrid { vertical-stretch: 1; }
+        }
+        DetailPanel { width: 400px * Theme.density; }
+    }
+    if Orders.cancel-open: CancelSheet { }
+    if Orders.couriers-open: CourierSheet { }
+}

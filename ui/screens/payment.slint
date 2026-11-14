@@ -1,0 +1,680 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Payment, MethodData, TenderData, Keyboard } from "../state.slint";
+import { Button, ButtonKind, IconButton, Tag, Divider, Pressable, Segmented } from "../components/basics.slint";
+
+component MethodButton inherits Pressable {
+    in property <MethodData> data;
+    in property <bool> active;
+    height: 60px * Theme.density;
+    border-radius: Theme.radius-l;
+    background: root.active ? root.data.tone.with-alpha(14%) : (self.pressed ? Theme.sunken : Theme.surface);
+    border-width: root.active ? 2px : 1px;
+    border-color: root.active ? root.data.tone : Theme.line;
+    animate background, border-color { duration: Theme.quick; }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 10px;
+        Rectangle {
+            width: 34px;
+            height: 34px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 10px;
+            background: root.data.tone.with-alpha(18%);
+            Image { source: root.data.icon; colorize: root.data.tone.darker(15%); width: 19px; height: 19px; }
+        }
+        Text {
+            text: root.data.label;
+            color: Theme.text;
+            font-size: Theme.fs-body + 1px;
+            font-weight: 700;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component PadKey inherits Pressable {
+    in property <string> label;
+    in property <image> icon;
+    border-radius: Theme.radius-m;
+    background: self.pressed ? Theme.sunken.darker(4%) : Theme.surface;
+    border-width: 1px;
+    border-color: Theme.line;
+    animate background { duration: Theme.quick; }
+    if root.icon.width > 0: Image { source: root.icon; colorize: Theme.text-2; width: 22px; height: 22px; }
+    if root.label != "": Text { text: root.label; color: Theme.text; font-size: 22px; font-weight: 650; }
+}
+
+component SummaryRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <color> tone: Theme.text-2;
+    in property <length> size: Theme.fs-body;
+    in property <int> weight: 600;
+    spacing: 8px;
+    Text { text: root.label; color: root.tone; font-size: root.size; font-weight: root.weight; horizontal-stretch: 1; }
+    Text { text: root.value; color: root.tone; font-size: root.size; font-weight: root.weight + 100; }
+}
+
+// The paid screen: a calm check, the change in big type, the next step.
+component Done inherits VerticalLayout {
+    alignment: center;
+    spacing: 16px;
+    padding: 30px;
+    property <float> pop: 0;
+    init => { self.pop = 1; }
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 92px;
+            height: 92px;
+            border-radius: 46px;
+            background: Theme.accent;
+            transform-scale-x: 70% + 30% * root.pop;
+            transform-scale-y: 70% + 30% * root.pop;
+            animate transform-scale-x, transform-scale-y { duration: Theme.slow; easing: cubic-bezier(0.3, 1.5, 0.5, 1); }
+            Image { source: Icons.check; colorize: Theme.text-on-accent; width: 46px; height: 46px; }
+        }
+    }
+    Text {
+        text: Payment.done-title;
+        color: Theme.text;
+        font-size: Theme.fs-display;
+        font-weight: 800;
+        horizontal-alignment: center;
+    }
+    if Payment.done-change != "": VerticalLayout {
+        spacing: 2px;
+        Text { text: @tr("Change"); color: Theme.text-2; font-size: Theme.fs-title; horizontal-alignment: center; }
+        Text { text: Payment.done-change; color: Theme.text; font-size: 56px; font-weight: 800; horizontal-alignment: center; }
+    }
+    if Payment.member-note != "": HorizontalLayout {
+        alignment: center;
+        Tag { text: Payment.member-note; icon: Icons.coins; tone: Theme.coin.darker(35%); fill: Theme.coin-soft; height: 28px; font-size: Theme.fs-small; }
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 12px;
+        Button {
+            text: @tr("Print receipt");
+            icon: Icons.printer;
+            h: Theme.control-h-l;
+            pad-x: 22px;
+            clicked => { Payment.print(); }
+        }
+        Button {
+            text: @tr("New order");
+            icon: Icons.plus;
+            kind: ButtonKind.primary;
+            h: Theme.control-h-l;
+            pad-x: 26px;
+            font-size: Theme.fs-title;
+            clicked => { Payment.new-order(); }
+        }
+    }
+}
+
+export component PaymentSheet inherits Rectangle {
+    // The scrim fades, the sheet rises: only opacity and position move.
+    property <float> shown: Payment.open ? 1 : 0;
+    animate shown { duration: Theme.base; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    visible: self.shown > 0.01;
+
+    TouchArea {
+        // Taps on the scrim do nothing: a payment is never dismissed by accident.
+    }
+    Rectangle {
+        background: Theme.scrim;
+        opacity: root.shown;
+    }
+
+    sheet := Rectangle {
+        width: min(parent.width - 32px, 1120px);
+        height: min(parent.height - 32px, 760px);
+        x: (parent.width - self.width) / 2;
+        // While a code is typed, the sheet moves up only as far as that field
+        // needs to clear the on-screen keyboard, and never past the window's
+        // top: the order and the split tabs stay in sight.
+        property <length> centred: (parent.height - self.height) / 2;
+        property <length> lift: 0px;
+        property <length> focus-bottom: Keyboard.field-bottom;
+        property <bool> keyboard-up: Keyboard.up;
+        changed focus-bottom => { if (Keyboard.up) { self.lift = min(max(0px, self.centred - 8px), max(0px, self.lift + self.focus-bottom + 16px - Keyboard.top)); } }
+        changed keyboard-up => { self.lift = self.keyboard-up ? min(max(0px, self.centred - 8px), max(0px, self.focus-bottom + 16px - Keyboard.top)) : 0px; }
+        y: self.centred + (1 - root.shown) * 40px - self.lift;
+        animate lift { duration: Theme.base; easing: ease-out; }
+        opacity: root.shown;
+        border-radius: Theme.radius-xl;
+        background: Theme.canvas;
+        clip: true;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+
+        if Payment.done: Done { }
+
+        if !Payment.done: HorizontalLayout {
+            // Left: what is being paid, dish by dish.
+            Rectangle {
+                horizontal-stretch: 40;
+                min-width: 340px;
+                background: Theme.surface;
+                VerticalLayout {
+                    padding: 22px;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        Text {
+                            text: Payment.order-label;
+                            color: Theme.text;
+                            font-size: Theme.fs-headline + 2px;
+                            font-weight: 800;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        IconButton {
+                            icon: Icons.x;
+                            size: 48px;
+                            icon-size: 22px;
+                            filled: true;
+                            enabled: !Payment.busy;
+                            clicked => { Payment.close(); }
+                        }
+                    }
+                    Text {
+                        text: Payment.split-mode == 2 ? @tr("Tap a portion to give it to the chosen guest") : @tr("{} items", Payment.items);
+                        color: Payment.split-mode == 2 ? Theme.accent-text : Theme.text-3;
+                        font-size: Theme.fs-small;
+                        font-weight: Payment.split-mode == 2 ? 700 : 500;
+                        wrap: word-wrap;
+                    }
+                    dishes := Flickable {
+                        vertical-stretch: 1;
+                        preferred-height: 100px;
+                        max-height: 100000px;
+                        content-height: dish-list.preferred-height;
+                        dish-list := VerticalLayout {
+                            width: dishes.width;
+                            spacing: 2px;
+                            for line in Payment.lines: VerticalLayout {
+                                padding-top: 8px;
+                                padding-bottom: 8px;
+                                spacing: 6px;
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: line.qty > 1 ? line.qty + " × " + line.name : line.name;
+                                        color: Theme.text;
+                                        font-size: Theme.fs-body;
+                                        font-weight: 650;
+                                        wrap: word-wrap;
+                                        horizontal-stretch: 1;
+                                    }
+                                    Text { text: line.total; color: Theme.text; font-size: Theme.fs-body; font-weight: 750; }
+                                }
+                                // By dishes: one chip per portion, in its guest's colour.
+                                if Payment.split-mode == 2 && line.units.length > 0: HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: start;
+                                    for g[u] in line.units: Pressable {
+                                        width: 44px;
+                                        height: 34px;
+                                        border-radius: 17px;
+                                        background: Payment.guest-tones[g];
+                                        clicked => { Payment.assign-unit(line.key, u); }
+                                        Text { text: g + 1; color: #FFFFFF; font-size: Theme.fs-body; font-weight: 800; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Divider { }
+                    SummaryRow { label: @tr("Subtotal"); value: Payment.subtotal; }
+                    if Payment.discount != "": HorizontalLayout {
+                        spacing: 6px;
+                        Text { text: @tr("Discount"); color: Theme.danger; font-size: Theme.fs-body; font-weight: 600; vertical-alignment: center; }
+                        if Payment.discount-code != "": Tag { text: Payment.discount-code; tone: Theme.danger; fill: Theme.danger-soft; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Text { text: Payment.discount; color: Theme.danger; font-size: Theme.fs-body; font-weight: 700; vertical-alignment: center; }
+                        if Payment.can-discount: IconButton {
+                            icon: Icons.x;
+                            size: 32px;
+                            icon-size: 15px;
+                            round: true;
+                            tint: Theme.danger;
+                            clicked => { Payment.remove-discount(); }
+                        }
+                    }
+                    if Payment.percent != "": HorizontalLayout {
+                        spacing: 6px;
+                        Text { text: @tr("Discount {}%", Payment.percent); color: Theme.danger; font-size: Theme.fs-body; font-weight: 600; vertical-alignment: center; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Text { text: Payment.percent-amount; color: Theme.danger; font-size: Theme.fs-body; font-weight: 700; vertical-alignment: center; }
+                        if Payment.can-discount: IconButton {
+                            icon: Icons.x;
+                            size: 32px;
+                            icon-size: 15px;
+                            round: true;
+                            tint: Theme.danger;
+                            enabled: !Payment.busy;
+                            clicked => { Payment.set-percent(""); }
+                        }
+                    }
+                    HorizontalLayout {
+                        Text { text: @tr("To pay"); color: Theme.text-2; font-size: Theme.fs-title; font-weight: 650; vertical-alignment: bottom; horizontal-stretch: 1; }
+                        Text { text: Payment.total; color: Theme.text; font-size: Theme.fs-display + 6px; font-weight: 850; }
+                    }
+                    // Discounts: who may give one is set per PC (Settings → Payments).
+                    if Payment.discount-mode == "open": HorizontalLayout {
+                        spacing: 6px;
+                        for p in Payment.percent-options: chip := Pressable {
+                            property <bool> on: Payment.percent == p;
+                            height: 44px;
+                            horizontal-stretch: 1;
+                            border-radius: Theme.radius-m;
+                            background: self.on ? Theme.danger-soft : (self.pressed ? Theme.sunken : Theme.canvas);
+                            border-width: 1px;
+                            border-color: self.on ? Theme.danger : Theme.line;
+                            enabled: !Payment.busy;
+                            clicked => { Payment.set-percent(self.on ? "" : p); }
+                            Text { text: p + "%"; color: chip.on ? Theme.danger : Theme.text; font-size: Theme.fs-body; font-weight: 750; }
+                        }
+                        // Any other percent.
+                        Rectangle {
+                            width: 66px;
+                            height: 44px;
+                            border-radius: Theme.radius-m;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: other.has-focus ? Theme.accent : Theme.line;
+                            if other.text == "": Text { text: "…%"; color: Theme.text-3; font-size: Theme.fs-body; font-weight: 650; }
+                            other := TextInput {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                color: Theme.text;
+                                font-size: Theme.fs-body;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                single-line: true;
+                                input-type: decimal;
+                                changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                                accepted => { Payment.set-percent(self.text); self.text = ""; Keyboard.focused = false; }
+                            }
+                        }
+                    }
+                    if Payment.discount-mode == "pin": Button {
+                        text: @tr("Give a discount (PIN)");
+                        icon: Icons.lock;
+                        h: 46px;
+                        enabled: !Payment.busy;
+                        clicked => { Payment.ask-pin(); }
+                    }
+                    if Payment.discount-mode == "blocked": HorizontalLayout {
+                        spacing: 6px;
+                        Image { source: Icons.lock; colorize: Theme.text-3; width: 15px; height: 15px; y: (parent.height - self.height) / 2; }
+                        Text { text: @tr("Discounts need a manager"); color: Theme.text-3; font-size: Theme.fs-small; vertical-alignment: center; }
+                    }
+                    if Payment.can-discount && Payment.discount == "": HorizontalLayout {
+                        spacing: 8px;
+                        Rectangle {
+                            height: 46px;
+                            horizontal-stretch: 1;
+                            border-radius: Theme.radius-m;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: code.has-focus ? Theme.accent : Theme.line;
+                            if code.text == "": Text {
+                                x: 12px;
+                                text: @tr("Discount code");
+                                color: Theme.text-3;
+                                font-size: Theme.fs-body;
+                                vertical-alignment: center;
+                                height: parent.height;
+                            }
+                            code := TextInput {
+                                x: 12px;
+                                width: parent.width - 24px;
+                                color: Theme.text;
+                                font-size: Theme.fs-body;
+                                single-line: true;
+                                vertical-alignment: center;
+                                changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                                accepted => { Payment.apply-discount(self.text); Keyboard.focused = false; }
+                            }
+                        }
+                        Button {
+                            text: @tr("Apply");
+                            h: 46px;
+                            enabled: code.text != "" && !Payment.busy;
+                            clicked => { Payment.apply-discount(code.text); }
+                        }
+                    }
+                }
+            }
+            // Right: how it is paid.
+            VerticalLayout {
+                horizontal-stretch: 60;
+                padding: 20px;
+                spacing: 12px;
+                // One payment, or the bill split between guests.
+                Segmented {
+                    h: 50px;
+                    items: [
+                        { label: @tr("One payment"), icon: Icons.wallet },
+                        { label: @tr("Split evenly"), icon: Icons.users },
+                        { label: @tr("By dishes"), icon: Icons.utensils },
+                    ];
+                    current: Payment.split-mode;
+                    picked(i) => { Payment.set-split-mode(i); }
+                }
+                // The guests: each card is a share; the chosen one is being paid.
+                if Payment.split-mode > 0: guests-bar := HorizontalLayout {
+                    spacing: 10px;
+                    height: 92px * Theme.density;
+                    property <length> card-w: 160px * Theme.density;
+                    guest-row := Flickable {
+                        horizontal-stretch: 1;
+                        content-width: Payment.guests.length * (guests-bar.card-w + 8px);
+                        for g[i] in Payment.guests: Pressable {
+                            x: i * (guests-bar.card-w + 8px);
+                            width: guests-bar.card-w;
+                            height: guest-row.height;
+                            border-radius: Theme.radius-l;
+                            background: g.paid ? g.tone.with-alpha(16%) : (Payment.guest == i ? g.tone : Theme.surface);
+                            border-width: Payment.guest == i ? 0px : 1.5px;
+                            border-color: g.tone.with-alpha(55%);
+                            clicked => { Payment.pick-guest(i); }
+                            VerticalLayout {
+                                padding: 10px;
+                                spacing: 2px;
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    Text {
+                                        text: g.label;
+                                        color: Payment.guest == i && !g.paid ? #FFFFFF : g.tone.darker(20%);
+                                        font-size: Theme.fs-small;
+                                        font-weight: 750;
+                                        horizontal-stretch: 1;
+                                        overflow: elide;
+                                    }
+                                    if g.paid: Image { source: Icons.circle-check; colorize: g.tone.darker(15%); width: 18px; height: 18px; }
+                                }
+                                Text {
+                                    text: g.share;
+                                    color: Payment.guest == i && !g.paid ? #FFFFFF : Theme.text;
+                                    font-size: Theme.fs-title + 1px;
+                                    font-weight: 850;
+                                }
+                                Text {
+                                    text: g.paid ? (g.change != "" ? g.method + " · " + @tr("change") + " " + g.change : g.method) : g.empty ? @tr("no dishes yet") : @tr("to pay");
+                                    color: Payment.guest == i && !g.paid ? #FFFFFFCC : Theme.text-3;
+                                    font-size: Theme.fs-caption;
+                                    font-weight: 600;
+                                    overflow: elide;
+                                }
+                            }
+                            // A paid guest can pay again (a wrong method): the arrow undoes it.
+                            if g.paid: TouchArea {
+                                x: parent.width - 34px;
+                                y: 24px;
+                                width: 34px;
+                                height: 34px;
+                                clicked => { Payment.guest-undo(i); }
+                                Rectangle {
+                                    width: 26px;
+                                    height: 26px;
+                                    border-radius: 13px;
+                                    background: Theme.surface;
+                                    Image { source: Icons.rotate-ccw; colorize: g.tone.darker(20%); width: 14px; height: 14px; }
+                                }
+                            }
+                        }
+                    }
+                    // How many guests: "− 2 guests +".
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        Text { text: @tr("Guests"); color: Theme.text-3; font-size: Theme.fs-caption + 0.5px; font-weight: 700; horizontal-alignment: center; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            IconButton {
+                                icon: Icons.minus;
+                                size: 44px;
+                                icon-size: 18px;
+                                filled: true;
+                                enabled: Payment.guests.length > 2 && !Payment.busy;
+                                clicked => { Payment.set-guest-count(Payment.guests.length - 1); }
+                            }
+                            Text {
+                                min-width: 26px;
+                                text: Payment.guests.length;
+                                color: Theme.text;
+                                font-size: Theme.fs-title + 2px;
+                                font-weight: 850;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            IconButton {
+                                icon: Icons.plus;
+                                size: 44px;
+                                icon-size: 18px;
+                                filled: true;
+                                enabled: Payment.guests.length < 8 && !Payment.busy;
+                                clicked => { Payment.set-guest-count(Payment.guests.length + 1); }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    for m in Payment.methods: MethodButton {
+                        data: m;
+                        active: Payment.method == m.code;
+                        enabled: !Payment.busy && !(Payment.split-mode > 0 && Payment.all-paid);
+                        clicked => { Payment.pick-method(m.code); }
+                    }
+                }
+                // The amount being entered, and what it means.
+                Rectangle {
+                    height: Payment.split-mode > 0 ? 76px : 92px;
+                    border-radius: Theme.radius-l;
+                    background: Theme.surface;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    HorizontalLayout {
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: Payment.split-mode > 0 && Payment.guests.length > 0 ? Payment.guests[Payment.guest].label + " · " + @tr("Received") : @tr("Received");
+                                color: Theme.text-3;
+                                font-size: Theme.fs-small;
+                                font-weight: 650;
+                            }
+                            Text {
+                                text: Payment.entry;
+                                color: Payment.entry-fresh ? Theme.text-2 : Theme.text;
+                                font-size: Payment.split-mode > 0 ? 32px : 38px;
+                                font-weight: 800;
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        if Payment.change != "": VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text { text: @tr("Change"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; horizontal-alignment: right; }
+                            Text { text: Payment.change; color: Theme.accent-text; font-size: 30px; font-weight: 800; horizontal-alignment: right; }
+                        }
+                    }
+                }
+                // Quick cash amounts.
+                if Payment.quick.length > 0: HorizontalLayout {
+                    spacing: 8px;
+                    for q[i] in Payment.quick: Button {
+                        text: q;
+                        h: 46px;
+                        pad-x: 8px;
+                        kind: i == 0 ? ButtonKind.soft : ButtonKind.secondary;
+                        enabled: !Payment.busy;
+                        clicked => { Payment.quick-amount(i); }
+                    }
+                }
+                GridLayout {
+                    spacing: 8px;
+                    vertical-stretch: 1;
+                    Row {
+                        PadKey { label: "1"; clicked => { Payment.key("1"); } }
+                        PadKey { label: "2"; clicked => { Payment.key("2"); } }
+                        PadKey { label: "3"; clicked => { Payment.key("3"); } }
+                    }
+                    Row {
+                        PadKey { label: "4"; clicked => { Payment.key("4"); } }
+                        PadKey { label: "5"; clicked => { Payment.key("5"); } }
+                        PadKey { label: "6"; clicked => { Payment.key("6"); } }
+                    }
+                    Row {
+                        PadKey { label: "7"; clicked => { Payment.key("7"); } }
+                        PadKey { label: "8"; clicked => { Payment.key("8"); } }
+                        PadKey { label: "9"; clicked => { Payment.key("9"); } }
+                    }
+                    Row {
+                        PadKey { label: "000"; clicked => { Payment.key("000"); } }
+                        PadKey { label: "0"; clicked => { Payment.key("0"); } }
+                        PadKey { icon: Icons.delete; clicked => { Payment.key("back"); } }
+                    }
+                }
+                if Payment.error != "": Text {
+                    text: Payment.error;
+                    color: Theme.danger;
+                    font-size: Theme.fs-small;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    // One payment: part now in this method, the rest in another.
+                    if Payment.split-mode == 0 && Payment.can-split: Button {
+                        text: @tr("Part");
+                        icon: Icons.split;
+                        h: Theme.control-h-l;
+                        enabled: !Payment.busy;
+                        clicked => { Payment.add-tender(); }
+                    }
+                    // A split bill: this guest paid; once all have, confirm.
+                    if Payment.split-mode > 0 && !Payment.all-paid: Pressable {
+                        height: Theme.control-h-l;
+                        horizontal-stretch: 1;
+                        border-radius: Theme.radius-l;
+                        enabled: !Payment.busy && Payment.guests.length > 0;
+                        background: self.pressed ? Payment.guests[Payment.guest].tone.darker(15%) : Payment.guests[Payment.guest].tone;
+                        clicked => { Payment.guest-paid(); }
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 10px;
+                            Image { source: Icons.check; colorize: #FFFFFF; width: 22px; image-fit: contain; }
+                            Text {
+                                text: Payment.guests.length > 0 ? @tr("{} paid", Payment.guests[Payment.guest].label) : "";
+                                color: #FFFFFF;
+                                font-size: Theme.fs-title + 1px;
+                                font-weight: 800;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    if Payment.split-mode == 0 || Payment.all-paid: confirm-btn := Pressable {
+                        height: Theme.control-h-l;
+                        horizontal-stretch: 1;
+                        border-radius: Theme.radius-l;
+                        enabled: (Payment.split-mode == 0 ? Payment.can-confirm : Payment.all-paid) && !Payment.busy;
+                        background: !self.enabled ? Theme.sunken : (self.pressed ? Theme.success.darker(15%) : Theme.success);
+                        clicked => { Payment.confirm(); }
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 10px;
+                            Image {
+                                source: Payment.busy ? Icons.refresh-cw : Icons.check;
+                                colorize: confirm-btn.enabled ? #FFFFFF : Theme.text-3;
+                                width: 22px;
+                                image-fit: contain;
+                            }
+                            Text {
+                                text: Payment.busy ? @tr("Paying…") : (Payment.split-change != "" && Payment.split-mode > 0 ? @tr("Confirm payment") + " · " + @tr("change") + " " + Payment.split-change : @tr("Confirm payment"));
+                                color: confirm-btn.enabled ? #FFFFFF : Theme.text-3;
+                                font-size: Theme.fs-title + 1px;
+                                font-weight: 800;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // The discount PIN, over the whole sheet.
+        if Payment.pin-open: Rectangle {
+            background: Theme.scrim;
+            TouchArea { }
+            pin-card := Rectangle {
+                width: 300px;
+                height: 430px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: Theme.radius-xl;
+                background: Theme.surface;
+                drop-shadow-blur: Theme.shadow-blur;
+                drop-shadow-color: Theme.shadow;
+                VerticalLayout {
+                    padding: 20px;
+                    spacing: 14px;
+                    HorizontalLayout {
+                        Text { text: @tr("Discount PIN"); color: Theme.text; font-size: Theme.fs-title; font-weight: 800; vertical-alignment: center; horizontal-stretch: 1; }
+                        IconButton { icon: Icons.x; clicked => { Payment.close-pin(); } }
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 14px;
+                        for i in 4: Rectangle {
+                            width: 16px;
+                            height: 16px;
+                            border-radius: 8px;
+                            background: i < Payment.pin-length ? Theme.accent : Theme.sunken;
+                            border-width: 1px;
+                            border-color: Payment.pin-wrong ? Theme.danger : Theme.line;
+                        }
+                    }
+                    Text {
+                        text: Payment.pin-wrong ? @tr("Wrong PIN") : @tr("The PIN set in Settings → Payments");
+                        color: Payment.pin-wrong ? Theme.danger : Theme.text-3;
+                        font-size: Theme.fs-small;
+                        horizontal-alignment: center;
+                    }
+                    GridLayout {
+                        spacing: 8px;
+                        vertical-stretch: 1;
+                        Row {
+                            PadKey { label: "1"; clicked => { Payment.pin-key("1"); } }
+                            PadKey { label: "2"; clicked => { Payment.pin-key("2"); } }
+                            PadKey { label: "3"; clicked => { Payment.pin-key("3"); } }
+                        }
+                        Row {
+                            PadKey { label: "4"; clicked => { Payment.pin-key("4"); } }
+                            PadKey { label: "5"; clicked => { Payment.pin-key("5"); } }
+                            PadKey { label: "6"; clicked => { Payment.pin-key("6"); } }
+                        }
+                        Row {
+                            PadKey { label: "7"; clicked => { Payment.pin-key("7"); } }
+                            PadKey { label: "8"; clicked => { Payment.pin-key("8"); } }
+                            PadKey { label: "9"; clicked => { Payment.pin-key("9"); } }
+                        }
+                        Row {
+                            Rectangle { }
+                            PadKey { label: "0"; clicked => { Payment.pin-key("0"); } }
+                            PadKey { icon: Icons.delete; clicked => { Payment.pin-key("back"); } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

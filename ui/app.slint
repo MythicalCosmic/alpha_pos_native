@@ -1,0 +1,232 @@
+import "../assets/fonts/onest/Onest-Regular.ttf";
+import "../assets/fonts/onest/Onest-Medium.ttf";
+import "../assets/fonts/onest/Onest-SemiBold.ttf";
+import "../assets/fonts/onest/Onest-Bold.ttf";
+import "../assets/fonts/onest/Onest-ExtraBold.ttf";
+
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow } from "state.slint";
+import { TopBar, OrderScreen, UserMenu } from "screens/order.slint";
+import { StaffScreen, PinScreen, ConnectScreen, OpenShiftAsk } from "screens/login.slint";
+import { PaymentSheet } from "screens/payment.slint";
+import { OrdersScreen } from "screens/orders.slint";
+import { SettingsScreen } from "screens/settings.slint";
+import { ShiftScreen } from "screens/shift.slint";
+import { MemberSheet } from "screens/member.slint";
+import { PrinterEditor } from "screens/printers.slint";
+import { CallLayer } from "screens/calls.slint";
+import { KitchenScreen } from "screens/kitchen.slint";
+import { CustomerWindow } from "screens/display.slint";
+import { DetailsSheet } from "screens/details.slint";
+import { LicenceGate } from "screens/licence.slint";
+import { VirtualKeyboard } from "components/keyboard.slint";
+import { Button, ButtonKind } from "components/basics.slint";
+
+export { Theme, Icons, Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow }
+export { CustomerWindow }
+export { CategoryData, ProductData, LineData, MemberData } from "components/pos.slint";
+export { SegmentItem } from "components/basics.slint";
+
+component ToastBar inherits Rectangle {
+    in property <length> area-width;
+    in property <length> area-height;
+    property <bool> up: Toast.shown && Toast.text != "";
+    x: (root.area-width - self.width) / 2;
+    y: root.area-height - (self.up ? self.height + 22px : -10px);
+    width: min(root.area-width - 40px, row.preferred-width);
+    height: 48px;
+    opacity: self.up ? 1 : 0;
+    border-radius: 24px;
+    background: Toast.tone == "bad" ? Theme.danger : (Toast.tone == "good" ? Theme.ink : Theme.ink);
+    drop-shadow-blur: Theme.shadow-blur;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-color: Theme.shadow;
+    animate y, opacity { duration: Theme.base; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    row := HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 22px;
+        spacing: 10px;
+        Image {
+            source: Toast.tone == "bad" ? Icons.circle-alert : (Toast.tone == "good" ? Icons.circle-check : Icons.info);
+            colorize: Toast.tone == "good" ? Theme.accent : #FFFFFF;
+            width: 20px;
+            image-fit: contain;
+        }
+        Text {
+            text: Toast.text;
+            color: #FFFFFF;
+            font-size: Theme.fs-body;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Alpha POS";
+    icon: @image-url("../assets/brand/alpha-pos.png");
+    default-font-family: Theme.font;
+    background: Theme.canvas;
+    preferred-width: 1024px;
+    preferred-height: 768px;
+    min-width: 1000px;
+    min-height: 700px;
+
+    // Sees every key before the focused element does, so a scan works on
+    // any screen, even while a text field has focus.
+    keys := FocusScope {
+        capture-key-pressed(event) => {
+            if (Scanner.key(event.text)) {
+                return accept;
+            }
+            return reject;
+        }
+        // The kitchen screen works from a keyboard or a bump bar too.
+        key-pressed(event) => {
+            if (Nav.screen == Screen.kitchen && KitchenView.key(event.text)) {
+                return accept;
+            }
+            return reject;
+        }
+
+        if Nav.screen == Screen.connect: ConnectScreen { }
+        if Nav.screen == Screen.staff: StaffScreen { }
+        if Nav.screen == Screen.pin: PinScreen { }
+        if Nav.screen == Screen.order || Nav.screen == Screen.orders || Nav.screen == Screen.shift || Nav.screen == Screen.settings || Nav.screen == Screen.kitchen: VerticalLayout {
+            // The on-screen keyboard takes the bottom of the window: the
+            // ordering and board screens shrink above it, so the ticket and
+            // the Pay button stay in sight while the search is typed in.
+            // (Settings and the sheets move their own fields.)
+            padding-bottom: Keyboard.up && (Nav.screen == Screen.order || Nav.screen == Screen.orders) ? Keyboard.height : 0px;
+            TopBar { }
+            if Nav.screen == Screen.order: OrderScreen { vertical-stretch: 1; }
+            if Nav.screen == Screen.orders: OrdersScreen { vertical-stretch: 1; }
+            if Nav.screen == Screen.settings: SettingsScreen { vertical-stretch: 1; }
+            if Nav.screen == Screen.shift: ShiftScreen { vertical-stretch: 1; }
+            if Nav.screen == Screen.kitchen: KitchenScreen { vertical-stretch: 1; }
+        }
+    }
+    // Keep the scanner listening after a screen change drops the focus.
+    property <Screen> shown-screen: Nav.screen;
+    changed shown-screen => {
+        if (Nav.screen != Screen.pin) {
+            keys.focus();
+        }
+    }
+    // A sheet opening takes the focus from the menu search, so the on-screen
+    // keyboard goes away (Pay tapped while searching); a field on the sheet
+    // brings it back when tapped.
+    property <bool> sheet-up: Payment.open || Member.open || Details.open || OrderState.sizes-open;
+    changed sheet-up => {
+        if (self.sheet-up) {
+            keys.focus();
+        }
+    }
+    // Designed at 1280 wide; a bigger screen draws everything bigger (up to
+    // 1.4x at 2240), so a 1920 till reads from a step away.
+    property <float> zoom: max(1.0, min(1.4, 1.0 + (self.width - 1280px) / 640px * 0.3));
+    init => {
+        keys.focus();
+        Keyboard.window-height = self.height;
+        Theme.zoom = self.zoom;
+    }
+    changed height => { Keyboard.window-height = self.height; }
+    changed zoom => { Theme.zoom = self.zoom; }
+    PaymentSheet { }
+    MemberSheet { }
+    DetailsSheet { }
+    PrinterEditor { }
+    CallLayer { }
+    if Session.menu-open && Session.staff-name != "": UserMenu { }
+    if Login.open-shift-ask: OpenShiftAsk { }
+    // A shift left open from an earlier working day, found at sign-in.
+    if ShiftView.stale-open && Login.loading == "": Rectangle {
+        background: Theme.scrim;
+        TouchArea { }
+        Rectangle {
+            width: min(parent.width - 32px, 520px);
+            height: min(parent.height - 32px, 360px);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-xl;
+            background: Theme.surface;
+            drop-shadow-blur: Theme.shadow-blur * 2;
+            drop-shadow-color: Theme.shadow;
+            VerticalLayout {
+                padding: 26px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 14px;
+                    Rectangle {
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 26px;
+                        background: Theme.warning-soft;
+                        Image { source: Icons.triangle-alert; colorize: Theme.warning; width: 26px; height: 26px; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: @tr("{} is still open", ShiftView.stale-title); color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; wrap: word-wrap; }
+                    }
+                }
+                Text { text: ShiftView.stale-text; color: Theme.text-2; font-size: Theme.fs-body; wrap: word-wrap; }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Button { horizontal-stretch: 1; h: 56px * Theme.density; text: @tr("Keep working in it"); clicked => { ShiftView.stale-continue(); } }
+                    Button {
+                        horizontal-stretch: 1;
+                        h: 56px * Theme.density;
+                        text: @tr("Close it now");
+                        icon: Icons.calculator;
+                        kind: ButtonKind.ink;
+                        clicked => { ShiftView.stale-close(); }
+                    }
+                }
+            }
+        }
+    }
+    if Login.loading != "": Rectangle {
+        background: Theme.canvas.with-alpha(92%);
+        VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            Text { text: Login.loading; color: Theme.text; font-size: Theme.fs-title; font-weight: 700; horizontal-alignment: center; }
+        }
+    }
+    VirtualKeyboard { x: 0px; width: root.width; area-height: root.height; }
+    // Closing the till while someone works on it asks first.
+    if Nav.confirm-quit: Rectangle {
+        background: Theme.scrim;
+        TouchArea { }
+        Rectangle {
+            width: 440px;
+            height: 220px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-xl;
+            background: Theme.surface;
+            drop-shadow-blur: Theme.shadow-blur;
+            drop-shadow-color: Theme.shadow;
+            VerticalLayout {
+                padding: 24px;
+                spacing: 12px;
+                Text { text: @tr("Close Alpha POS?"); color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; }
+                Text { text: @tr("The till stops taking orders until it is opened again."); color: Theme.text-2; font-size: Theme.fs-body; wrap: word-wrap; }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle { horizontal-stretch: 1; }
+                    Button { text: @tr("Keep working"); kind: ButtonKind.secondary; clicked => { Nav.confirm-quit = false; } }
+                    Button { text: @tr("Close"); kind: ButtonKind.danger; icon: Icons.power; clicked => { Nav.confirm-quit = false; Nav.quit(); } }
+                }
+            }
+        }
+    }
+    LicenceGate { }
+    ToastBar {
+        area-width: root.width;
+        area-height: root.height;
+    }
+}

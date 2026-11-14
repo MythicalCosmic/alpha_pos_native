@@ -1,0 +1,794 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Nav, Screen, Session, OrderState, Calls, Keyboard } from "../state.slint";
+import { Button, ButtonKind, IconButton, Tag, Divider, Avatar, Segmented, Pressable } from "../components/basics.slint";
+import { CategoryItem, ProductTile, TicketLine, MemberSlot } from "../components/pos.slint";
+
+component NavTab inherits Pressable {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active;
+    in property <int> count;
+    height: 48px * Theme.density;
+    width: row.preferred-width;
+    border-radius: Theme.radius-m;
+    // On the light frame the chosen screen is a soft orange pill; on a dark
+    // frame a solid one.
+    property <color> on-bg: Theme.chrome-dark ? Theme.accent : Theme.accent-soft;
+    property <color> on-fg: Theme.chrome-dark ? Theme.text-on-accent : Theme.accent-text;
+    background: root.active ? root.on-bg : (root.pressed ? Theme.chrome-2 : transparent);
+    animate background { duration: Theme.quick; }
+    row := HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 9px;
+        Image { source: root.icon; colorize: root.active ? root.on-fg : Theme.on-chrome-2; width: 20px * Theme.density; image-fit: contain; }
+        Text {
+            text: root.label;
+            color: root.active ? root.on-fg : Theme.on-chrome;
+            font-size: Theme.fs-body;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        if root.count > 0: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 22px;
+                width: max(22px, n.preferred-width + 12px);
+                border-radius: 11px;
+                background: root.active ? #FFFFFF : Theme.accent;
+                n := Text { text: root.count; color: root.active ? Theme.accent : Theme.text-on-accent; font-size: Theme.fs-caption; font-weight: 800; }
+            }
+        }
+    }
+}
+
+// A round icon button on the dark frame.
+component ChromeButton inherits Pressable {
+    in property <image> icon;
+    in property <bool> active: false;
+    in property <int> badge: 0;
+    width: 46px * Theme.density;
+    height: 46px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.active ? Theme.accent : (root.pressed ? Theme.chrome-2.brighter(20%) : Theme.chrome-2);
+    animate background { duration: Theme.quick; }
+    Image { source: root.icon; colorize: root.active ? Theme.text-on-accent : Theme.on-chrome; width: 21px; height: 21px; image-fit: contain; }
+    if root.badge > 0: Rectangle {
+        x: parent.width - self.width + 4px;
+        y: -4px;
+        height: 20px;
+        width: max(20px, bt.preferred-width + 10px);
+        border-radius: 10px;
+        background: Theme.accent;
+        border-width: 2px;
+        border-color: Theme.chrome;
+        bt := Text { text: root.badge > 99 ? "99+" : root.badge; color: Theme.text-on-accent; font-size: 11px; font-weight: 800; }
+    }
+}
+
+// A labelled button on the frame: an icon with a word, so nobody has to
+// guess what it does.
+component ChromeAction inherits Pressable {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> strong: false;
+    height: 46px * Theme.density;
+    width: row.preferred-width;
+    border-radius: Theme.radius-m;
+    background: root.strong
+        ? (root.pressed ? Theme.ink.brighter(25%) : Theme.ink)
+        : (root.pressed ? Theme.chrome-2.brighter(20%) : Theme.chrome-2);
+    animate background { duration: Theme.quick; }
+    row := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: root.text == "" ? 14px : 16px;
+        spacing: 8px;
+        Image { source: root.icon; colorize: root.strong ? Theme.text-on-ink : Theme.on-chrome; width: 20px; image-fit: contain; }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.strong ? Theme.text-on-ink : Theme.on-chrome;
+            font-size: Theme.fs-small + 1px;
+            font-weight: 750;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// The frame's top: who and where, the screens, the till's state.
+export component TopBar inherits Rectangle {
+    height: 66px * Theme.density;
+    background: Theme.chrome;
+    // A hairline under a light bar.
+    if !Theme.chrome-dark: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 12px;
+        // Brand mark.
+        HorizontalLayout {
+            spacing: 10px;
+            Rectangle {
+                width: 42px;
+                height: 42px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 13px;
+                background: Theme.accent;
+                Text { text: "α"; color: Theme.text-on-accent; font-size: 26px; font-weight: 800; y: 3px; }
+            }
+            // Narrower screens keep only the mark (the buttons need the room).
+            if root.width >= 1700px: VerticalLayout {
+                alignment: center;
+                spacing: 0px;
+                Text { text: Session.tenant; color: Theme.on-chrome; font-size: Theme.fs-body + 1px; font-weight: 800; }
+                Text { text: "Alpha POS"; color: Theme.on-chrome-2; font-size: Theme.fs-caption; font-weight: 600; }
+            }
+        }
+        Rectangle { width: 4px; }
+        if Session.kitchen-mode: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                NavTab {
+                    label: @tr("Kitchen");
+                    icon: Icons.chef-hat;
+                    active: Nav.screen == Screen.kitchen;
+                    count: Session.open-orders;
+                    clicked => { Nav.go(Screen.kitchen); }
+                }
+            }
+        }
+        if !Session.kitchen-mode: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                NavTab {
+                    label: @tr("New order");
+                    icon: Icons.plus;
+                    active: Nav.screen == Screen.order;
+                    clicked => { Nav.go(Screen.order); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                NavTab {
+                    label: @tr("Orders");
+                    icon: Icons.receipt-text;
+                    active: Nav.screen == Screen.orders;
+                    count: Session.open-orders;
+                    clicked => { Nav.go(Screen.orders); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                NavTab {
+                    label: @tr("Shift");
+                    icon: Icons.wallet;
+                    active: Nav.screen == Screen.shift;
+                    clicked => { Nav.go(Screen.shift); }
+                }
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        // Status cluster.
+        if Session.update != "": VerticalLayout {
+            alignment: center;
+            Pressable {
+                width: up.preferred-width;
+                height: 32px;
+                border-radius: 16px;
+                background: Theme.accent;
+                clicked => { Nav.go(Screen.settings); }
+                up := HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 14px;
+                    spacing: 6px;
+                    Image { source: Icons.arrow-down; colorize: Theme.text-on-accent; width: 15px; image-fit: contain; }
+                    Text { text: Session.update; color: Theme.text-on-accent; font-size: Theme.fs-small; font-weight: 750; vertical-alignment: center; }
+                }
+            }
+        }
+        // Online: a green dot; offline: an amber pill that says so.
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 32px;
+                width: online.preferred-width + 24px;
+                border-radius: 16px;
+                background: Session.online ? Theme.chrome-2 : Theme.warning;
+                online := HorizontalLayout {
+                    x: 12px;
+                    spacing: 7px;
+                    Rectangle {
+                        width: 9px;
+                        height: 9px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 5px;
+                        background: Session.online ? #2FD27E : #FFFFFF;
+                    }
+                    if root.width >= 1100px || !Session.online: Text {
+                        text: Session.online ? @tr("Online") : @tr("Offline");
+                        color: Session.online ? Theme.on-chrome : #FFFFFF;
+                        font-size: Theme.fs-small;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            ChromeButton {
+                icon: Icons.phone-incoming;
+                badge: Session.calls;
+                clicked => { Calls.open-panel(); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text { text: Session.clock; color: Theme.on-chrome; font-size: Theme.fs-headline - 1px; font-weight: 750; }
+        }
+        // Who is signed in; a tap opens their menu (lock, close the shift, X report).
+        VerticalLayout {
+            alignment: center;
+            Pressable {
+                height: 52px * Theme.density;
+                width: who.preferred-width;
+                border-radius: Theme.radius-m;
+                background: Session.menu-open ? Theme.chrome-2 : (self.pressed ? Theme.chrome-2 : transparent);
+                clicked => { Session.menu-open = !Session.menu-open; }
+                who := HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 8px;
+                    spacing: 9px;
+                    Avatar {
+                        y: (parent.height - self.height) / 2;
+                        name: Session.staff-initials;
+                        tone: Theme.accent;
+                        size: 42px;
+                    }
+                    // The name where it fits (long ones are cut); the menu says it in full.
+                    if root.width >= 1600px: VerticalLayout {
+                        alignment: center;
+                        max-width: 220px;
+                        Text { text: Session.staff-name; color: Theme.on-chrome; font-size: Theme.fs-small + 0.5px; font-weight: 750; overflow: elide; }
+                        Text { text: Session.staff-role; color: Theme.on-chrome-2; font-size: Theme.fs-caption; overflow: elide; }
+                    }
+                    Image { source: Icons.chevron-down; colorize: Theme.on-chrome-2; width: 16px; image-fit: contain; }
+                }
+            }
+        }
+        // Closing the shift, one tap away (narrow screens: in the menu).
+        if root.width >= 1300px && Session.shift-open && !Session.kitchen-mode: VerticalLayout {
+            alignment: center;
+            ChromeAction {
+                icon: Icons.calculator;
+                text: @tr("Close shift");
+                clicked => { Session.close-shift(); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            ChromeButton {
+                icon: Icons.settings;
+                active: Nav.screen == Screen.settings;
+                clicked => { Nav.go(Screen.settings); }
+            }
+        }
+        // Lock: back to the names; the person returns with their PIN. The
+        // shift stays open.
+        VerticalLayout {
+            alignment: center;
+            ChromeAction {
+                icon: Icons.lock;
+                text: root.width >= 1500px ? @tr("Lock") : "";
+                strong: true;
+                clicked => { Session.lock(); }
+            }
+        }
+    }
+}
+
+// The menu under the person's name.
+component MenuItem inherits Pressable {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> note;
+    in property <color> tone: Theme.text;
+    height: 64px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: self.pressed ? Theme.sunken : transparent;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 14px;
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 12px;
+            background: root.tone.with-alpha(12%);
+            Image { source: root.icon; colorize: root.tone; width: 20px; height: 20px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.title; color: Theme.text; font-size: Theme.fs-body; font-weight: 750; }
+            Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+        }
+    }
+}
+
+export component UserMenu inherits Rectangle {
+    TouchArea { clicked => { Session.menu-open = false; } }
+    Rectangle {
+        width: min(parent.width - 24px, 400px * Theme.zoom);
+        height: list.preferred-height;
+        x: parent.width - self.width - 12px;
+        y: 66px * Theme.density + 6px;
+        border-radius: Theme.radius-l;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.line;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        list := VerticalLayout {
+            padding: 12px;
+            spacing: 4px;
+            HorizontalLayout {
+                padding: 8px;
+                spacing: 12px;
+                Avatar { y: (parent.height - self.height) / 2; name: Session.staff-initials; tone: Theme.accent; size: 48px; }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Text { text: Session.staff-name; color: Theme.text; font-size: Theme.fs-title; font-weight: 800; }
+                    Text { text: Session.staff-role; color: Theme.text-2; font-size: Theme.fs-small + 0.5px; }
+                    if Session.shift-label != "": Text { text: Session.shift-label; color: Theme.text-3; font-size: Theme.fs-small; }
+                }
+            }
+            Divider { }
+            MenuItem {
+                icon: Icons.lock;
+                title: @tr("Lock");
+                note: @tr("Back to the names; you come back with your PIN. The shift stays open.");
+                clicked => { Session.lock(); }
+            }
+            if Session.shift-open && !Session.kitchen-mode: MenuItem {
+                icon: Icons.printer;
+                title: @tr("X report");
+                note: @tr("The day so far on paper; the shift stays open");
+                tone: Theme.info;
+                clicked => { Session.print-x(); }
+            }
+            if Session.shift-open && !Session.kitchen-mode: MenuItem {
+                icon: Icons.calculator;
+                title: @tr("Close shift");
+                note: @tr("Count the money, close the shift and print the Z report");
+                tone: Theme.danger;
+                clicked => { Session.close-shift(); }
+            }
+        }
+    }
+}
+
+component SearchField inherits Rectangle {
+    height: 52px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line;
+    animate border-color { duration: Theme.quick; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        Image { source: Icons.search; colorize: Theme.text-3; width: 20px; image-fit: contain; }
+        Rectangle {
+            horizontal-stretch: 1;
+            if input.text == "": Text {
+                x: 0px;
+                text: @tr("Search the menu");
+                color: Theme.text-3;
+                font-size: Theme.fs-body + 0.5px;
+                vertical-alignment: center;
+                height: parent.height;
+            }
+            input := TextInput {
+                changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
+                text <=> OrderState.search;
+                color: Theme.text;
+                font-size: Theme.fs-body + 0.5px;
+                single-line: true;
+                vertical-alignment: center;
+                edited => { OrderState.search-edited(self.text); }
+            }
+        }
+        if input.text != "": VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.x;
+                size: 36px;
+                icon-size: 17px;
+                round: true;
+                clicked => {
+                    OrderState.search = "";
+                    OrderState.search-edited("");
+                }
+            }
+        }
+    }
+}
+
+component MenuGrid inherits Flickable {
+    property <length> pad: 2px;
+    property <length> spacing: 10px * Theme.density;
+    property <int> cols: OrderState.columns > 0 ? OrderState.columns
+        : max(2, floor((self.width + self.spacing) / (164px * Theme.density + self.spacing)));
+    property <length> tile-w: (self.width - 2 * self.pad - (self.cols - 1) * self.spacing) / self.cols;
+    property <length> tile-h: OrderState.photo-mode ? self.tile-w * 1.02 : 124px * Theme.density;
+    property <int> rows: ceil(OrderState.products.length / self.cols);
+
+    content-height: max(self.height, self.rows * (self.tile-h + self.spacing) - self.spacing + 2 * self.pad + 12px);
+    interactive: true;
+
+    for p[i] in OrderState.products: ProductTile {
+        x: root.pad + mod(i, root.cols) * (root.tile-w + root.spacing);
+        y: root.pad + floor(i / root.cols) * (root.tile-h + root.spacing);
+        width: root.tile-w;
+        height: root.tile-h;
+        data: p;
+        photo-mode: OrderState.photo-mode;
+        clicked => { OrderState.tile-tapped(p.id); }
+    }
+}
+
+component CategoryRail inherits Flickable {
+    property <length> item-h: 88px * Theme.density;
+    content-height: OrderState.categories.length * (self.item-h + 6px) + 12px;
+    for c[i] in OrderState.categories: CategoryItem {
+        x: 0px;
+        y: 6px + i * (root.item-h + 6px);
+        width: root.width;
+        data: c;
+        selected: OrderState.category == c.id;
+        clicked => { OrderState.pick-category(c.id); }
+    }
+}
+
+component TotalRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <color> tone: Theme.text-2;
+    in property <image> icon;
+    spacing: 6px;
+    if root.icon.width > 0: Image { source: root.icon; colorize: root.tone; width: 16px; image-fit: contain; }
+    Text { text: root.label; color: root.tone; font-size: Theme.fs-body; font-weight: 600; horizontal-stretch: 1; }
+    Text { text: root.value; color: root.tone; font-size: Theme.fs-body; font-weight: 750; }
+}
+
+// A labelled second action under the ticket: icon over a short word.
+component TicketAction inherits Pressable {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> danger: false;
+    height: 58px * Theme.density;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-m;
+    background: root.danger ? Theme.danger-soft : (root.pressed ? Theme.sunken.darker(4%) : Theme.sunken);
+    animate background { duration: Theme.quick; }
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                colorize: !root.enabled ? Theme.text-3 : (root.danger ? Theme.danger : Theme.text);
+                width: 20px;
+                height: 20px;
+            }
+        }
+        Text {
+            text: root.label;
+            color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.danger : Theme.text);
+            font-size: Theme.fs-small;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+component Ticket inherits Rectangle {
+    background: Theme.surface;
+    border-radius: Theme.radius-xl;
+    border-width: 1px;
+    border-color: Theme.line;
+    clip: true;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        Segmented {
+            items: OrderState.order-types;
+            current: OrderState.order-type;
+            picked(i) => { OrderState.pick-order-type(i); }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            padding-left: 4px;
+            vertical-stretch: 0;
+            Text {
+                text: OrderState.order-label;
+                color: Theme.text;
+                font-size: Theme.fs-headline;
+                font-weight: 800;
+                vertical-alignment: center;
+            }
+            if OrderState.order-tag != "": VerticalLayout {
+                alignment: center;
+                Tag { text: OrderState.order-tag; tone: Theme.info; fill: Theme.info-soft; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            IconButton {
+                icon: Icons.ellipsis;
+                size: 46px;
+                icon-size: 22px;
+                filled: true;
+                clicked => { OrderState.open-details(); }
+            }
+        }
+        // While the on-screen keyboard is up the ticket keeps only what
+        // matters: the lines, the total and Pay.
+        if !Keyboard.up && OrderState.coins-available: MemberSlot {
+            vertical-stretch: 0;
+            member: OrderState.member;
+            listening: OrderState.scanner-ready;
+            open-member => { OrderState.member-open(); }
+            detach => { OrderState.member-detach(); }
+            type-code => { OrderState.member-type-code(); }
+        }
+
+        if OrderState.lines.length == 0: Rectangle {
+            vertical-stretch: 1;
+            min-height: Keyboard.up ? 0px : 120px;
+            clip: true;
+            VerticalLayout {
+                alignment: center;
+                spacing: 10px;
+                Rectangle {
+                    height: 56px;
+                    Rectangle {
+                        width: 56px;
+                        height: 56px;
+                        border-radius: 18px;
+                        background: Theme.sunken;
+                        Image { source: Icons.shopping-bag; colorize: Theme.text-3; width: 26px; height: 26px; }
+                    }
+                }
+                Text {
+                    text: @tr("The order is empty");
+                    color: Theme.text;
+                    font-size: Theme.fs-body;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: @tr("Tap dishes on the menu to add them");
+                    color: Theme.text-3;
+                    font-size: Theme.fs-small;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+        if OrderState.lines.length > 0: lines := Flickable {
+            vertical-stretch: 1;
+            min-height: Keyboard.up ? 56px : 120px;
+            // Without these the list's own height caps the Flickable and the
+            // spare room ends up under the totals.
+            preferred-height: 200px;
+            max-height: 100000px;
+            content-height: list.preferred-height;
+            list := VerticalLayout {
+                width: lines.width;
+                spacing: 2px;
+                for line[i] in OrderState.lines: TicketLine {
+                    data: line;
+                    selected: OrderState.selected-line == line.id;
+                    tapped => { OrderState.line-tapped(line.id); }
+                    minus => { OrderState.line-minus(line.id); }
+                    plus => { OrderState.line-plus(line.id); }
+                }
+            }
+        }
+        Divider { vertical-stretch: 0; }
+        VerticalLayout {
+            spacing: 6px;
+            vertical-stretch: 0;
+            padding-left: 4px;
+            padding-right: 4px;
+            TotalRow { label: @tr("Subtotal"); value: OrderState.subtotal; }
+            if OrderState.discount != "": TotalRow {
+                label: @tr("Discount");
+                value: OrderState.discount;
+                tone: Theme.danger;
+                icon: Icons.badge-percent;
+            }
+            if OrderState.coins-earn != "": TotalRow {
+                label: @tr("Smart Coin earned");
+                value: "+" + OrderState.coins-earn;
+                tone: Theme.coin.darker(32%);
+                icon: Icons.coins;
+            }
+        }
+        // The second actions, labelled, then Pay across the whole width.
+        if !Keyboard.up: HorizontalLayout {
+            spacing: 8px;
+            vertical-stretch: 0;
+            // Clear: the first tap asks (the button turns red), the second clears.
+            clear := TicketAction {
+                property <bool> armed: false;
+                icon: Icons.trash-2;
+                label: self.armed ? @tr("Sure?") : @tr("Clear");
+                danger: self.armed;
+                enabled: OrderState.lines.length > 0 && !OrderState.sending;
+                clicked => {
+                    if (self.armed) {
+                        self.armed = false;
+                        OrderState.clear();
+                    } else {
+                        self.armed = true;
+                    }
+                }
+            }
+            Timer {
+                interval: 3s;
+                running: clear.armed;
+                triggered => { clear.armed = false; }
+            }
+            TicketAction {
+                icon: Icons.chef-hat;
+                label: @tr("To kitchen");
+                enabled: OrderState.lines.length > 0 && !OrderState.sending;
+                clicked => { OrderState.hold(); }
+            }
+            TicketAction {
+                icon: Icons.printer;
+                label: @tr("Bill");
+                enabled: OrderState.lines.length > 0 && !OrderState.sending;
+                clicked => { OrderState.print-bill(); }
+            }
+        }
+        Pressable {
+            height: 70px * Theme.density;
+            vertical-stretch: 0;
+            border-radius: Theme.radius-l;
+            enabled: OrderState.can-pay && !OrderState.sending;
+            background: !self.enabled ? Theme.sunken : (self.pressed ? Theme.accent-pressed : Theme.accent);
+            drop-shadow-blur: self.enabled && Theme.motion > 0 ? 14px : 0px;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-color: Theme.accent.with-alpha(35%);
+            animate background { duration: Theme.quick; }
+            clicked => { OrderState.pay(); }
+            HorizontalLayout {
+                padding-left: 22px;
+                padding-right: 22px;
+                spacing: 10px;
+                Text {
+                    text: OrderState.sending ? @tr("Sending…") : @tr("Pay");
+                    color: OrderState.can-pay ? Theme.text-on-accent : Theme.text-3;
+                    font-size: Theme.fs-headline;
+                    font-weight: 800;
+                    vertical-alignment: center;
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Text {
+                    text: OrderState.total;
+                    color: OrderState.can-pay ? Theme.text-on-accent : Theme.text-3;
+                    font-size: Theme.fs-headline + 3px;
+                    font-weight: 850;
+                    vertical-alignment: center;
+                }
+                Image {
+                    source: Icons.arrow-right;
+                    colorize: OrderState.can-pay ? Theme.text-on-accent : Theme.text-3;
+                    width: 24px;
+                    image-fit: contain;
+                }
+            }
+        }
+    }
+}
+
+// Which size? Big buttons, small to large, each with its price.
+component SizePicker inherits Rectangle {
+    background: Theme.scrim;
+    TouchArea { clicked => { OrderState.sizes-open = false; } }
+    Rectangle {
+        width: min(parent.width - 48px, max(420px, OrderState.size-options.length * (196px * Theme.density + 14px) + 46px));
+        height: 300px * Theme.density;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Theme.radius-xl;
+        background: Theme.surface;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        VerticalLayout {
+            padding: 24px;
+            spacing: 18px;
+            HorizontalLayout {
+                Text {
+                    text: OrderState.sizes-title;
+                    color: Theme.text;
+                    font-size: Theme.fs-headline;
+                    font-weight: 800;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                IconButton {
+                    icon: Icons.x;
+                    size: 48px;
+                    icon-size: 22px;
+                    filled: true;
+                    clicked => { OrderState.sizes-open = false; }
+                }
+            }
+            HorizontalLayout {
+                spacing: 14px;
+                vertical-stretch: 1;
+                for o in OrderState.size-options: Pressable {
+                    horizontal-stretch: 1;
+                    border-radius: Theme.radius-l;
+                    background: self.pressed ? Theme.accent-soft : Theme.canvas;
+                    border-width: o.in-cart > 0 ? 2.5px : 1px;
+                    border-color: o.in-cart > 0 ? Theme.accent : Theme.line;
+                    clicked => { OrderState.pick-size(o.id); }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        Text { text: o.label; color: Theme.text; font-size: Theme.fs-headline + 2px; font-weight: 800; horizontal-alignment: center; }
+                        Text { text: o.price; color: Theme.accent-text; font-size: Theme.fs-title + 2px; font-weight: 800; horizontal-alignment: center; }
+                        if o.in-cart > 0: Text { text: "× " + o.in-cart; color: Theme.text-3; font-size: Theme.fs-small; font-weight: 700; horizontal-alignment: center; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component OrderScreen inherits Rectangle {
+    background: Theme.canvas;
+    HorizontalLayout {
+        // The rail joins the top bar: one frame around the work.
+        Rectangle {
+            width: 120px * Theme.density;
+            background: Theme.chrome;
+            if !Theme.chrome-dark: Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+            CategoryRail {
+                x: 8px;
+                width: parent.width - 16px;
+                height: parent.height;
+            }
+        }
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                spacing: 12px;
+                horizontal-stretch: 1;
+                SearchField { }
+                MenuGrid { vertical-stretch: 1; }
+            }
+            Ticket {
+                width: 372px * Theme.density;
+            }
+        }
+    }
+    if OrderState.sizes-open: SizePicker { width: root.width; height: root.height; }
+}
