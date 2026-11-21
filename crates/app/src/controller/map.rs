@@ -142,7 +142,7 @@ impl App {
         }
         let ui = self.ui();
         let v = ui.global::<MapView>();
-        v.set_tile_size((self.map_tile() as f32).into());
+        v.set_tile_size(self.map_tile() as f32);
         v.set_status("".into());
         v.set_open(true);
         self.map_layout();
@@ -206,7 +206,7 @@ impl App {
                     let k = (m.zoom, tx.rem_euclid(count), ty);
                     let (x, y) = (tx as f64 * tile - left, ty as f64 * tile - top);
                     if let Some(image) = m.images.get(&k) {
-                        out.push(MapTile { image: image.clone(), x: (x as f32).into(), y: (y as f32).into() });
+                        out.push(MapTile { image: image.clone(), x: x as f32, y: y as f32 });
                     } else if !m.pending.contains(&k) {
                         m.pending.insert(k);
                         wanted.push(k);
@@ -245,7 +245,7 @@ impl App {
         let ui = self.ui();
         let v = ui.global::<MapView>();
         if !ok {
-            v.set_status(tr("Xaritaning bir qismi yuklanmadi: internetni tekshiring", "Часть карты не загрузилась: проверьте интернет", "Part of the map did not load: check the internet").into());
+            v.set_status(tr("Xaritaning bir qismi yuklanmadi: internetni tekshiring", "Часть карты не загрузилась: проверьте интернет", "Part of the map did not load: check the internet"));
         }
         if v.get_open() && self.map.borrow().zoom == k.0 {
             self.map_layout();

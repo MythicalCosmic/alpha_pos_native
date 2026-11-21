@@ -395,7 +395,7 @@ impl App {
                 let ui = self.ui();
                 let d = ui.global::<crate::Details>();
                 d.set_location_required(true);
-                d.set_error(tr("Mijozning telefoni va xaritadagi joyi kerak", "Нужны телефон клиента и точка на карте", "The customer's phone and the point on the map are needed").into());
+                d.set_error(tr("Mijozning telefoni va xaritadagi joyi kerak", "Нужны телефон клиента и точка на карте", "The customer's phone and the point on the map are needed"));
                 return;
             }
         }
