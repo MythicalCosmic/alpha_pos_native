@@ -82,6 +82,9 @@ impl App {
     fn details_phone(self: &Rc<Self>, text: &str) {
         let ui = self.ui();
         let d = ui.global::<Details>();
+        // A complaint about the phone (or the missing point) goes once it is
+        // being fixed; Save checks everything again.
+        d.set_error("".into());
         let Some(phone) = full_phone(text) else {
             d.set_found_name("".into());
             d.set_found_note("".into());

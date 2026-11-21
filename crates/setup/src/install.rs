@@ -14,6 +14,10 @@ use std::time::Duration;
 use crate::{VERSION, payload, sys};
 
 pub const APP_NAME: &str = "Alpha POS";
+/// What the cashier sees on shortcuts and in Installed apps. The desktop
+/// server app (alpha_pos_local) is also called "Alpha POS" and puts its own
+/// "Alpha POS" shortcut on the same desktop: the till's must not replace it.
+pub const DISPLAY_NAME: &str = "Alpha POS Kassa";
 pub const APP_EXE: &str = "alpha-pos.exe";
 pub const UNINSTALL_EXE: &str = "uninstall.exe";
 
@@ -46,10 +50,14 @@ pub enum Outcome {
 pub struct Paths {
     /// %LOCALAPPDATA%\Programs\Alpha POS
     pub dir: PathBuf,
-    /// ...\Start Menu\Programs\Alpha POS.lnk
+    /// ...\Start Menu\Programs\Alpha POS Kassa.lnk
     pub start_menu: PathBuf,
-    /// ...\Desktop\Alpha POS.lnk
+    /// ...\Desktop\Alpha POS Kassa.lnk
     pub desktop: PathBuf,
+    /// The "Alpha POS.lnk" shortcuts 0.1.0 and 0.1.1 made. That name is the
+    /// desktop server app's too, so one is removed only while it opens this
+    /// till.
+    pub legacy: Vec<PathBuf>,
 }
 
 impl Paths {
@@ -115,10 +123,11 @@ fn install(p: &Paths, report: Report) -> Result<Vec<String>, String> {
 
     report(0.75, "Creating shortcuts…");
     for (what, lnk) in [("Start menu", &p.start_menu), ("desktop", &p.desktop)] {
-        if let Err(e) = sys::create_shortcut(lnk, &p.app(), &p.dir, APP_NAME) {
+        if let Err(e) = sys::create_shortcut(lnk, &p.app(), &p.dir, DISPLAY_NAME) {
             warnings.push(format!("The {what} shortcut could not be created ({e})."));
         }
     }
+    remove_legacy_shortcuts(p);
 
     report(0.9, "Registering…");
     let size = |f: &Path| fs::metadata(f).map(|m| m.len()).unwrap_or(0);
@@ -142,6 +151,7 @@ fn uninstall(p: &Paths, report: Report) -> Result<Vec<String>, String> {
             warnings.push(e);
         }
     }
+    remove_legacy_shortcuts(p);
 
     report(0.55, "Removing registration…");
     sys::unregister()?;
@@ -216,6 +226,24 @@ fn remove_file(path: &Path) -> Result<(), String> {
         }
     }
     unreachable!()
+}
+
+/// Removes the old "Alpha POS.lnk" shortcuts that open this till. One that
+/// opens anything else (the desktop server app) is left alone.
+fn remove_legacy_shortcuts(p: &Paths) {
+    for lnk in &p.legacy {
+        if !lnk.exists() {
+            continue;
+        }
+        match sys::shortcut_target(lnk) {
+            Some(target) if same_file(&target, &p.app()) => match remove_file(lnk) {
+                Ok(()) => log(&format!("removed the old shortcut {}", lnk.display())),
+                Err(e) => log(&e),
+            },
+            Some(target) => log(&format!("kept {}: it opens {}", lnk.display(), target.display())),
+            None => log(&format!("kept {}: its target could not be read", lnk.display())),
+        }
+    }
 }
 
 /// *.new and *.old files that an interrupted or overlapping run left behind.

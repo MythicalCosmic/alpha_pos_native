@@ -257,7 +257,12 @@ impl App {
         self.s.borrow_mut().ticket.location = Some(center);
         let ui = self.ui();
         ui.global::<MapView>().set_open(false);
-        ui.global::<Details>().set_location(coords_text(center).into());
+        let d = ui.global::<Details>();
+        d.set_location(coords_text(center).into());
+        // "The phone and the point are needed" is answered once both are there.
+        if self.s.borrow().ticket.phone.is_some() || !d.get_phone().is_empty() {
+            d.set_error("".into());
+        }
         log::info!("delivery point picked: {}", coords_text(center));
     }
 }

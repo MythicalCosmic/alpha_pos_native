@@ -11,7 +11,7 @@ use windows::Win32::Foundation::{
     CloseHandle, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, GetLastError, HANDLE, HWND, LPARAM, RECT, WAIT_OBJECT_0, WIN32_ERROR, WPARAM,
 };
 use windows::Win32::System::Com::{
-    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, IPersistFile,
+    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, IPersistFile, STGM_READ,
 };
 use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
 use windows::Win32::System::Registry::{
@@ -57,10 +57,13 @@ fn known_folder(id: &GUID) -> Result<PathBuf, String> {
 }
 
 pub fn paths() -> Result<Paths, String> {
+    let (programs, desktop) = (known_folder(&FOLDERID_Programs)?, known_folder(&FOLDERID_Desktop)?);
+    let lnk = format!("{}.lnk", install::DISPLAY_NAME);
     Ok(Paths {
         dir: known_folder(&FOLDERID_LocalAppData)?.join("Programs").join(install::APP_NAME),
-        start_menu: known_folder(&FOLDERID_Programs)?.join("Alpha POS.lnk"),
-        desktop: known_folder(&FOLDERID_Desktop)?.join("Alpha POS.lnk"),
+        start_menu: programs.join(&lnk),
+        desktop: desktop.join(&lnk),
+        legacy: vec![programs.join("Alpha POS.lnk"), desktop.join("Alpha POS.lnk")],
     })
 }
 
@@ -154,11 +157,31 @@ pub fn create_shortcut(lnk: &Path, target: &Path, dir: &Path, description: &str)
     }
 }
 
+/// The program a shortcut opens, or None when it cannot be read.
+pub fn shortcut_target(lnk: &Path) -> Option<PathBuf> {
+    unsafe {
+        let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let read = (|| -> windows::core::Result<PathBuf> {
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            link.cast::<IPersistFile>()?.Load(Wide::new(lnk).pcwstr(), STGM_READ)?;
+            let mut buf = [0u16; 1024];
+            // 0: the plain long path, environment variables expanded.
+            link.GetPath(&mut buf, std::ptr::null_mut(), 0)?;
+            let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            Ok(PathBuf::from(OsString::from_wide(&buf[..len])))
+        })();
+        if com.is_ok() {
+            CoUninitialize();
+        }
+        read.ok().filter(|p| !p.as_os_str().is_empty())
+    }
+}
+
 /// The entry in Settings > Apps > Installed apps.
 pub fn register(dir: &Path, app: &Path, uninstaller: &Path, version: &str, size_kb: u32) -> Result<(), String> {
     let uninstall = format!("\"{}\" --uninstall", uninstaller.display());
     let strings = [
-        ("DisplayName", install::APP_NAME.to_string()),
+        ("DisplayName", install::DISPLAY_NAME.to_string()),
         ("DisplayVersion", version.to_string()),
         ("Publisher", install::APP_NAME.to_string()),
         ("DisplayIcon", format!("{},0", app.display())),
@@ -299,4 +322,23 @@ pub fn window_attributes(attrs: winit::window::WindowAttributes) -> winit::windo
         }
     }
     attrs
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shortcut_reads_back_the_program_it_opens() {
+        let dir = std::env::temp_dir().join(format!("alpha-pos-setup-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let till = dir.join("alpha-pos.exe");
+        std::fs::write(&till, b"MZ").unwrap();
+        let lnk = dir.join("Alpha POS.lnk");
+        create_shortcut(&lnk, &till, &dir, "test").unwrap();
+        let read = shortcut_target(&lnk).expect("the target");
+        assert_eq!(read.to_string_lossy().to_lowercase(), till.to_string_lossy().to_lowercase());
+        assert!(shortcut_target(&dir.join("missing.lnk")).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

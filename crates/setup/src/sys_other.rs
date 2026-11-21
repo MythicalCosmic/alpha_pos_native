@@ -26,6 +26,10 @@ pub fn create_shortcut(_lnk: &Path, _target: &Path, _dir: &Path, _description: &
     Err(ONLY_WINDOWS.into())
 }
 
+pub fn shortcut_target(_lnk: &Path) -> Option<std::path::PathBuf> {
+    None
+}
+
 pub fn register(_dir: &Path, _app: &Path, _uninstaller: &Path, _version: &str, _size_kb: u32) -> Result<(), String> {
     Err(ONLY_WINDOWS.into())
 }
