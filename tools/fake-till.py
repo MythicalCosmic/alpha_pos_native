@@ -39,6 +39,8 @@ STAFF = [
     {"id": 46, "first_name": "Malika", "last_name": "Yusupova", "role": "CASHIER", "on_shift": False},
     {"id": 47, "first_name": "Javohir", "last_name": "Aliyev", "role": "CHEF", "on_shift": False},
     {"id": 48, "first_name": "Nilufar", "last_name": "Saidova", "role": "CASHIER", "on_shift": False},
+    # Call-centre staff: online orders and deliveries only (as the till 1.0.48 answers).
+    {"id": 49, "first_name": "Gulnora", "last_name": "Operator", "role": "OPERATOR", "on_shift": False},
 ]
 
 CATEGORIES = [
@@ -269,6 +271,12 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return
 
+    def role(self):
+        """The signed-in person's role, from the fake token."""
+        token = (self.headers.get("Authorization") or "").rsplit("-", 1)[-1]
+        s = next((x for x in STAFF if str(x["id"]) == token), None)
+        return s["role"] if s else ""
+
     def do_GET(self):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
@@ -290,6 +298,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"methods": METHODS})
             if p == "/orders":
                 rows = sorted(ORDERS.values(), key=lambda o: o["created_at"], reverse=True)
+                if self.role() == "OPERATOR":
+                    rows = [o for o in rows if o["order_origin"] in ("TELEGRAM", "QR") or o["order_type"] == "DELIVERY"]
                 if q.get("statuses"):
                     wanted = q["statuses"].split(",")
                     rows = [o for o in rows if o["status"] in wanted]

@@ -141,10 +141,14 @@ impl App {
         // the till server lets chef accounts work the queue). A till:
         // cashiers and managers first, chefs at the end (a chef who signs in
         // on a till gets the kitchen screen).
+        // Operators (call-centre staff) work on a till, never in the kitchen.
         let kitchen = self.is_kitchen();
-        let mut staff: Vec<Staff> = staff.into_iter().filter(|s| matches!(s.role, Role::Cashier | Role::Manager | Role::Chef)).collect();
+        let mut staff: Vec<Staff> = staff
+            .into_iter()
+            .filter(|s| matches!(s.role, Role::Cashier | Role::Manager | Role::Chef) || (!kitchen && s.role == Role::Operator))
+            .collect();
         let rank = |r: Role| match (kitchen, r) {
-            (true, Role::Chef) | (false, Role::Cashier) => 0,
+            (true, Role::Chef) | (false, Role::Cashier | Role::Operator) => 0,
             (_, Role::Manager) => 1,
             _ => 2,
         };
@@ -230,9 +234,9 @@ impl App {
         login.set_picked_tone(hex(STAFF_TONES[(id as usize) % STAFF_TONES.len()]));
         login.set_error("".into());
         login.set_pin_length(0);
-        // Signing in opens a shift for a cashier or manager who has none:
-        // asked now, before the PIN (a mistyped PIN then never asks twice).
-        let opens = matches!(person.role, Role::Cashier | Role::Manager) && !person.on_shift;
+        // Signing in opens a shift for a cashier, manager or operator who has
+        // none: asked now, before the PIN (a mistyped PIN then never asks twice).
+        let opens = matches!(person.role, Role::Cashier | Role::Manager | Role::Operator) && !person.on_shift;
         {
             let mut s = self.s.borrow_mut();
             s.picked = Some(person);
@@ -312,7 +316,7 @@ impl App {
             (person, std::mem::take(&mut s.pin))
         };
         self.ui().global::<Login>().set_busy(true);
-        if !matches!(person.role, Role::Cashier | Role::Manager) || self.s.borrow().open_confirmed {
+        if !matches!(person.role, Role::Cashier | Role::Manager | Role::Operator) || self.s.borrow().open_confirmed {
             self.sign_in(person.id, pin);
             return;
         }
@@ -447,6 +451,16 @@ impl App {
             self.shift_on_sign_in(shift);
         }
         self.s.borrow_mut().user = Some(user);
+        // A ticket begun before this sign-in starts as this person's kind of
+        // order: an operator's is always a delivery.
+        let kind = self.default_order_type();
+        let operator = self.is_operator();
+        {
+            let mut s = self.s.borrow_mut();
+            if s.ticket.is_draft() && (s.ticket.is_empty() || operator) {
+                s.ticket.order_type = kind;
+            }
+        }
         self.render_prefs();
         ui.global::<Login>().set_loading(tr("Menyu yuklanmoqda…", "Загрузка меню…", "Loading the menu…"));
         self.load_menu();
@@ -633,6 +647,7 @@ pub(super) fn role_name(role: Role) -> String {
         Role::Manager => tr("Menejer", "Менеджер", "Manager"),
         Role::Chef => tr("Oshpaz", "Повар", "Chef"),
         Role::Admin => tr("Administrator", "Администратор", "Admin"),
+        Role::Operator => tr("Operator", "Оператор", "Operator"),
         _ => tr("Kassir", "Кассир", "Cashier"),
     }
     .to_string()

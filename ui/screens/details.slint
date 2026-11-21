@@ -83,7 +83,7 @@ export component DetailsSheet inherits Rectangle {
     Card {
         // Grows with the screen like everything in it.
         width: min(root.width - 48px, 880px * Theme.zoom);
-        height: min(600px * Theme.zoom, root.height - 32px);
+        height: min(640px * Theme.zoom, root.height - 32px);
         x: (root.width - self.width) / 2;
         // Moves up while the on-screen keyboard would cover the field being typed in.
         property <length> lift: 0px;
@@ -150,9 +150,14 @@ export component DetailsSheet inherits Rectangle {
                     }
                 }
                 Rectangle { width: 1px; background: Theme.line; }
-                // The customer and the order.
-                VerticalLayout {
+                // The customer and the order; it scrolls when a delivery needs
+                // more room than the sheet has.
+                right := Flickable {
                     width: 340px;
+                    vertical-stretch: 1;
+                    content-height: rc.preferred-height;
+                    rc := VerticalLayout {
+                    width: right.width;
                     spacing: 10px;
                     Label { text: @tr("Customer phone"); }
                     Input { text <=> Details.phone; placeholder: "90 123 45 67"; edited(t) => { Details.phone-edited(t); } }
@@ -174,6 +179,31 @@ export component DetailsSheet inherits Rectangle {
                     Input { text <=> Details.name; placeholder: "Aziz"; }
                     if Details.delivery: Label { text: @tr("Delivery address"); }
                     if Details.delivery: Input { multi: true; text <=> Details.address; placeholder: @tr("Street, house, flat, landmark"); }
+                    // The point on the map, for the courier.
+                    if Details.delivery: Pressable {
+                        height: 46px * Theme.density;
+                        border-radius: Theme.radius-m;
+                        background: Details.location != "" ? Theme.success-soft : (self.pressed ? Theme.accent-soft : (Details.location-required ? Theme.warning-soft : Theme.sunken));
+                        border-width: 1px;
+                        border-color: Details.location != "" ? Theme.success : (Details.location-required ? Theme.warning : Theme.line);
+                        clicked => { Details.pick-location(); }
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 10px;
+                            Image { source: Icons.map-pin; colorize: Details.location != "" ? Theme.success : Theme.accent-text; width: 18px * Theme.density; image-fit: contain; }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: Details.location != "" ? @tr("On the map: {}", Details.location) : (Details.location-required ? @tr("Pick the point on the map (required)") : @tr("Pick the point on the map"));
+                                color: Theme.text;
+                                font-size: Theme.fs-small + 0.5px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Image { source: Icons.chevron-right; colorize: Theme.text-3; width: 16px * Theme.density; image-fit: contain; }
+                        }
+                    }
                     // Where they had orders delivered before: one tap fills it in.
                     if Details.delivery && Details.past-addresses.length > 0: VerticalLayout {
                         spacing: 6px;
@@ -194,7 +224,7 @@ export component DetailsSheet inherits Rectangle {
                     }
                     Label { text: @tr("Comment for the kitchen"); }
                     Input { multi: true; text <=> Details.comment; placeholder: @tr("For example: everything in one bag"); }
-                    Rectangle { vertical-stretch: 1; }
+                    }
                 }
             }
             if Details.error != "": Text { text: Details.error; color: Theme.danger; font-size: Theme.fs-small; wrap: word-wrap; }

@@ -62,6 +62,12 @@ impl App {
         self.settings.borrow().role == "kitchen"
     }
 
+    /// The signed-in person is an operator (call-centre staff): delivery
+    /// orders only, and only online and delivery orders on the board.
+    pub(super) fn is_operator(&self) -> bool {
+        self.s.borrow().user.as_ref().is_some_and(|u| u.role == alpha_pos_core::model::Role::Operator)
+    }
+
     /// The screen this PC opens on after sign-in.
     pub(super) fn home_screen(&self) -> Screen {
         let chef = self.s.borrow().user.as_ref().is_some_and(|u| u.role == alpha_pos_core::model::Role::Chef);

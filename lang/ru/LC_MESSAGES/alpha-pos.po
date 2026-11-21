@@ -1313,3 +1313,21 @@ msgstr "{} размера"
 
 msgid "{} unpaid orders"
 msgstr "Неоплаченных заказов: {}"
+
+msgid "Delivery point"
+msgstr "Точка доставки"
+
+msgid "Move the map so the pin stands on the house"
+msgstr "Двигайте карту, чтобы метка стояла на доме"
+
+msgid "This place"
+msgstr "Здесь"
+
+msgid "On the map: {}"
+msgstr "На карте: {}"
+
+msgid "Pick the point on the map (required)"
+msgstr "Отметьте точку на карте (обязательно)"
+
+msgid "Pick the point on the map"
+msgstr "Отметьте точку на карте"

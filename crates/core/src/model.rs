@@ -16,6 +16,9 @@ pub enum Role {
     Waiter,
     Chef,
     Courier,
+    /// Call-centre staff: phone and Mini App orders only (the till shows
+    /// them online and delivery orders, never the hall's).
+    Operator,
     User,
     #[serde(other)]
     Other,

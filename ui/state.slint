@@ -933,6 +933,32 @@ export struct NoteLine {
     note: string,
 }
 
+// --- Delivery map ------------------------------------------------------------------
+
+// One map tile, placed in the map area's own coordinates.
+export struct MapTile {
+    image: image,
+    x: length,
+    y: length,
+}
+
+// The map the delivery point is picked on (Rust lays the tiles out).
+export global MapView {
+    in-out property <bool> open: false;
+    in-out property <[MapTile]> tiles;
+    in-out property <length> tile-size: 256px;
+    // The point under the pin, as text ("40.49861, 72.33300").
+    in-out property <string> coords;
+    // "" or why the map is not all there (no internet).
+    in-out property <string> status;
+    callback viewport(length, length);
+    callback pan(length, length);
+    callback zoom-by(int);
+    callback home();
+    callback confirm();
+    callback cancel();
+}
+
 export global Details {
     in-out property <bool> open: false;
     in-out property <bool> draft: true; // dish notes can change only before the order is sent
@@ -945,6 +971,11 @@ export global Details {
     in-out property <string> address;
     in-out property <string> comment;
     in-out property <bool> delivery: false;
+    // The delivery point picked on the map ("" = none yet); an operator's
+    // delivery needs one.
+    in-out property <string> location;
+    in-out property <bool> location-required: false;
+    callback pick-location();
     in-out property <string> error;
     // A returning customer found by the typed phone: who, how often, and
     // the addresses they had orders delivered to (newest first).

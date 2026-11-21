@@ -1,0 +1,140 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { MapView, MapTile } from "../state.slint";
+import { Button, ButtonKind, IconButton, Pressable } from "../components/basics.slint";
+
+// Where the delivery goes: the map is moved under a fixed pin (as taxi apps
+// do), then "This place" keeps the point under the pin. It opens on the
+// restaurant (Marhamat, Andijan) or on the point picked before.
+export component MapSheet inherits Rectangle {
+    visible: MapView.open;
+    background: Theme.scrim;
+    TouchArea { }
+    card := Rectangle {
+        width: min(root.width - 32px, 1000px * Theme.zoom);
+        height: min(root.height - 32px, 700px * Theme.zoom);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: Theme.radius-xl;
+        background: Theme.surface;
+        clip: true;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        VerticalLayout {
+            HorizontalLayout {
+                padding: 14px * Theme.density;
+                padding-left: 18px * Theme.density;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text { text: @tr("Delivery point"); color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; }
+                    Text {
+                        text: MapView.status != "" ? MapView.status : @tr("Move the map so the pin stands on the house");
+                        color: MapView.status != "" ? Theme.warning : Theme.text-3;
+                        font-size: Theme.fs-small;
+                        overflow: elide;
+                    }
+                }
+                IconButton {
+                    icon: Icons.x;
+                    size: 42px * Theme.density;
+                    filled: true;
+                    clicked => { MapView.cancel(); }
+                }
+            }
+            // The map: tiles under a fixed pin.
+            area := Rectangle {
+                vertical-stretch: 1;
+                background: #E8E4DA;
+                clip: true;
+                changed width => { MapView.viewport(self.width, self.height); }
+                changed height => { MapView.viewport(self.width, self.height); }
+                init => { MapView.viewport(self.width, self.height); }
+                // While a finger drags, the tiles follow it; on release the
+                // move is handed over and the tiles are laid out again.
+                property <length> drag-x: ta.pressed ? ta.mouse-x - ta.pressed-x : 0px;
+                property <length> drag-y: ta.pressed ? ta.mouse-y - ta.pressed-y : 0px;
+                for t in MapView.tiles: Image {
+                    x: t.x + area.drag-x;
+                    y: t.y + area.drag-y;
+                    width: MapView.tile-size;
+                    height: MapView.tile-size;
+                    source: t.image;
+                    image-rendering: smooth;
+                }
+                ta := TouchArea {
+                    mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) {
+                            MapView.pan(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y);
+                        }
+                    }
+                    scroll-event(e) => {
+                        if (e.delta-y > 0) { MapView.zoom-by(1); } else if (e.delta-y < 0) { MapView.zoom-by(-1); }
+                        return accept;
+                    }
+                }
+                // The pin: its tip is the point.
+                Image {
+                    x: (parent.width - self.width) / 2;
+                    y: parent.height / 2 - self.height;
+                    width: 46px * Theme.density;
+                    height: self.width;
+                    source: Icons.map-pin;
+                    colorize: Theme.danger;
+                }
+                Rectangle {
+                    x: parent.width / 2 - 4px;
+                    y: parent.height / 2 - 4px;
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.danger;
+                    border-width: 2px;
+                    border-color: #FFFFFF;
+                }
+                // Zoom and "back to the restaurant".
+                VerticalLayout {
+                    x: parent.width - self.width - 14px;
+                    y: 14px;
+                    width: 46px * Theme.density;
+                    height: self.preferred-height;
+                    spacing: 8px;
+                    IconButton { icon: Icons.plus; size: 46px * Theme.density; filled: true; clicked => { MapView.zoom-by(1); } }
+                    IconButton { icon: Icons.minus; size: 46px * Theme.density; filled: true; clicked => { MapView.zoom-by(-1); } }
+                    IconButton { icon: Icons.house; size: 46px * Theme.density; filled: true; clicked => { MapView.home(); } }
+                }
+                // Map data credit (OpenStreetMap asks for it).
+                Rectangle {
+                    x: parent.width - self.width;
+                    y: parent.height - self.height;
+                    width: credit.preferred-width + 12px;
+                    height: credit.preferred-height + 4px;
+                    background: #FFFFFFCC;
+                    credit := Text { text: "© OpenStreetMap"; color: #333333; font-size: 10.5px; }
+                }
+            }
+            HorizontalLayout {
+                padding: 14px * Theme.density;
+                padding-left: 18px * Theme.density;
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text { text: MapView.coords; color: Theme.text-2; font-size: Theme.fs-small; font-weight: 650; overflow: elide; }
+                }
+                Button { text: @tr("Cancel"); kind: ButtonKind.ghost; clicked => { MapView.cancel(); } }
+                Button {
+                    text: @tr("This place");
+                    icon: Icons.map-pin;
+                    kind: ButtonKind.primary;
+                    h: Theme.control-h-l;
+                    pad-x: 22px * Theme.density;
+                    clicked => { MapView.confirm(); }
+                }
+            }
+        }
+    }
+}

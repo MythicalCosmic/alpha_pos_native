@@ -284,6 +284,10 @@ impl App {
 
     /// The order type a new ticket starts as.
     pub(super) fn default_order_type(&self) -> OrderType {
+        // An operator takes delivery orders by phone, nothing else.
+        if self.is_operator() {
+            return OrderType::Delivery;
+        }
         match self.settings.borrow().default_order_type.as_str() {
             "PICKUP" => OrderType::Pickup,
             "DELIVERY" => OrderType::Delivery,

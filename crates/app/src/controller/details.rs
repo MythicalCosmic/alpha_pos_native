@@ -48,7 +48,7 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
 }
 
 impl App {
-    fn open_details(&self) {
+    pub(super) fn open_details(&self) {
         let ui = self.ui();
         let d = ui.global::<Details>();
         {
@@ -60,7 +60,9 @@ impl App {
             d.set_address(t.address.clone().into());
             d.set_comment(t.note.clone().into());
             d.set_delivery(t.order_type == OrderType::Delivery);
+            d.set_location(t.location.map(super::map::coords_text).unwrap_or_default().into());
         }
+        d.set_location_required(self.is_operator());
         d.set_quick_notes(ModelRc::new(VecModel::from(QUICK.iter().map(|(uz, ru, en)| tr(uz, ru, en)).collect::<Vec<_>>())));
         d.set_pick(-1);
         d.set_line_note("".into());
@@ -191,9 +193,10 @@ impl App {
         let name = d.get_name().trim().to_string();
         let address = d.get_address().trim().to_string();
         let comment = d.get_comment().trim().to_string();
-        let (order, old_phone, old_note, old_address) = {
+        let (order, old_phone, old_note, old_address, location) = {
             let s = self.s.borrow();
-            (s.ticket.order_id, s.ticket.phone.clone(), s.ticket.note.clone(), s.ticket.address.clone())
+            let t = &s.ticket;
+            (t.order_id, t.phone.clone(), t.note.clone(), super::ticket::delivery_address(&t.address, t.location_sent), t.location)
         };
         let phone_changed = phone != old_phone;
         {
@@ -208,8 +211,14 @@ impl App {
             s.ticket.note = comment.clone();
         }
         if let Some(order_id) = order {
-            let (p, c, a) =
-                (phone.clone().filter(|_| phone_changed), (comment != old_note).then(|| comment.clone()), (address != old_address).then(|| address.clone()));
+            // The till keeps the typed address with the map point in it.
+            let full = super::ticket::delivery_address(&address, location);
+            self.s.borrow_mut().ticket.location_sent = location;
+            let (p, c, a) = (
+                phone.clone().filter(|_| phone_changed),
+                (comment != old_note).then(|| comment.clone()),
+                (full != old_address).then(|| full.clone().unwrap_or_default()),
+            );
             if p.is_some() || c.is_some() || a.is_some() {
                 self.edit_on_till(
                     move |till| {

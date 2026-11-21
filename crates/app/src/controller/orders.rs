@@ -239,6 +239,9 @@ impl App {
     pub(super) fn render_board(&self) {
         let ui = self.ui();
         let o = ui.global::<Orders>();
+        // An operator sees online and delivery orders only (the till answers
+        // so too; this also holds against an older till).
+        let operator = self.is_operator();
         let b = self.board.borrow();
         // Old orders nobody closed are noise on the active board: "active"
         // means made in the last 10 hours (they stay under All and Unpaid).
@@ -247,7 +250,8 @@ impl App {
         let is_active = |x: &Order| matches!(x.status, OrderStatus::Open | OrderStatus::Preparing | OrderStatus::Ready) && recent(x);
         let is_unpaid = |x: &Order| !x.is_paid && x.status != OrderStatus::Cancelled;
         let is_online = |x: &Order| matches!(x.order_origin, Origin::Telegram | Origin::Qr);
-        let count = |f: &dyn Fn(&Order) -> bool| b.orders.iter().filter(|x| f(x)).count();
+        let visible = |x: &Order| !operator || is_online(x) || x.order_type == OrderType::Delivery;
+        let count = |f: &dyn Fn(&Order) -> bool| b.orders.iter().filter(|x| visible(x) && f(x)).count();
         let (n_active, n_unpaid, n_online) = (count(&is_active), count(&is_unpaid), count(&|x: &Order| is_online(x) && is_active(x)));
         ui.global::<Session>().set_open_orders(n_active as i32);
 
@@ -277,6 +281,7 @@ impl App {
         let mut list: Vec<&Order> = b
             .orders
             .iter()
+            .filter(|x| visible(x))
             .filter(|x| match b.filter {
                 ACTIVE => is_active(x),
                 UNPAID => is_unpaid(x),
@@ -438,8 +443,13 @@ impl App {
                 move |t| t.set_status(id, "PREPARING"),
                 tr("Qabul qilindi", "Принят", "Accepted"),
                 |app, order| {
-                    // An accepted QR order goes to the kitchen now.
-                    app.print_kitchen(order);
+                    // An accepted QR order goes to the kitchen now. A Telegram
+                    // order's receipt and kitchen ticket come from the till's
+                    // print queue once it is confirmed: printing here too
+                    // would give the kitchen the order twice.
+                    if !matches!(order.order_origin, Origin::Telegram) {
+                        app.print_kitchen(order);
+                    }
                 },
             ),
             Some(Next::Ready) => self.board_call(id, move |t| t.order_ready(id).map(|_| ()), tr("Tayyor deb belgilandi", "Отмечен готовым", "Marked ready")),

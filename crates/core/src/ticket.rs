@@ -64,6 +64,10 @@ pub struct Ticket {
     pub customer_name: String,
     /// Where a delivery goes.
     pub address: String,
+    /// The delivery point picked on the map (latitude, longitude).
+    pub location: Option<(f64, f64)>,
+    /// The point the till already has in the order's address.
+    pub location_sent: Option<(f64, f64)>,
     pub note: String,
     /// The till's total once the order exists (discounts included).
     pub server_total: Option<Money>,

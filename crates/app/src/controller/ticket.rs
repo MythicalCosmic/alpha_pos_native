@@ -15,6 +15,23 @@ use crate::menu::{icon_for, initials};
 use crate::worker::{Lane, spawn};
 use crate::{AppWindow, CategoryData, Icons, LineData, OrderState, ProductData, SegmentItem};
 
+/// What the till keeps as a delivery's address: the typed text, then the
+/// point picked on the map as coordinates and a link (the courier opens it on
+/// a phone; the receipt prints it). An older point in the text is replaced.
+pub(super) fn delivery_address(typed: &str, location: Option<(f64, f64)>) -> Option<String> {
+    let typed: Vec<&str> = typed
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && (location.is_none() || !(l.starts_with("GPS:") || l.starts_with("https://maps.google.com/"))))
+        .collect();
+    let mut lines: Vec<String> = typed.iter().map(|l| l.to_string()).collect();
+    if let Some(p) = location {
+        lines.push(format!("GPS: {}", super::map::coords_text(p)));
+        lines.push(super::map::map_link(p));
+    }
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
 pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     let order = ui.global::<OrderState>();
     order.set_categories(ModelRc::from(app.categories.clone()));
@@ -284,6 +301,12 @@ impl App {
             2 => OrderType::Delivery,
             _ => OrderType::Hall,
         };
+        if self.is_operator() && t != OrderType::Delivery {
+            // The segment snaps back: operators take deliveries only.
+            self.render_ticket();
+            self.toast(&tr("Operator faqat yetkazib berish buyurtmalarini oladi", "Оператор принимает только доставку", "Operators take delivery orders only"), "bad");
+            return;
+        }
         let on_till = {
             let mut s = self.s.borrow_mut();
             s.ticket.order_type = t;
@@ -360,6 +383,22 @@ impl App {
         if self.s.borrow().creating {
             return;
         }
+        // An operator's delivery needs the customer's phone and the point on
+        // the map before it goes to the kitchen.
+        if self.is_operator() {
+            let (phone, location) = {
+                let s = self.s.borrow();
+                (s.ticket.phone.is_some(), s.ticket.location.is_some())
+            };
+            if !phone || !location {
+                self.open_details();
+                let ui = self.ui();
+                let d = ui.global::<crate::Details>();
+                d.set_location_required(true);
+                d.set_error(tr("Mijozning telefoni va xaritadagi joyi kerak", "Нужны телефон клиента и точка на карте", "The customer's phone and the point on the map are needed").into());
+                return;
+            }
+        }
         let (new_order, gifts, perks) = {
             let s = self.s.borrow();
             let t = &s.ticket;
@@ -370,7 +409,7 @@ impl App {
             let name = (!t.customer_name.is_empty()).then(|| t.customer_name.clone());
             let customer = (t.phone.is_some() || name.is_some()).then(|| NewCustomer { phone: t.phone.clone(), name });
             let note = (!t.note.is_empty()).then(|| t.note.clone());
-            let address = (t.order_type == OrderType::Delivery && !t.address.is_empty()).then(|| t.address.clone());
+            let address = (t.order_type == OrderType::Delivery).then(|| delivery_address(&t.address, t.location)).flatten();
             let perks: Vec<(String, i64)> = t
                 .pending_smart_coin()
                 .iter()
@@ -393,6 +432,7 @@ impl App {
             };
             s.create_key = Some((key.clone(), fingerprint));
             s.creating = true;
+            s.ticket.location_sent = s.ticket.location;
             key
         };
         let serial = self.s.borrow().ticket.serial;

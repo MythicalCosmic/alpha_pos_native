@@ -640,6 +640,21 @@ pub fn download(url: &str, path: &std::path::Path, progress: &dyn Fn(u64, Option
     file.sync_all().map_err(|e| ApiError::Network(e.to_string()))
 }
 
+/// Fetches a small file (a map tile) whole. Tile servers ask every client to
+/// say who it is, hence the User-Agent.
+pub fn fetch_bytes(url: &str, timeout: Duration) -> Result<Vec<u8>> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(timeout))
+        .user_agent(format!("AlphaPOS/{} (restaurant till; delivery map)", env!("CARGO_PKG_VERSION")))
+        .build()
+        .into();
+    let mut resp = agent.get(url).call().map_err(|e| ApiError::Network(e.to_string()))?;
+    if !resp.status().is_success() {
+        return Err(ApiError::Network(format!("HTTP {}", resp.status().as_u16())));
+    }
+    resp.body_mut().with_config().limit(4 * 1024 * 1024).read_to_vec().map_err(|e| ApiError::Network(e.to_string()))
+}
+
 /// A fresh idempotency key for one logical action. Keep it for retries.
 pub fn new_key() -> String {
     uuid::Uuid::new_v4().to_string()

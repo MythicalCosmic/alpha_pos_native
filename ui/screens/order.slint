@@ -530,7 +530,9 @@ component Ticket inherits Rectangle {
         Segmented {
             h: 42px * Theme.density;
             items: OrderState.order-types;
-            current: OrderState.order-type;
+            // Two-way: a tap must not cut the tabs loose from the ticket (an
+            // operator's refused tap and a board order then show the real type).
+            current <=> OrderState.order-type;
             picked(i) => { OrderState.pick-order-type(i); }
         }
         HorizontalLayout {

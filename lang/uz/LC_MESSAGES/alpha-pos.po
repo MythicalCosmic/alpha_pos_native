@@ -1313,3 +1313,21 @@ msgstr "{} xil"
 
 msgid "{} unpaid orders"
 msgstr "{} ta toʻlanmagan buyurtma"
+
+msgid "Delivery point"
+msgstr "Yetkazish nuqtasi"
+
+msgid "Move the map so the pin stands on the house"
+msgstr "Xaritani suring: belgi uy ustida tursin"
+
+msgid "This place"
+msgstr "Shu yer"
+
+msgid "On the map: {}"
+msgstr "Xaritada: {}"
+
+msgid "Pick the point on the map (required)"
+msgstr "Xaritadan joyni belgilang (majburiy)"
+
+msgid "Pick the point on the map"
+msgstr "Xaritadan joyni belgilang"

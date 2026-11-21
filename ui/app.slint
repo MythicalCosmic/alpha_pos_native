@@ -6,7 +6,7 @@ import "../assets/fonts/onest/Onest-ExtraBold.ttf";
 
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow } from "state.slint";
+import { Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow, MapView, MapTile } from "state.slint";
 import { TopBar, OrderScreen, UserMenu } from "screens/order.slint";
 import { StaffScreen, PinScreen, ConnectScreen, OpenShiftAsk } from "screens/login.slint";
 import { PaymentSheet } from "screens/payment.slint";
@@ -19,11 +19,12 @@ import { CallLayer } from "screens/calls.slint";
 import { KitchenScreen } from "screens/kitchen.slint";
 import { CustomerWindow } from "screens/display.slint";
 import { DetailsSheet } from "screens/details.slint";
+import { MapSheet } from "screens/map.slint";
 import { LicenceGate } from "screens/licence.slint";
 import { VirtualKeyboard } from "components/keyboard.slint";
 import { Button, ButtonKind } from "components/basics.slint";
 
-export { Theme, Icons, Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow }
+export { Theme, Icons, Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow, MapView, MapTile }
 export { CustomerWindow }
 export { CategoryData, ProductData, LineData, MemberData } from "components/pos.slint";
 export { SegmentItem } from "components/basics.slint";
@@ -146,6 +147,7 @@ export component AppWindow inherits Window {
     PaymentSheet { }
     MemberSheet { }
     DetailsSheet { }
+    MapSheet { }
     PrinterEditor { }
     CallLayer { }
     if Session.menu-open && Session.staff-name != "": UserMenu { }

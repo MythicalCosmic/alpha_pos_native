@@ -59,6 +59,7 @@ mod display;
 mod history;
 mod kitchen;
 mod login;
+mod map;
 mod member;
 mod orders;
 mod payment;
@@ -187,6 +188,7 @@ pub struct App {
     split: RefCell<split::SplitState>,
     display: RefCell<display::DisplayState>,
     updates: RefCell<updates::UpdateState>,
+    map: RefCell<map::MapState>,
     board_rows: Rc<VecModel<OrderRow>>,
     /// The active board's three columns: new, preparing, ready.
     board_cols: [Rc<VecModel<OrderRow>>; 3],
@@ -263,6 +265,7 @@ impl App {
             split: RefCell::new(split::SplitState::default()),
             display: RefCell::new(display::DisplayState::default()),
             updates: RefCell::new(updates::UpdateState::default()),
+            map: RefCell::new(map::MapState::default()),
             board_rows: Rc::new(VecModel::default()),
             board_cols: [Rc::new(VecModel::default()), Rc::new(VecModel::default()), Rc::new(VecModel::default())],
             board_tick: Timer::default(),
@@ -334,6 +337,7 @@ impl App {
         calls::bind(self, ui);
         kitchen::bind(self, ui);
         details::bind(self, ui);
+        map::bind(self, ui);
         updates::bind(self, ui);
         reports::bind(self, ui);
         history::bind(self, ui);
