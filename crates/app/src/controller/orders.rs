@@ -642,11 +642,12 @@ impl App {
     /// set aside and comes back when this order is done.
     pub(super) fn open_order_in_ticket(&self, order: &Order) {
         let mut s = self.s.borrow_mut();
-        if s.ticket.is_draft() && !s.ticket.is_empty() && s.parked.is_none() {
+        if s.ticket.is_draft() && !s.ticket.is_empty() {
             let ticket = std::mem::replace(&mut s.ticket, Ticket::new(order.order_type));
             let member = s.member.take();
             let gifts = std::mem::take(&mut s.pending_gift_codes);
-            s.parked = Some(Parked { ticket, member, gifts });
+            let no = s.page_no;
+            s.pages.push(Parked { ticket, member, gifts, no });
         }
         let mut t = Ticket::new(order.order_type);
         t.sync_from(order);

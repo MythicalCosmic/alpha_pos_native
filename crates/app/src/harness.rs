@@ -334,6 +334,31 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
             }
         }
         shot(&ui, &dir, "05-order-ticket");
+
+        // Order tabs: a second customer while the first decides, then back.
+        println!("order tabs");
+        let tabs = |a: &AppWindow| a.global::<OrderState>().get_pages().iter().map(|p| format!("{}{}", p.label, if p.active { "*" } else { "" })).collect::<Vec<_>>().join(" | ");
+        on_ui(&ui, |a| a.global::<OrderState>().invoke_new_page());
+        thread::sleep(Duration::from_millis(300));
+        println!("  after +: [{}], lines {}", on_ui(&ui, tabs), on_ui(&ui, |a| a.global::<OrderState>().get_lines().row_count()));
+        if let Some(id) = first_ids.first().copied() {
+            on_ui(&ui, move |a| a.global::<OrderState>().invoke_add_product(id));
+        }
+        thread::sleep(Duration::from_millis(300));
+        shot(&ui, &dir, "05a-second-customer");
+        println!("  second order: [{}]", on_ui(&ui, tabs));
+        on_ui(&ui, |a| a.global::<OrderState>().invoke_open_page(1));
+        thread::sleep(Duration::from_millis(300));
+        shot(&ui, &dir, "05b-back-to-first");
+        println!("  back on 1: [{}], lines {}", on_ui(&ui, tabs), on_ui(&ui, |a| a.global::<OrderState>().get_lines().row_count()));
+        on_ui(&ui, |a| a.global::<OrderState>().invoke_open_page(2));
+        thread::sleep(Duration::from_millis(300));
+        // The second customer leaves: clearing their order brings the first back.
+        on_ui(&ui, |a| a.global::<OrderState>().invoke_clear());
+        thread::sleep(Duration::from_millis(300));
+        shot(&ui, &dir, "05c-first-again");
+        println!("  after clearing 2: [{}], lines {}", on_ui(&ui, tabs), on_ui(&ui, |a| a.global::<OrderState>().get_lines().row_count()));
+
         on_ui(&ui, |a| a.global::<OrderState>().invoke_open_details());
         let key: Option<i32> = on_ui(&ui, |a| a.global::<Details>().get_lines().row_data(0).map(|l| l.key));
         if let Some(k) = key {

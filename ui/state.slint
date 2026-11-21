@@ -104,6 +104,13 @@ export struct SizeOption {
     in-cart: int,
 }
 
+// One open order's tab: its number and total (0 = an order from the board).
+export struct PageChip {
+    no: int,
+    label: string,
+    active: bool,
+}
+
 export global OrderState {
     // The till server has Smart Coin (older ones do not: the slot goes).
     in-out property <bool> coins-available: true;
@@ -145,6 +152,11 @@ export global OrderState {
     callback line-minus(int);
     callback line-plus(int);
     callback pick-order-type(int);
+    // Order tabs: several customers at once (crates/app/src/controller/ticket.rs).
+    in-out property <[PageChip]> pages;
+    in-out property <bool> can-new-page;
+    callback new-page();
+    callback open-page(int);
     callback member-open();
     callback member-detach();
     callback member-type-code();

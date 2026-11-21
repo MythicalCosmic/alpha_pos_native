@@ -13,7 +13,10 @@ use super::{App, sync_rows};
 use crate::i18n::tr;
 use crate::menu::{icon_for, initials};
 use crate::worker::{Lane, spawn};
-use crate::{AppWindow, CategoryData, Icons, LineData, OrderState, ProductData, SegmentItem};
+use crate::{AppWindow, CategoryData, Icons, LineData, OrderState, PageChip, ProductData, SegmentItem};
+
+/// Orders open at once on one till, the one on screen included.
+const MAX_PAGES: usize = 5;
 
 /// What the till keeps as a delivery's address: the typed text, then the
 /// point picked on the map as coordinates and a link (the courier opens it on
@@ -44,6 +47,8 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     app.s.borrow_mut().ticket.order_type = t;
 
     on!(app, order, on_pick_category, |app, id| app.pick_category(id as i64));
+    on!(app, order, on_new_page, |app| app.new_page());
+    on!(app, order, on_open_page, |app, no| app.open_page(no.max(0) as u32));
     on!(app, order, on_search_edited, |app, q| app.search(&q));
     on!(app, order, on_add_product, |app, id| app.add_product(id as i64));
     on!(app, order, on_tile_tapped, |app, id| app.tile_tapped(id as i64));
@@ -57,6 +62,11 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     on!(app, order, on_pick_order_type, |app, i| app.pick_order_type(i));
     on!(app, order, on_hold, |app| app.send_to_kitchen());
     on!(app, order, on_clear, |app| app.clear_ticket());
+}
+
+/// The smallest tab number no waiting order has.
+fn free_page_no(pages: &[super::Parked]) -> u32 {
+    (1..).find(|n| !pages.iter().any(|p| p.no == *n)).unwrap_or(1)
 }
 
 impl App {
@@ -333,10 +343,11 @@ impl App {
     pub(super) fn new_ticket(&self) {
         let mut s = self.s.borrow_mut();
         s.from_board = false;
-        if let Some(p) = s.parked.take() {
+        if let Some(p) = s.pages.pop() {
             s.ticket = p.ticket;
             s.member = p.member;
             s.pending_gift_codes = p.gifts;
+            s.page_no = p.no;
             s.selected = None;
             s.fresh = None;
             s.discount = None;
@@ -346,6 +357,7 @@ impl App {
         let t = self.default_order_type();
         let mut s = self.s.borrow_mut();
         s.ticket = Ticket::new(t);
+        s.page_no = 1;
         s.member = None;
         s.pending_gift_codes.clear();
         s.selected = None;
@@ -360,19 +372,74 @@ impl App {
     pub(super) fn fresh_ticket_keeping_draft(&self) {
         let t = self.default_order_type();
         let mut s = self.s.borrow_mut();
-        if s.ticket.is_draft() && !s.ticket.is_empty() && s.parked.is_none() {
+        if s.ticket.is_draft() && !s.ticket.is_empty() {
             let ticket = std::mem::replace(&mut s.ticket, Ticket::new(t));
             let member = s.member.take();
             let gifts = std::mem::take(&mut s.pending_gift_codes);
-            s.parked = Some(super::Parked { ticket, member, gifts });
+            let no = s.page_no;
+            s.pages.push(super::Parked { ticket, member, gifts, no });
         } else {
             s.ticket = Ticket::new(t);
             s.member = None;
             s.pending_gift_codes.clear();
         }
+        s.page_no = free_page_no(&s.pages);
         s.selected = None;
         s.fresh = None;
         s.discount = None;
+    }
+
+    /// "+": the order being built waits on its tab and an empty one starts,
+    /// for the next customer. Sending or paying that one brings the first back.
+    fn new_page(self: &Rc<Self>) {
+        {
+            let s = self.s.borrow();
+            if s.creating || !s.ticket.is_draft() || s.ticket.is_empty() {
+                return;
+            }
+            if s.pages.len() + 1 >= MAX_PAGES {
+                drop(s);
+                self.toast(
+                    &tr("Bir vaqtda 5 tadan ortiq buyurtma ochib boʻlmaydi", "Одновременно можно открыть не больше 5 заказов", "At most 5 orders can be open at once"),
+                    "bad",
+                );
+                return;
+            }
+        }
+        self.fresh_ticket_keeping_draft();
+        self.clear_history();
+        self.render_ticket();
+        self.render_products();
+        log::info!("order tab {} opened ({} waiting)", self.s.borrow().page_no, self.s.borrow().pages.len());
+    }
+
+    /// A tab: its order comes back on screen and the one there waits on its
+    /// own tab. An empty draft just closes; an order already on the till
+    /// stays there (the orders board has it).
+    fn open_page(self: &Rc<Self>, no: u32) {
+        {
+            let mut s = self.s.borrow_mut();
+            if s.creating || (s.page_no == no && s.ticket.is_draft()) {
+                return;
+            }
+            let Some(i) = s.pages.iter().position(|p| p.no == no) else { return };
+            let page = s.pages.remove(i);
+            let ticket = std::mem::replace(&mut s.ticket, page.ticket);
+            let member = std::mem::replace(&mut s.member, page.member);
+            let gifts = std::mem::replace(&mut s.pending_gift_codes, page.gifts);
+            if ticket.is_draft() && !ticket.is_empty() {
+                let no = s.page_no;
+                s.pages.push(super::Parked { ticket, member, gifts, no });
+            }
+            s.page_no = page.no;
+            s.from_board = false;
+            s.selected = None;
+            s.fresh = None;
+            s.discount = None;
+        }
+        self.clear_history();
+        self.render_ticket();
+        self.render_products();
     }
 
     /// Creates the draft on the till (it goes to the kitchen), applies the
@@ -692,6 +759,21 @@ impl App {
         order.set_total(t.total().display().into());
         order.set_can_pay(!t.is_empty() && !t.paid);
         order.set_member(super::member::member_card(s.member.as_ref()));
+        // The tabs: every waiting order and the one on screen, by number.
+        let mut chips: Vec<PageChip> = s
+            .pages
+            .iter()
+            .map(|p| PageChip { no: p.no as i32, label: format!("{} · {}", p.no, p.ticket.total().display()).into(), active: false })
+            .collect();
+        if !chips.is_empty() {
+            chips.push(match &t.number {
+                Some(n) if !t.is_draft() => PageChip { no: 0, label: format!("#{n}").into(), active: true },
+                _ => PageChip { no: s.page_no as i32, label: format!("{} · {}", s.page_no, t.total().display()).into(), active: true },
+            });
+            chips.sort_by_key(|c| if c.no == 0 { i32::MAX } else { c.no });
+        }
+        order.set_pages(ModelRc::new(VecModel::from(chips)));
+        order.set_can_new_page(t.is_draft() && !t.is_empty() && !s.creating);
         drop(s);
         self.render_display();
     }

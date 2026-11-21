@@ -551,12 +551,51 @@ component Ticket inherits Rectangle {
                 Tag { text: OrderState.order-tag; tone: Theme.info; fill: Theme.info-soft; }
             }
             Rectangle { horizontal-stretch: 1; }
+            // Another customer while this one decides: this order waits on
+            // its tab, an empty one opens.
+            if OrderState.can-new-page: IconButton {
+                icon: Icons.plus;
+                size: 40px * Theme.density;
+                icon-size: 20px * Theme.density;
+                filled: true;
+                clicked => { OrderState.new-page(); }
+            }
             IconButton {
                 icon: Icons.ellipsis;
                 size: 40px * Theme.density;
                 icon-size: 20px * Theme.density;
                 filled: true;
                 clicked => { OrderState.open-details(); }
+            }
+        }
+        // The open orders, one tap apart.
+        if OrderState.pages.length > 1: tabs := Flickable {
+            vertical-stretch: 0;
+            height: 40px * Theme.density;
+            content-width: max(self.width, chips.preferred-width);
+            chips := HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for p in OrderState.pages: Pressable {
+                    min-width: 64px * Theme.density;
+                    border-radius: Theme.radius-m;
+                    background: p.active ? Theme.accent : (self.pressed ? Theme.accent-soft : Theme.sunken);
+                    border-width: p.active ? 0px : 1px;
+                    border-color: Theme.line;
+                    clicked => { OrderState.open-page(p.no); }
+                    HorizontalLayout {
+                        padding-left: 12px * Theme.density;
+                        padding-right: 12px * Theme.density;
+                        Text {
+                            text: p.label;
+                            color: p.active ? Theme.text-on-accent : Theme.text;
+                            font-size: Theme.fs-small + 1px;
+                            font-weight: 750;
+                            vertical-alignment: center;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
             }
         }
         // While the on-screen keyboard is up the ticket keeps only what

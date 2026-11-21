@@ -108,6 +108,8 @@ struct Parked {
     ticket: Ticket,
     member: Option<MemberLookup>,
     gifts: Vec<String>,
+    /// Its tab number (1, 2, 3...).
+    no: u32,
 }
 
 struct State {
@@ -152,7 +154,11 @@ struct State {
     /// The discount PIN being typed.
     discount_pin: String,
     discount: Option<(i64, String)>,
-    parked: Option<Parked>,
+    /// Orders set aside while another customer is served: one tab each,
+    /// the last one comes back when the order on screen is done.
+    pages: Vec<Parked>,
+    /// The tab number of the order on screen.
+    page_no: u32,
     /// The pay sheet was opened from the orders board.
     from_board: bool,
     /// The signed-in person's PIN, salted and hashed, for this session only:
@@ -242,7 +248,8 @@ impl App {
                 discount_unlocked: false,
                 discount_pin: String::new(),
                 discount: None,
-                parked: None,
+                pages: Vec::new(),
+                page_no: 1,
                 from_board: false,
                 session_pin: None,
                 pin_waiting: None,
