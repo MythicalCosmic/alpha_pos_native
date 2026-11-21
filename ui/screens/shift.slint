@@ -8,20 +8,20 @@ import { Keypad, PadKey } from "../components/keypad.slint";
 component Stat inherits Card {
     in property <StatTile> data;
     in property <bool> hero;
-    height: 112px * Theme.density;
+    height: 112px * Theme.content-scale;
     background: root.hero ? Theme.ink : Theme.surface;
     border-width: root.hero ? 0px : 1px;
     VerticalLayout {
-        padding: 16px;
-        spacing: 6px;
+        padding: 14px * Theme.density;
+        spacing: 4px * Theme.density;
         HorizontalLayout {
             spacing: 8px;
             Rectangle {
-                width: 30px;
-                height: 30px;
-                border-radius: 10px;
+                width: 28px * Theme.density;
+                height: self.width;
+                border-radius: 9px * Theme.density;
                 background: root.hero ? #FFFFFF1A : root.data.tone.with-alpha(14%);
-                Image { source: root.data.icon; colorize: root.hero ? Theme.accent : root.data.tone; width: 16px; height: 16px; }
+                Image { source: root.data.icon; colorize: root.hero ? Theme.accent : root.data.tone; width: 15px * Theme.density; height: self.width; }
             }
             Text {
                 text: root.data.label;
@@ -35,7 +35,7 @@ component Stat inherits Card {
         Text {
             text: root.data.value;
             color: root.hero ? #FFFFFF : Theme.text;
-            font-size: root.hero ? Theme.fs-display : Theme.fs-headline + 2px;
+            font-size: root.hero ? Theme.fs-display - 2px : Theme.fs-headline + 1px;
             font-weight: 800;
             overflow: elide;
         }
@@ -50,8 +50,8 @@ component Stat inherits Card {
 
 component MethodBar inherits VerticalLayout {
     in property <MethodTotal> data;
-    spacing: 8px;
-    height: 40px;
+    spacing: 7px * Theme.density;
+    height: 38px * Theme.content-scale;
     alignment: start;
     HorizontalLayout {
         spacing: 8px;
@@ -106,11 +106,11 @@ component ExpenseItem inherits Rectangle {
         VerticalLayout {
             alignment: center;
             Rectangle {
-                width: 36px;
-                height: 36px;
-                border-radius: 12px;
+                width: 34px * Theme.density;
+                height: self.width;
+                border-radius: 11px * Theme.density;
                 background: Theme.danger-soft;
-                Image { source: Icons.hand-coins; colorize: Theme.danger; width: 18px; height: 18px; }
+                Image { source: Icons.hand-coins; colorize: Theme.danger; width: 17px * Theme.density; height: self.width; }
             }
         }
         VerticalLayout {
@@ -162,16 +162,16 @@ component SheetTitle inherits HorizontalLayout {
     in property <color> tone: Theme.accent;
     spacing: 12px;
     Rectangle {
-        width: 44px;
-        height: 44px;
-        border-radius: 14px;
+        width: 42px * Theme.density;
+        height: self.width;
+        border-radius: 13px * Theme.density;
         background: root.tone.with-alpha(14%);
-        Image { source: root.icon; colorize: root.tone; width: 22px; height: 22px; }
+        Image { source: root.icon; colorize: root.tone; width: 21px * Theme.density; height: self.width; }
     }
     VerticalLayout {
         alignment: center;
         spacing: 2px;
-        Text { text: root.title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; }
+        Text { text: root.title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; wrap: word-wrap; }
         if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
     }
 }
@@ -180,9 +180,9 @@ component SheetTitle inherits HorizontalLayout {
 component NeedChip inherits Rectangle {
     in property <string> label;
     in property <bool> done;
-    height: 30px;
+    height: 30px * Theme.density;
     width: chip.preferred-width;
-    border-radius: 15px;
+    border-radius: self.height / 2;
     background: root.done ? Theme.success-soft : Theme.sunken;
     chip := HorizontalLayout {
         padding-left: 10px;
@@ -988,24 +988,22 @@ export component ShiftScreen inherits Rectangle {
         text: ShiftView.loading ? "" : @tr("A shift opens when a cashier signs in");
     }
     if ShiftView.open: VerticalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        padding-bottom: 10px;
-        spacing: 10px;
+        padding: 10px * Theme.density;
+        spacing: 10px * Theme.density;
         Card {
-            height: 76px;
+            height: 70px * Theme.content-scale;
             HorizontalLayout {
-                padding-left: 18px;
-                padding-right: 14px;
-                spacing: 14px;
+                padding-left: 16px * Theme.density;
+                padding-right: 12px * Theme.density;
+                spacing: 12px * Theme.density;
                 VerticalLayout {
                     alignment: center;
                     Rectangle {
-                        width: 44px;
-                        height: 44px;
-                        border-radius: 14px;
+                        width: 42px * Theme.density;
+                        height: self.width;
+                        border-radius: 13px * Theme.density;
                         background: Theme.accent-soft;
-                        Image { source: Icons.wallet; colorize: Theme.accent-text; width: 22px; height: 22px; }
+                        Image { source: Icons.wallet; colorize: Theme.accent-text; width: 21px * Theme.density; height: self.width; }
                     }
                 }
                 VerticalLayout {
@@ -1013,8 +1011,10 @@ export component ShiftScreen inherits Rectangle {
                     spacing: 2px;
                     HorizontalLayout {
                         spacing: 10px;
-                        Text { text: ShiftView.title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; vertical-alignment: center; }
-                        VerticalLayout { alignment: center; StatusPill { status: "ready"; text: @tr("Opened"); } }
+                        Text { text: ShiftView.title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; vertical-alignment: center; horizontal-stretch: 0; }
+                        VerticalLayout { alignment: center; horizontal-stretch: 0; StatusPill { status: "ready"; text: @tr("Opened"); } }
+                        // The pill stays beside the title, however long the line under it.
+                        Rectangle { horizontal-stretch: 1; }
                     }
                     Text { text: ShiftView.since; color: Theme.text-3; font-size: Theme.fs-small; }
                 }
@@ -1040,8 +1040,8 @@ export component ShiftScreen inherits Rectangle {
             }
         }
         stats := Rectangle {
-            height: 112px * Theme.density;
-            property <length> gap: 10px;
+            height: 100px * Theme.content-scale;
+            property <length> gap: 10px * Theme.density;
             property <length> w: (self.width - 3 * self.gap) / 4;
             for t[i] in ShiftView.stats: Stat {
                 x: i * (stats.w + stats.gap);
@@ -1052,12 +1052,12 @@ export component ShiftScreen inherits Rectangle {
         }
         HorizontalLayout {
             vertical-stretch: 1;
-            spacing: 10px;
+            spacing: 10px * Theme.density;
             Card {
                 horizontal-stretch: 1;
                 VerticalLayout {
-                    padding: 18px;
-                    spacing: 16px;
+                    padding: 16px * Theme.density;
+                    spacing: 14px * Theme.density;
                     HorizontalLayout {
                         Text { horizontal-stretch: 1; text: @tr("Payments"); color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; }
                         if ShiftView.peak != "": Tag { text: @tr("Busiest") + " " + ShiftView.peak; icon: Icons.flame; tone: Theme.warning; fill: Theme.warning-soft; }
@@ -1084,11 +1084,11 @@ export component ShiftScreen inherits Rectangle {
             Card {
                 horizontal-stretch: 1;
                 VerticalLayout {
-                    padding: 18px;
-                    spacing: 12px;
+                    padding: 16px * Theme.density;
+                    spacing: 10px * Theme.density;
                     HorizontalLayout {
                         Text { horizontal-stretch: 1; text: @tr("Paid out of the drawer"); color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; vertical-alignment: center; }
-                        IconButton { icon: Icons.plus; filled: true; size: 38px; clicked => { ShiftView.expense-ask(); } }
+                        IconButton { icon: Icons.plus; filled: true; size: 38px * Theme.density; clicked => { ShiftView.expense-ask(); } }
                     }
                     if ShiftView.expenses.length == 0: EmptyState {
                         vertical-stretch: 1;
@@ -1098,7 +1098,7 @@ export component ShiftScreen inherits Rectangle {
                     }
                     if ShiftView.expenses.length > 0: list := Flickable {
                         vertical-stretch: 1;
-                        property <length> row-h: 52px;
+                        property <length> row-h: 52px * Theme.content-scale;
                         content-height: ShiftView.expenses.length * self.row-h;
                         for e[i] in ShiftView.expenses: ExpenseItem {
                             x: 0px;

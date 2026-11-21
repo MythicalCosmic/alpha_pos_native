@@ -221,13 +221,7 @@ impl FakePhone {
 pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let user: i32 = args.iter().skip_while(|a| *a != "--drive").nth(2).and_then(|s| s.parse().ok()).unwrap_or(43);
     let pin: String = args.iter().skip_while(|a| *a != "--drive").nth(3).cloned().unwrap_or_else(|| "2580".into());
-    let size = args
-        .iter()
-        .position(|a| a == "--size")
-        .and_then(|i| args.get(i + 1))
-        .and_then(|s| s.split_once('x'))
-        .and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)))
-        .unwrap_or((1024, 768));
+    let (size, scale) = crate::snapshot::screen_args(args);
 
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     let (tx, rx) = mpsc::channel();
@@ -245,14 +239,13 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     i18n::set_language(&settings.language);
     let ui = AppWindow::new()?;
     i18n::select_ui_language(&settings.language);
-    window.set_size(PhysicalSize::new(size.0, size.1));
+    crate::snapshot::set_screen(&window, size, scale);
     ui.global::<Nav>().set_screen(Screen::Staff);
     let _app = controller::App::start(&ui, settings);
     ui.show()?;
 
     let weak = ui.as_weak();
     let dir = dir.to_string();
-    let tap_y: f32 = if size.0 >= 1600 { 131.0 } else { 82.0 };
     let script = thread::spawn(move || {
         let ui = weak;
         println!("staff list");
@@ -369,8 +362,10 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
 
         println!("the on-screen keyboard types into the focused field");
         on_ui(&ui, move |a| {
-            // The search field: under the top bar, which grows on big screens.
-            let at = slint::LogicalPosition::new(400.0, tap_y);
+            // The middle of the search field: under the 60px top bar and the
+            // 10px padding, 46px tall, all of it times the screen's zoom.
+            let d = a.global::<crate::Theme>().get_density();
+            let at = slint::LogicalPosition::new(400.0, (60.0 + 10.0 + 23.0) * d);
             let button = slint::platform::PointerEventButton::Left;
             a.window().dispatch_event(WindowEvent::PointerPressed { position: at, button });
             a.window().dispatch_event(WindowEvent::PointerReleased { position: at, button });

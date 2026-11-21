@@ -35,9 +35,9 @@ component ToastBar inherits Rectangle {
     x: (root.area-width - self.width) / 2;
     y: root.area-height - (self.up ? self.height + 22px : -10px);
     width: min(root.area-width - 40px, row.preferred-width);
-    height: 48px;
+    height: 44px * Theme.density;
     opacity: self.up ? 1 : 0;
-    border-radius: 24px;
+    border-radius: self.height / 2;
     background: Toast.tone == "bad" ? Theme.danger : (Toast.tone == "good" ? Theme.ink : Theme.ink);
     drop-shadow-blur: Theme.shadow-blur;
     drop-shadow-offset-y: 4px;
@@ -50,7 +50,7 @@ component ToastBar inherits Rectangle {
         Image {
             source: Toast.tone == "bad" ? Icons.circle-alert : (Toast.tone == "good" ? Icons.circle-check : Icons.info);
             colorize: Toast.tone == "good" ? Theme.accent : #FFFFFF;
-            width: 20px;
+            width: 19px * Theme.density;
             image-fit: contain;
         }
         Text {
@@ -70,8 +70,10 @@ export component AppWindow inherits Window {
     background: Theme.canvas;
     preferred-width: 1024px;
     preferred-height: 768px;
-    min-width: 1000px;
-    min-height: 700px;
+    // Small enough for a window on a 1366 × 768 screen or a laptop at 150 %
+    // (the drawing shrinks to fit, see `zoom`).
+    min-width: 880px;
+    min-height: 600px;
 
     // Sees every key before the focused element does, so a scan works on
     // any screen, even while a text field has focus.
@@ -123,9 +125,17 @@ export component AppWindow inherits Window {
             keys.focus();
         }
     }
-    // Designed at 1280 wide; a bigger screen draws everything bigger (up to
-    // 1.4x at 2240), so a 1920 till reads from a step away.
-    property <float> zoom: max(1.0, min(1.4, 1.0 + (self.width - 1280px) / 640px * 0.3));
+    // How big to draw. The screens are laid out for a 1100 × 800 window in
+    // Windows points, which already carry the display scaling (a 1920 × 1080
+    // laptop at 125 % is a 1536 × 864 window). Up to 10 % more room than
+    // that draws at the design size: the room goes to more dishes and lines,
+    // not bigger ones. Past it, drawings grow by half of the extra room, and
+    // only as far as both the width and the height have it (a 1920 × 1080
+    // till at 100 % draws 1.12×, at most 1.25×), so a big till reads from a
+    // step away. A smaller window draws smaller, down to 0.8×, instead of
+    // squeezing.
+    property <float> fit: min(self.width / 1100px, self.height / 800px);
+    property <float> zoom: self.fit < 1 ? max(0.8, self.fit) : min(1.25, 1 + max(0, self.fit - 1.1) * 0.5);
     init => {
         keys.focus();
         Keyboard.window-height = self.height;

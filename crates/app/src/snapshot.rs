@@ -34,14 +34,26 @@ impl Platform for Headless {
     }
 }
 
+/// `--size 1920x1080` (screen pixels, default 1024x768) and `--scale 1.25`
+/// (the Windows display scaling, default 1): a laptop at 125 % lays the
+/// screens out in 1536x864 points, as the real window does.
+pub fn screen_args(args: &[String]) -> ((u32, u32), f32) {
+    let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1));
+    let size = value("--size").and_then(|s| s.split_once('x')).and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))).unwrap_or((1024, 768));
+    let scale = value("--scale").and_then(|s| s.parse::<f32>().ok()).filter(|s| (0.5..=4.0).contains(s)).unwrap_or(1.0);
+    (size, scale)
+}
+
+/// Gives a headless window the screen's pixels and display scaling.
+pub fn set_screen(window: &MinimalSoftwareWindow, size: (u32, u32), scale: f32) {
+    window.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: scale });
+    window.set_size(PhysicalSize::new(size.0, size.1));
+}
+
 pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
-    let size = args
-        .iter()
-        .position(|a| a == "--size")
-        .and_then(|i| args.get(i + 1))
-        .and_then(|s| s.split_once('x'))
-        .and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)))
-        .unwrap_or((1024, 768));
+    let (size, scale) = screen_args(args);
+    // "1920x1080" or, scaled, "1920x1080@125".
+    let tag = if (scale - 1.0).abs() < 0.001 { format!("{}x{}", size.0, size.1) } else { format!("{}x{}@{}", size.0, size.1, (scale * 100.0).round()) };
 
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Headless { window: window.clone() })).map_err(|e| format!("platform: {e:?}"))?;
@@ -52,7 +64,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     crate::i18n::set_language(&lang);
     let ui = AppWindow::new()?;
     crate::i18n::select_ui_language(&lang);
-    window.set_size(PhysicalSize::new(size.0, size.1));
+    set_screen(&window, size, scale);
     ui.show()?;
 
     for (name, look, state) in [
@@ -69,7 +81,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         let started = Instant::now();
         let shot = ui.window().take_snapshot()?;
         let took = started.elapsed();
-        let path = format!("{dir}/{name}-{}x{}.png", size.0, size.1);
+        let path = format!("{dir}/{name}-{tag}.png");
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}  ({} ms)", took.as_millis());
     }
@@ -84,7 +96,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         let _ = ui.window().take_snapshot()?;
         settle();
         let shot = ui.window().take_snapshot()?;
-        let path = format!("{dir}/order-keyboard-day-{}x{}.png", size.0, size.1);
+        let path = format!("{dir}/order-keyboard-day-{tag}.png");
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
         kb.set_focused(false);
@@ -100,7 +112,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         let _ = ui.window().take_snapshot()?;
         settle();
         let shot = ui.window().take_snapshot()?;
-        let path = format!("{dir}/user-menu-day-{}x{}.png", size.0, size.1);
+        let path = format!("{dir}/user-menu-day-{tag}.png");
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
         session.set_menu_open(false);
@@ -115,7 +127,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         let _ = ui.window().take_snapshot()?;
         settle();
         let shot = ui.window().take_snapshot()?;
-        let path = format!("{dir}/{name}-{}x{}.png", size.0, size.1);
+        let path = format!("{dir}/{name}-{tag}.png");
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
     }
@@ -130,7 +142,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         let _ = ui.window().take_snapshot()?;
         settle();
         let shot = ui.window().take_snapshot()?;
-        let path = format!("{dir}/{name}-{}x{}.png", size.0, size.1);
+        let path = format!("{dir}/{name}-{tag}.png");
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
     }

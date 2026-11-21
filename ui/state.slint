@@ -2,6 +2,7 @@
 // their callbacks; Rust owns every rule (prices, totals, permissions).
 import { CategoryData, ProductData, LineData, MemberData } from "components/pos.slint";
 import { SegmentItem } from "components/basics.slint";
+import { Theme } from "theme.slint";
 
 export enum Screen { connect, staff, pin, order, orders, shift, settings, kitchen }
 
@@ -982,7 +983,8 @@ export global Keyboard {
     // Whether it is on screen, and how much of the window's bottom it covers:
     // sheets and pages move their fields above it.
     out property <bool> up: Keyboard.enabled && Keyboard.focused && !Keyboard.hidden;
-    out property <length> height: 298px;
+    // Taller on a big screen, never more than 40 % of the window.
+    out property <length> height: min(290px * Theme.zoom, Keyboard.window-height * 0.4);
     // The window's height (set by the window) and where the keyboard starts.
     in-out property <length> window-height: 768px;
     out property <length> top: Keyboard.window-height - Keyboard.height;

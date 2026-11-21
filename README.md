@@ -115,11 +115,38 @@ tools/build-windows.sh       # dist/windows/alpha-pos.exe
 tools/build-installer.sh     # dist/windows/AlphaPOS-Setup-<version>.exe
 ```
 
+Natively on Windows, with no Visual Studio: Rust for the
+`x86_64-pc-windows-gnullvm` host plus llvm-mingw (its clang links and builds
+the C parts), kept in one folder with an `env.sh` that sets `RUSTUP_HOME`,
+`CARGO_HOME`, `PATH` and the `CC`/`AR`/linker variables of that target:
+
+```sh
+. "$LOCALAPPDATA/alpha-pos-toolchain/env.sh"    # Git Bash
+cargo build -p alpha-pos
+```
+
 The installer is per user (no admin rights) and puts the app in
 `%LOCALAPPDATA%\Programs\Alpha POS`. It accepts these flags:
 - `/S`: silent install;
 - `/S --launch`: install, then start Alpha POS (used by self-update);
 - `--uninstall [/S]`: removes the app but keeps the settings.
+
+## Screen size
+
+The screens are laid out for a 1100 × 800 window in Windows points, which
+already carry the display scaling (a 1920 × 1080 laptop at 125 % is
+1536 × 864 points). The window's zoom (`ui/app.slint`) follows the room it
+really has, in both directions:
+- up to 10 % more room than that draws at the design size, and the rest goes
+  to more dishes, ticket lines and orders on screen;
+- a bigger till draws a little bigger, by half of the extra room, up to 1.25×
+  (a 1920 × 1080 till at 100 % draws at 1.12×);
+- a smaller window draws smaller, down to 0.8×, instead of squeezing.
+
+The owner's Spacing and Text size settings come on top, and the width
+breakpoints (which labels the top bar has room for) move with all of it.
+Before and after, at 1920 × 1080 with 125 % and 100 % scaling:
+`docs/shots/fit/`.
 
 ## Testing without a screen
 
@@ -130,7 +157,12 @@ The installer is per user (no admin rights) and puts the app in
   settings, a fake operator phone, the shift, the kitchen screen and the
   customer display.
   - Set `ALPHA_POS_LINK_BIND=127.0.0.1` to keep the phone link off the LAN.
-  - It needs a sandbox till: it creates orders.
+  - It needs a sandbox till: it creates orders. `tools/fake-till.py` is one
+    for a PC with no till (demo data in memory; every PIN is 1234):
+    `python tools/fake-till.py 18100`, then
+    `ALPHA_POS_SERVER=http://127.0.0.1:18100`.
+- Both take `--size 1920x1080` (screen pixels) and `--scale 1.25` (the
+  Windows display scaling), so a shot shows exactly what that screen shows.
 
 ## Settings
 

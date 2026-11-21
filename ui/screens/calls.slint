@@ -55,10 +55,11 @@ component CallsPanel inherits Rectangle {
     background: Theme.scrim;
     TouchArea { clicked => { Calls.close-panel(); } }
     Card {
+        // Under the top bar, on the right.
         x: parent.width - self.width - 10px;
-        y: 64px;
-        width: 400px;
-        height: parent.height - 74px;
+        y: 60px * Theme.density + 6px;
+        width: min(400px * Theme.zoom, parent.width - 20px);
+        height: parent.height - self.y - 10px;
         drop-shadow-blur: Theme.shadow-blur * 2;
         drop-shadow-color: Theme.shadow;
         TouchArea { }
@@ -119,8 +120,8 @@ component QrDialog inherits Rectangle {
     background: Theme.scrim;
     TouchArea { clicked => { Calls.close-qr(); } }
     Card {
-        width: 440px;
-        height: 560px;
+        width: min(440px * Theme.zoom, parent.width - 32px);
+        height: min(560px * Theme.zoom, parent.height - 32px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         drop-shadow-blur: Theme.shadow-blur * 2;
@@ -187,8 +188,8 @@ component CallerPopup inherits Rectangle {
     background: Theme.scrim;
     TouchArea { clicked => { Calls.caller-close(); } }
     Card {
-        width: 520px;
-        height: body.preferred-height;
+        width: min(520px * Theme.zoom, parent.width - 32px);
+        height: min(body.preferred-height, parent.height - 32px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         drop-shadow-blur: Theme.shadow-blur * 2;

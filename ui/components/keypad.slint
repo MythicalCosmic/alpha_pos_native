@@ -37,6 +37,6 @@ export component PadKey inherits Pressable {
     border-width: root.quiet ? 0px : 1px;
     border-color: self.pressed ? Theme.accent : Theme.line;
     animate background, border-color { duration: Theme.quick; }
-    if root.icon.width > 0: Image { source: root.icon; colorize: Theme.text-2; width: 28px; height: 28px; }
-    if root.label != "": Text { text: root.label; color: Theme.text; font-size: 32px; font-weight: 650; }
+    if root.icon.width > 0: Image { source: root.icon; colorize: Theme.text-2; width: 24px * Theme.density; height: self.width; }
+    if root.label != "": Text { text: root.label; color: Theme.text; font-size: 28px * Theme.density; font-weight: 650; }
 }

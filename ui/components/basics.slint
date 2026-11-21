@@ -30,7 +30,7 @@ export component Button inherits Pressable {
     in property <image> icon;
     in property <ButtonKind> kind: ButtonKind.secondary;
     in property <length> font-size: Theme.fs-body;
-    in property <length> icon-size: 18px;
+    in property <length> icon-size: 18px * Theme.density;
     in property <length> h: Theme.control-h;
     in property <length> pad-x: 16px * Theme.density;
     in property <TextHorizontalAlignment> align: center;
@@ -46,15 +46,15 @@ export component Button inherits Pressable {
         : kind == ButtonKind.danger ? (root.pressed ? Theme.danger.darker(15%) : Theme.danger)
         : kind == ButtonKind.soft ? (root.pressed ? Theme.accent-soft.darker(6%) : Theme.accent-soft)
         : kind == ButtonKind.coin ? (root.pressed ? Theme.coin.darker(10%) : Theme.coin)
-        : kind == ButtonKind.ghost ? (root.pressed ? Theme.sunken : transparent)
-        : (root.pressed ? Theme.sunken : Theme.surface);
+        : kind == ButtonKind.ghost ? (root.pressed ? Theme.sunken : (root.hovered ? Theme.sunken.with-alpha(60%) : transparent))
+        : (root.pressed ? Theme.sunken : (root.hovered ? Theme.surface.mix(Theme.sunken, 50%) : Theme.surface));
 
     height: root.h;
     min-width: root.h;
     border-radius: Theme.radius-m;
     background: root.enabled ? root.fill : Theme.sunken;
     border-width: kind == ButtonKind.secondary ? 1px : 0px;
-    border-color: Theme.line-strong;
+    border-color: root.hovered && root.enabled ? Theme.text-3 : Theme.line-strong;
     opacity: root.enabled ? 1 : 0.6;
     animate background { duration: Theme.quick; }
 
@@ -84,7 +84,7 @@ export component Button inherits Pressable {
 export component IconButton inherits Pressable {
     in property <image> icon;
     in property <length> size: Theme.control-h;
-    in property <length> icon-size: 20px;
+    in property <length> icon-size: 20px * Theme.density;
     in property <color> tint: Theme.text-2;
     in property <bool> filled: false;
     in property <bool> round: false;
@@ -94,7 +94,7 @@ export component IconButton inherits Pressable {
     width: root.size;
     height: root.size;
     border-radius: root.round ? root.size / 2 : Theme.radius-m;
-    background: root.pressed ? Theme.sunken : (root.filled ? Theme.surface : transparent);
+    background: root.pressed ? Theme.sunken : (root.hovered && root.enabled ? (root.filled ? Theme.surface.mix(Theme.sunken, 50%) : Theme.sunken.with-alpha(70%)) : (root.filled ? Theme.surface : transparent));
     border-width: root.filled ? 1px : 0px;
     border-color: Theme.line;
     animate background { duration: Theme.quick; }
@@ -131,15 +131,15 @@ export component Tag inherits Rectangle {
     in property <color> tone: Theme.text-2;
     in property <color> fill: Theme.sunken;
     in property <length> font-size: Theme.fs-caption;
-    height: 22px;
+    height: 22px * Theme.density;
     width: row.preferred-width;
-    border-radius: 11px;
+    border-radius: self.height / 2;
     background: root.fill;
     row := HorizontalLayout {
         padding-left: 8px;
         padding-right: 8px;
         spacing: 4px;
-        if root.icon.width > 0: Image { source: root.icon; colorize: root.tone; width: 12px; image-fit: contain; }
+        if root.icon.width > 0: Image { source: root.icon; colorize: root.tone; width: 12px * Theme.density; image-fit: contain; }
         Text {
             text: root.text;
             color: root.tone;
@@ -182,7 +182,7 @@ export struct SegmentItem {
 export component Segmented inherits Rectangle {
     in property <[SegmentItem]> items;
     in-out property <int> current: 0;
-    in property <length> h: 48px * Theme.density;
+    in property <length> h: 44px * Theme.density;
     callback picked(int);
 
     property <length> cell: (root.width - 8px) / max(1, root.items.length);
@@ -217,7 +217,7 @@ export component Segmented inherits Rectangle {
             if item.icon.width > 0: Image {
                 source: item.icon;
                 colorize: i == root.current ? Theme.text : Theme.text-3;
-                width: 18px;
+                width: 17px * Theme.density;
                 image-fit: contain;
             }
             Text {

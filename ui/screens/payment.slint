@@ -6,28 +6,28 @@ import { Button, ButtonKind, IconButton, Tag, Divider, Pressable, Segmented } fr
 component MethodButton inherits Pressable {
     in property <MethodData> data;
     in property <bool> active;
-    height: 60px * Theme.density;
+    height: 54px * Theme.density;
     border-radius: Theme.radius-l;
-    background: root.active ? root.data.tone.with-alpha(14%) : (self.pressed ? Theme.sunken : Theme.surface);
+    background: root.active ? root.data.tone.with-alpha(14%) : (self.pressed ? Theme.sunken : (self.hovered ? Theme.surface.mix(Theme.sunken, 50%) : Theme.surface));
     border-width: root.active ? 2px : 1px;
-    border-color: root.active ? root.data.tone : Theme.line;
+    border-color: root.active ? root.data.tone : (self.hovered ? Theme.line-strong : Theme.line);
     animate background, border-color { duration: Theme.quick; }
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 12px;
-        spacing: 10px;
+        padding-left: 12px * Theme.density;
+        padding-right: 10px * Theme.density;
+        spacing: 10px * Theme.density;
         Rectangle {
-            width: 34px;
-            height: 34px;
+            width: 32px * Theme.density;
+            height: self.width;
             y: (parent.height - self.height) / 2;
-            border-radius: 10px;
+            border-radius: 9px * Theme.density;
             background: root.data.tone.with-alpha(18%);
-            Image { source: root.data.icon; colorize: root.data.tone.darker(15%); width: 19px; height: 19px; }
+            Image { source: root.data.icon; colorize: root.data.tone.darker(15%); width: 18px * Theme.density; height: self.width; }
         }
         Text {
             text: root.data.label;
             color: Theme.text;
-            font-size: Theme.fs-body + 1px;
+            font-size: Theme.fs-body;
             font-weight: 700;
             vertical-alignment: center;
             overflow: elide;
@@ -38,13 +38,14 @@ component MethodButton inherits Pressable {
 component PadKey inherits Pressable {
     in property <string> label;
     in property <image> icon;
+    min-height: 40px * Theme.density;
     border-radius: Theme.radius-m;
-    background: self.pressed ? Theme.sunken.darker(4%) : Theme.surface;
+    background: self.pressed ? Theme.sunken.darker(4%) : (self.hovered ? Theme.surface.mix(Theme.sunken, 50%) : Theme.surface);
     border-width: 1px;
     border-color: Theme.line;
     animate background { duration: Theme.quick; }
-    if root.icon.width > 0: Image { source: root.icon; colorize: Theme.text-2; width: 22px; height: 22px; }
-    if root.label != "": Text { text: root.label; color: Theme.text; font-size: 22px; font-weight: 650; }
+    if root.icon.width > 0: Image { source: root.icon; colorize: Theme.text-2; width: 21px * Theme.density; height: self.width; }
+    if root.label != "": Text { text: root.label; color: Theme.text; font-size: Theme.fs-headline; font-weight: 650; }
 }
 
 component SummaryRow inherits HorizontalLayout {
@@ -68,14 +69,14 @@ component Done inherits VerticalLayout {
     HorizontalLayout {
         alignment: center;
         Rectangle {
-            width: 92px;
-            height: 92px;
-            border-radius: 46px;
+            width: 84px * Theme.density;
+            height: self.width;
+            border-radius: self.width / 2;
             background: Theme.accent;
             transform-scale-x: 70% + 30% * root.pop;
             transform-scale-y: 70% + 30% * root.pop;
             animate transform-scale-x, transform-scale-y { duration: Theme.slow; easing: cubic-bezier(0.3, 1.5, 0.5, 1); }
-            Image { source: Icons.check; colorize: Theme.text-on-accent; width: 46px; height: 46px; }
+            Image { source: Icons.check; colorize: Theme.text-on-accent; width: 42px * Theme.density; height: self.width; }
         }
     }
     Text {
@@ -88,7 +89,7 @@ component Done inherits VerticalLayout {
     if Payment.done-change != "": VerticalLayout {
         spacing: 2px;
         Text { text: @tr("Change"); color: Theme.text-2; font-size: Theme.fs-title; horizontal-alignment: center; }
-        Text { text: Payment.done-change; color: Theme.text; font-size: 56px; font-weight: 800; horizontal-alignment: center; }
+        Text { text: Payment.done-change; color: Theme.text; font-size: 52px * Theme.font-scale; font-weight: 800; horizontal-alignment: center; }
     }
     if Payment.member-note != "": HorizontalLayout {
         alignment: center;
@@ -131,8 +132,8 @@ export component PaymentSheet inherits Rectangle {
     }
 
     sheet := Rectangle {
-        width: min(parent.width - 32px, 1120px);
-        height: min(parent.height - 32px, 760px);
+        width: min(parent.width - 32px, 1060px * Theme.zoom);
+        height: min(parent.height - 32px, 720px * Theme.zoom);
         x: (parent.width - self.width) / 2;
         // While a code is typed, the sheet moves up only as far as that field
         // needs to clear the on-screen keyboard, and never past the window's
@@ -158,24 +159,24 @@ export component PaymentSheet inherits Rectangle {
             // Left: what is being paid, dish by dish.
             Rectangle {
                 horizontal-stretch: 40;
-                min-width: 340px;
+                min-width: 320px * Theme.density;
                 background: Theme.surface;
                 VerticalLayout {
-                    padding: 22px;
-                    spacing: 10px;
+                    padding: 20px * Theme.density;
+                    spacing: 8px * Theme.density;
                     HorizontalLayout {
                         Text {
                             text: Payment.order-label;
                             color: Theme.text;
-                            font-size: Theme.fs-headline + 2px;
+                            font-size: Theme.fs-headline + 1px;
                             font-weight: 800;
                             vertical-alignment: center;
                             horizontal-stretch: 1;
                         }
                         IconButton {
                             icon: Icons.x;
-                            size: 48px;
-                            icon-size: 22px;
+                            size: 44px * Theme.density;
+                            icon-size: 20px * Theme.density;
                             filled: true;
                             enabled: !Payment.busy;
                             clicked => { Payment.close(); }
@@ -197,8 +198,8 @@ export component PaymentSheet inherits Rectangle {
                             width: dishes.width;
                             spacing: 2px;
                             for line in Payment.lines: VerticalLayout {
-                                padding-top: 8px;
-                                padding-bottom: 8px;
+                                padding-top: 7px * Theme.density;
+                                padding-bottom: 7px * Theme.density;
                                 spacing: 6px;
                                 HorizontalLayout {
                                     spacing: 8px;
@@ -217,9 +218,9 @@ export component PaymentSheet inherits Rectangle {
                                     spacing: 6px;
                                     alignment: start;
                                     for g[u] in line.units: Pressable {
-                                        width: 44px;
-                                        height: 34px;
-                                        border-radius: 17px;
+                                        width: 44px * Theme.density;
+                                        height: 34px * Theme.density;
+                                        border-radius: self.height / 2;
                                         background: Payment.guest-tones[g];
                                         clicked => { Payment.assign-unit(line.key, u); }
                                         Text { text: g + 1; color: #FFFFFF; font-size: Theme.fs-body; font-weight: 800; }
@@ -262,14 +263,14 @@ export component PaymentSheet inherits Rectangle {
                     }
                     HorizontalLayout {
                         Text { text: @tr("To pay"); color: Theme.text-2; font-size: Theme.fs-title; font-weight: 650; vertical-alignment: bottom; horizontal-stretch: 1; }
-                        Text { text: Payment.total; color: Theme.text; font-size: Theme.fs-display + 6px; font-weight: 850; }
+                        Text { text: Payment.total; color: Theme.text; font-size: Theme.fs-display + 4px; font-weight: 850; }
                     }
                     // Discounts: who may give one is set per PC (Settings → Payments).
                     if Payment.discount-mode == "open": HorizontalLayout {
                         spacing: 6px;
                         for p in Payment.percent-options: chip := Pressable {
                             property <bool> on: Payment.percent == p;
-                            height: 44px;
+                            height: 42px * Theme.density;
                             horizontal-stretch: 1;
                             border-radius: Theme.radius-m;
                             background: self.on ? Theme.danger-soft : (self.pressed ? Theme.sunken : Theme.canvas);
@@ -281,8 +282,8 @@ export component PaymentSheet inherits Rectangle {
                         }
                         // Any other percent.
                         Rectangle {
-                            width: 66px;
-                            height: 44px;
+                            width: 64px * Theme.density;
+                            height: 42px * Theme.density;
                             border-radius: Theme.radius-m;
                             background: Theme.canvas;
                             border-width: 1px;
@@ -305,7 +306,7 @@ export component PaymentSheet inherits Rectangle {
                     if Payment.discount-mode == "pin": Button {
                         text: @tr("Give a discount (PIN)");
                         icon: Icons.lock;
-                        h: 46px;
+                        h: 44px * Theme.density;
                         enabled: !Payment.busy;
                         clicked => { Payment.ask-pin(); }
                     }
@@ -317,7 +318,7 @@ export component PaymentSheet inherits Rectangle {
                     if Payment.can-discount && Payment.discount == "": HorizontalLayout {
                         spacing: 8px;
                         Rectangle {
-                            height: 46px;
+                            height: 44px * Theme.density;
                             horizontal-stretch: 1;
                             border-radius: Theme.radius-m;
                             background: Theme.canvas;
@@ -344,7 +345,7 @@ export component PaymentSheet inherits Rectangle {
                         }
                         Button {
                             text: @tr("Apply");
-                            h: 46px;
+                            h: 44px * Theme.density;
                             enabled: code.text != "" && !Payment.busy;
                             clicked => { Payment.apply-discount(code.text); }
                         }
@@ -354,11 +355,11 @@ export component PaymentSheet inherits Rectangle {
             // Right: how it is paid.
             VerticalLayout {
                 horizontal-stretch: 60;
-                padding: 20px;
-                spacing: 12px;
+                padding: 18px * Theme.density;
+                spacing: 10px * Theme.density;
                 // One payment, or the bill split between guests.
                 Segmented {
-                    h: 50px;
+                    h: 46px * Theme.density;
                     items: [
                         { label: @tr("One payment"), icon: Icons.wallet },
                         { label: @tr("Split evenly"), icon: Icons.users },
@@ -370,8 +371,8 @@ export component PaymentSheet inherits Rectangle {
                 // The guests: each card is a share; the chosen one is being paid.
                 if Payment.split-mode > 0: guests-bar := HorizontalLayout {
                     spacing: 10px;
-                    height: 92px * Theme.density;
-                    property <length> card-w: 160px * Theme.density;
+                    height: 84px * Theme.content-scale;
+                    property <length> card-w: 152px * Theme.content-scale;
                     guest-row := Flickable {
                         horizontal-stretch: 1;
                         content-width: Payment.guests.length * (guests-bar.card-w + 8px);
@@ -439,8 +440,8 @@ export component PaymentSheet inherits Rectangle {
                             spacing: 6px;
                             IconButton {
                                 icon: Icons.minus;
-                                size: 44px;
-                                icon-size: 18px;
+                                size: 42px * Theme.density;
+                                icon-size: 18px * Theme.density;
                                 filled: true;
                                 enabled: Payment.guests.length > 2 && !Payment.busy;
                                 clicked => { Payment.set-guest-count(Payment.guests.length - 1); }
@@ -456,8 +457,8 @@ export component PaymentSheet inherits Rectangle {
                             }
                             IconButton {
                                 icon: Icons.plus;
-                                size: 44px;
-                                icon-size: 18px;
+                                size: 42px * Theme.density;
+                                icon-size: 18px * Theme.density;
                                 filled: true;
                                 enabled: Payment.guests.length < 8 && !Payment.busy;
                                 clicked => { Payment.set-guest-count(Payment.guests.length + 1); }
@@ -466,7 +467,7 @@ export component PaymentSheet inherits Rectangle {
                     }
                 }
                 HorizontalLayout {
-                    spacing: 10px;
+                    spacing: 8px * Theme.density;
                     for m in Payment.methods: MethodButton {
                         data: m;
                         active: Payment.method == m.code;
@@ -476,14 +477,14 @@ export component PaymentSheet inherits Rectangle {
                 }
                 // The amount being entered, and what it means.
                 Rectangle {
-                    height: Payment.split-mode > 0 ? 76px : 92px;
+                    height: (Payment.split-mode > 0 ? 68px : 80px) * Theme.content-scale;
                     border-radius: Theme.radius-l;
                     background: Theme.surface;
                     border-width: 1px;
                     border-color: Theme.line;
                     HorizontalLayout {
-                        padding-left: 20px;
-                        padding-right: 20px;
+                        padding-left: 18px * Theme.density;
+                        padding-right: 18px * Theme.density;
                         VerticalLayout {
                             alignment: center;
                             spacing: 2px;
@@ -496,7 +497,7 @@ export component PaymentSheet inherits Rectangle {
                             Text {
                                 text: Payment.entry;
                                 color: Payment.entry-fresh ? Theme.text-2 : Theme.text;
-                                font-size: Payment.split-mode > 0 ? 32px : 38px;
+                                font-size: (Payment.split-mode > 0 ? 28px : 34px) * Theme.font-scale;
                                 font-weight: 800;
                             }
                         }
@@ -505,7 +506,7 @@ export component PaymentSheet inherits Rectangle {
                             alignment: center;
                             spacing: 2px;
                             Text { text: @tr("Change"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; horizontal-alignment: right; }
-                            Text { text: Payment.change; color: Theme.accent-text; font-size: 30px; font-weight: 800; horizontal-alignment: right; }
+                            Text { text: Payment.change; color: Theme.accent-text; font-size: 28px * Theme.font-scale; font-weight: 800; horizontal-alignment: right; }
                         }
                     }
                 }
@@ -514,7 +515,7 @@ export component PaymentSheet inherits Rectangle {
                     spacing: 8px;
                     for q[i] in Payment.quick: Button {
                         text: q;
-                        h: 46px;
+                        h: 44px * Theme.density;
                         pad-x: 8px;
                         kind: i == 0 ? ButtonKind.soft : ButtonKind.secondary;
                         enabled: !Payment.busy;
@@ -616,8 +617,8 @@ export component PaymentSheet inherits Rectangle {
             background: Theme.scrim;
             TouchArea { }
             pin-card := Rectangle {
-                width: 300px;
-                height: 430px;
+                width: 300px * Theme.zoom;
+                height: min(parent.height - 24px, 430px * Theme.zoom);
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 border-radius: Theme.radius-xl;

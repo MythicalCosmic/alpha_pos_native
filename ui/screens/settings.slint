@@ -10,9 +10,9 @@ component SectionItem inherits Pressable {
     in property <image> icon;
     in property <bool> active;
     in property <bool> locked;
-    height: 46px * Theme.density;
+    height: 42px * Theme.density;
     border-radius: Theme.radius-m;
-    background: root.active ? Theme.accent-soft : (root.pressed ? Theme.sunken : transparent);
+    background: root.active ? Theme.accent-soft : (root.pressed ? Theme.sunken : (root.hovered ? Theme.sunken.with-alpha(60%) : transparent));
     animate background { duration: Theme.quick; }
     HorizontalLayout {
         padding-left: 12px;
@@ -21,7 +21,7 @@ component SectionItem inherits Pressable {
         Image {
             source: root.icon;
             colorize: root.active ? Theme.accent-text : Theme.text-2;
-            width: 19px;
+            width: 18px * Theme.density;
             image-fit: contain;
         }
         Text {
@@ -60,7 +60,7 @@ component Row inherits HorizontalLayout {
     in property <string> label;
     in property <string> note;
     spacing: 16px;
-    min-height: 52px;
+    min-height: 50px * Theme.density;
     VerticalLayout {
         horizontal-stretch: 1;
         alignment: center;
@@ -78,7 +78,7 @@ component LookTile inherits Pressable {
     border-radius: Theme.radius-l;
     background: Theme.surface;
     border-width: root.selected ? 2px : 1px;
-    border-color: root.selected ? Theme.accent : Theme.line;
+    border-color: root.selected ? Theme.accent : (root.hovered ? Theme.line-strong : Theme.line);
     animate border-color { duration: Theme.quick; }
     VerticalLayout {
         padding: 10px;
@@ -275,7 +275,7 @@ component Appearance inherits VerticalLayout {
             label: @tr("Spacing");
             note: @tr("Large is easier on touch screens");
             Segmented {
-                width: 300px;
+                width: 300px * Theme.content-scale;
                 items: [{ label: @tr("Compact") }, { label: @tr("Comfortable") }, { label: @tr("Large") }];
                 current: Prefs.density;
                 picked(i) => { Prefs.set-density(i); }
@@ -285,7 +285,7 @@ component Appearance inherits VerticalLayout {
         Row {
             label: @tr("Text size");
             Segmented {
-                width: 300px;
+                width: 300px * Theme.content-scale;
                 items: [{ label: "90%" }, { label: "100%" }, { label: "110%" }, { label: "125%" }];
                 current: Prefs.text-size;
                 picked(i) => { Prefs.set-text-size(i); }
@@ -308,7 +308,7 @@ component Appearance inherits VerticalLayout {
             label: @tr("Animations");
             note: @tr("Off makes weak computers faster");
             Segmented {
-                width: 300px;
+                width: 300px * Theme.content-scale;
                 items: [{ label: @tr("Full") }, { label: @tr("Calm") }, { label: @tr("Off") }];
                 current: Prefs.motion;
                 picked(i) => { Prefs.set-motion(i); }
@@ -411,7 +411,7 @@ component PaymentsSection inherits VerticalLayout {
             label: @tr("Quick cash amounts");
             note: @tr("The notes customers usually hand over, separated by commas. Empty: the next round amounts.");
             Field {
-                width: 300px;
+                width: 300px * Theme.content-scale;
                 text: Prefs.quick-cash;
                 placeholder: "50 000, 100 000, 200 000";
                 accepted(t) => { Prefs.set-quick-cash(t); }
@@ -800,16 +800,14 @@ component About inherits VerticalLayout {
 export component SettingsScreen inherits Rectangle {
     background: Theme.canvas;
     HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        padding-bottom: 10px;
-        spacing: 10px;
+        padding: 10px * Theme.density;
+        spacing: 10px * Theme.density;
         Card {
-            width: 236px * Theme.density;
+            width: 224px * Theme.content-scale;
             VerticalLayout {
                 padding: 10px;
-                padding-top: 16px;
-                spacing: 3px;
+                padding-top: 14px;
+                spacing: 2px;
                 Text {
                     text: @tr("Settings");
                     color: Theme.text;
@@ -849,7 +847,7 @@ export component SettingsScreen inherits Rectangle {
                 }
                 body := VerticalLayout {
                     width: page.width;
-                    padding: 24px;
+                    padding: 22px * Theme.density;
                     padding-bottom: Keyboard.up ? Keyboard.height + 32px : 32px;
                     if Prefs.section == 0: Appearance { }
                     if Prefs.section == 1 && Prefs.can-manage: MenuLayout { }

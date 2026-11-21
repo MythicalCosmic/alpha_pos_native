@@ -9,20 +9,20 @@ component NavTab inherits Pressable {
     in property <image> icon;
     in property <bool> active;
     in property <int> count;
-    height: 48px * Theme.density;
+    height: 44px * Theme.density;
     width: row.preferred-width;
     border-radius: Theme.radius-m;
     // On the light frame the chosen screen is a soft orange pill; on a dark
     // frame a solid one.
     property <color> on-bg: Theme.chrome-dark ? Theme.accent : Theme.accent-soft;
     property <color> on-fg: Theme.chrome-dark ? Theme.text-on-accent : Theme.accent-text;
-    background: root.active ? root.on-bg : (root.pressed ? Theme.chrome-2 : transparent);
+    background: root.active ? root.on-bg : (root.pressed ? Theme.chrome-2 : (root.hovered ? Theme.chrome-2.with-alpha(70%) : transparent));
     animate background { duration: Theme.quick; }
     row := HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 9px;
-        Image { source: root.icon; colorize: root.active ? root.on-fg : Theme.on-chrome-2; width: 20px * Theme.density; image-fit: contain; }
+        padding-left: 14px * Theme.density;
+        padding-right: 14px * Theme.density;
+        spacing: 8px * Theme.density;
+        Image { source: root.icon; colorize: root.active ? root.on-fg : Theme.on-chrome-2; width: 19px * Theme.density; image-fit: contain; }
         Text {
             text: root.label;
             color: root.active ? root.on-fg : Theme.on-chrome;
@@ -33,9 +33,9 @@ component NavTab inherits Pressable {
         if root.count > 0: VerticalLayout {
             alignment: center;
             Rectangle {
-                height: 22px;
-                width: max(22px, n.preferred-width + 12px);
-                border-radius: 11px;
+                height: 21px * Theme.density;
+                width: max(self.height, n.preferred-width + 12px);
+                border-radius: self.height / 2;
                 background: root.active ? #FFFFFF : Theme.accent;
                 n := Text { text: root.count; color: root.active ? Theme.accent : Theme.text-on-accent; font-size: Theme.fs-caption; font-weight: 800; }
             }
@@ -48,12 +48,12 @@ component ChromeButton inherits Pressable {
     in property <image> icon;
     in property <bool> active: false;
     in property <int> badge: 0;
-    width: 46px * Theme.density;
-    height: 46px * Theme.density;
+    width: 42px * Theme.density;
+    height: 42px * Theme.density;
     border-radius: Theme.radius-m;
-    background: root.active ? Theme.accent : (root.pressed ? Theme.chrome-2.brighter(20%) : Theme.chrome-2);
+    background: root.active ? Theme.accent : (root.pressed ? Theme.chrome-2.darker(8%) : (root.hovered ? Theme.chrome-2.darker(4%) : Theme.chrome-2));
     animate background { duration: Theme.quick; }
-    Image { source: root.icon; colorize: root.active ? Theme.text-on-accent : Theme.on-chrome; width: 21px; height: 21px; image-fit: contain; }
+    Image { source: root.icon; colorize: root.active ? Theme.text-on-accent : Theme.on-chrome; width: 20px * Theme.density; height: 20px * Theme.density; image-fit: contain; }
     if root.badge > 0: Rectangle {
         x: parent.width - self.width + 4px;
         y: -4px;
@@ -73,22 +73,22 @@ component ChromeAction inherits Pressable {
     in property <image> icon;
     in property <string> text;
     in property <bool> strong: false;
-    height: 46px * Theme.density;
+    height: 42px * Theme.density;
     width: row.preferred-width;
     border-radius: Theme.radius-m;
     background: root.strong
-        ? (root.pressed ? Theme.ink.brighter(25%) : Theme.ink)
-        : (root.pressed ? Theme.chrome-2.brighter(20%) : Theme.chrome-2);
+        ? (root.pressed ? Theme.ink.brighter(25%) : (root.hovered ? Theme.ink.brighter(12%) : Theme.ink))
+        : (root.pressed ? Theme.chrome-2.darker(8%) : (root.hovered ? Theme.chrome-2.darker(4%) : Theme.chrome-2));
     animate background { duration: Theme.quick; }
     row := HorizontalLayout {
-        padding-left: 14px;
-        padding-right: root.text == "" ? 14px : 16px;
-        spacing: 8px;
-        Image { source: root.icon; colorize: root.strong ? Theme.text-on-ink : Theme.on-chrome; width: 20px; image-fit: contain; }
+        padding-left: (root.text == "" ? 11px : 12px) * Theme.density;
+        padding-right: (root.text == "" ? 11px : 14px) * Theme.density;
+        spacing: 7px * Theme.density;
+        Image { source: root.icon; colorize: root.strong ? Theme.text-on-ink : Theme.on-chrome; width: 19px * Theme.density; image-fit: contain; }
         if root.text != "": Text {
             text: root.text;
             color: root.strong ? Theme.text-on-ink : Theme.on-chrome;
-            font-size: Theme.fs-small + 1px;
+            font-size: Theme.fs-small + 0.5px;
             font-weight: 750;
             vertical-alignment: center;
         }
@@ -97,35 +97,41 @@ component ChromeAction inherits Pressable {
 
 // The frame's top: who and where, the screens, the till's state.
 export component TopBar inherits Rectangle {
-    height: 66px * Theme.density;
+    height: 60px * Theme.density;
     background: Theme.chrome;
+    // The width breakpoints below are for the design size; they move with
+    // the zoom and the text size, so a label shows only where it fits.
+    property <float> cs: Theme.content-scale;
     // A hairline under a light bar.
     if !Theme.chrome-dark: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 12px;
-        spacing: 12px;
+        padding-left: 12px * Theme.density;
+        padding-right: 10px * Theme.density;
+        spacing: 10px * Theme.density;
         // Brand mark.
         HorizontalLayout {
+            // Only the gap in the middle takes the spare width.
+            horizontal-stretch: 0;
             spacing: 10px;
             Rectangle {
-                width: 42px;
-                height: 42px;
+                width: 38px * Theme.density;
+                height: self.width;
                 y: (parent.height - self.height) / 2;
-                border-radius: 13px;
+                border-radius: 12px * Theme.density;
                 background: Theme.accent;
-                Text { text: "α"; color: Theme.text-on-accent; font-size: 26px; font-weight: 800; y: 3px; }
+                Text { text: "α"; color: Theme.text-on-accent; font-size: 24px * Theme.density; font-weight: 800; y: 2.5px * Theme.density; }
             }
             // Narrower screens keep only the mark (the buttons need the room).
-            if root.width >= 1700px: VerticalLayout {
+            if root.width >= 1660px * root.cs: VerticalLayout {
                 alignment: center;
                 spacing: 0px;
                 Text { text: Session.tenant; color: Theme.on-chrome; font-size: Theme.fs-body + 1px; font-weight: 800; }
                 Text { text: "Alpha POS"; color: Theme.on-chrome-2; font-size: Theme.fs-caption; font-weight: 600; }
             }
         }
-        Rectangle { width: 4px; }
+        Rectangle { width: 2px; }
         if Session.kitchen-mode: HorizontalLayout {
+            horizontal-stretch: 0;
             spacing: 6px;
             alignment: start;
             VerticalLayout {
@@ -140,6 +146,7 @@ export component TopBar inherits Rectangle {
             }
         }
         if !Session.kitchen-mode: HorizontalLayout {
+            horizontal-stretch: 0;
             spacing: 6px;
             alignment: start;
             VerticalLayout {
@@ -177,8 +184,8 @@ export component TopBar inherits Rectangle {
             alignment: center;
             Pressable {
                 width: up.preferred-width;
-                height: 32px;
-                border-radius: 16px;
+                height: 30px * Theme.density;
+                border-radius: self.height / 2;
                 background: Theme.accent;
                 clicked => { Nav.go(Screen.settings); }
                 up := HorizontalLayout {
@@ -194,12 +201,12 @@ export component TopBar inherits Rectangle {
         VerticalLayout {
             alignment: center;
             Rectangle {
-                height: 32px;
-                width: online.preferred-width + 24px;
-                border-radius: 16px;
+                height: 30px * Theme.density;
+                width: online.preferred-width + 22px;
+                border-radius: self.height / 2;
                 background: Session.online ? Theme.chrome-2 : Theme.warning;
                 online := HorizontalLayout {
-                    x: 12px;
+                    x: 11px;
                     spacing: 7px;
                     Rectangle {
                         width: 9px;
@@ -208,7 +215,7 @@ export component TopBar inherits Rectangle {
                         border-radius: 5px;
                         background: Session.online ? #2FD27E : #FFFFFF;
                     }
-                    if root.width >= 1100px || !Session.online: Text {
+                    if root.width >= 1080px * root.cs || !Session.online: Text {
                         text: Session.online ? @tr("Online") : @tr("Offline");
                         color: Session.online ? Theme.on-chrome : #FFFFFF;
                         font-size: Theme.fs-small;
@@ -234,34 +241,34 @@ export component TopBar inherits Rectangle {
         VerticalLayout {
             alignment: center;
             Pressable {
-                height: 52px * Theme.density;
+                height: 46px * Theme.density;
                 width: who.preferred-width;
                 border-radius: Theme.radius-m;
-                background: Session.menu-open ? Theme.chrome-2 : (self.pressed ? Theme.chrome-2 : transparent);
+                background: Session.menu-open || self.pressed ? Theme.chrome-2 : (self.hovered ? Theme.chrome-2.with-alpha(70%) : transparent);
                 clicked => { Session.menu-open = !Session.menu-open; }
                 who := HorizontalLayout {
-                    padding-left: 6px;
+                    padding-left: 5px;
                     padding-right: 8px;
-                    spacing: 9px;
+                    spacing: 8px * Theme.density;
                     Avatar {
                         y: (parent.height - self.height) / 2;
                         name: Session.staff-initials;
                         tone: Theme.accent;
-                        size: 42px;
+                        size: 36px * Theme.density;
                     }
                     // The name where it fits (long ones are cut); the menu says it in full.
-                    if root.width >= 1600px: VerticalLayout {
+                    if root.width >= 1440px * root.cs: VerticalLayout {
                         alignment: center;
-                        max-width: 220px;
+                        max-width: 190px * root.cs;
                         Text { text: Session.staff-name; color: Theme.on-chrome; font-size: Theme.fs-small + 0.5px; font-weight: 750; overflow: elide; }
                         Text { text: Session.staff-role; color: Theme.on-chrome-2; font-size: Theme.fs-caption; overflow: elide; }
                     }
-                    Image { source: Icons.chevron-down; colorize: Theme.on-chrome-2; width: 16px; image-fit: contain; }
+                    Image { source: Icons.chevron-down; colorize: Theme.on-chrome-2; width: 15px * Theme.density; image-fit: contain; }
                 }
             }
         }
         // Closing the shift, one tap away (narrow screens: in the menu).
-        if root.width >= 1300px && Session.shift-open && !Session.kitchen-mode: VerticalLayout {
+        if root.width >= 1200px * root.cs && Session.shift-open && !Session.kitchen-mode: VerticalLayout {
             alignment: center;
             ChromeAction {
                 icon: Icons.calculator;
@@ -283,7 +290,7 @@ export component TopBar inherits Rectangle {
             alignment: center;
             ChromeAction {
                 icon: Icons.lock;
-                text: root.width >= 1500px ? @tr("Lock") : "";
+                text: root.width >= 1300px * root.cs ? @tr("Lock") : "";
                 strong: true;
                 clicked => { Session.lock(); }
             }
@@ -297,20 +304,21 @@ component MenuItem inherits Pressable {
     in property <string> title;
     in property <string> note;
     in property <color> tone: Theme.text;
-    height: 64px * Theme.density;
+    min-height: 60px * Theme.density;
     border-radius: Theme.radius-m;
-    background: self.pressed ? Theme.sunken : transparent;
+    background: self.pressed ? Theme.sunken : (self.hovered ? Theme.sunken.with-alpha(60%) : transparent);
     HorizontalLayout {
+        padding: 10px * Theme.density;
         padding-left: 12px;
         padding-right: 12px;
         spacing: 14px;
         Rectangle {
-            width: 40px;
-            height: 40px;
+            width: 38px * Theme.density;
+            height: self.width;
             y: (parent.height - self.height) / 2;
             border-radius: 12px;
             background: root.tone.with-alpha(12%);
-            Image { source: root.icon; colorize: root.tone; width: 20px; height: 20px; }
+            Image { source: root.icon; colorize: root.tone; width: 19px * Theme.density; height: self.width; }
         }
         VerticalLayout {
             alignment: center;
@@ -324,10 +332,10 @@ component MenuItem inherits Pressable {
 export component UserMenu inherits Rectangle {
     TouchArea { clicked => { Session.menu-open = false; } }
     Rectangle {
-        width: min(parent.width - 24px, 400px * Theme.zoom);
+        width: min(parent.width - 24px, 380px * Theme.zoom);
         height: list.preferred-height;
         x: parent.width - self.width - 12px;
-        y: 66px * Theme.density + 6px;
+        y: 60px * Theme.density + 6px;
         border-radius: Theme.radius-l;
         background: Theme.surface;
         border-width: 1px;
@@ -341,7 +349,7 @@ export component UserMenu inherits Rectangle {
             HorizontalLayout {
                 padding: 8px;
                 spacing: 12px;
-                Avatar { y: (parent.height - self.height) / 2; name: Session.staff-initials; tone: Theme.accent; size: 48px; }
+                Avatar { y: (parent.height - self.height) / 2; name: Session.staff-initials; tone: Theme.accent; size: 46px * Theme.density; }
                 VerticalLayout {
                     alignment: center;
                     spacing: 2px;
@@ -376,24 +384,26 @@ export component UserMenu inherits Rectangle {
 }
 
 component SearchField inherits Rectangle {
-    height: 52px * Theme.density;
+    height: 46px * Theme.density;
     border-radius: Theme.radius-m;
     background: Theme.surface;
     border-width: 1px;
-    border-color: input.has-focus ? Theme.accent : Theme.line;
+    border-color: input.has-focus ? Theme.accent : (ta.has-hover ? Theme.line-strong : Theme.line);
     animate border-color { duration: Theme.quick; }
+    // The whole box takes the tap, not just the text.
+    ta := TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 8px;
-        spacing: 8px;
-        Image { source: Icons.search; colorize: Theme.text-3; width: 20px; image-fit: contain; }
+        padding-left: 14px * Theme.density;
+        padding-right: 6px * Theme.density;
+        spacing: 10px * Theme.density;
+        Image { source: Icons.search; colorize: Theme.text-3; width: 18px * Theme.density; image-fit: contain; }
         Rectangle {
             horizontal-stretch: 1;
             if input.text == "": Text {
                 x: 0px;
                 text: @tr("Search the menu");
                 color: Theme.text-3;
-                font-size: Theme.fs-body + 0.5px;
+                font-size: Theme.fs-body;
                 vertical-alignment: center;
                 height: parent.height;
             }
@@ -401,7 +411,7 @@ component SearchField inherits Rectangle {
                 changed has-focus => { Keyboard.focused = self.has-focus; if (self.has-focus) { Keyboard.hidden = false; Keyboard.field-bottom = self.absolute-position.y + self.height; } }
                 text <=> OrderState.search;
                 color: Theme.text;
-                font-size: Theme.fs-body + 0.5px;
+                font-size: Theme.fs-body;
                 single-line: true;
                 vertical-alignment: center;
                 edited => { OrderState.search-edited(self.text); }
@@ -411,8 +421,8 @@ component SearchField inherits Rectangle {
             alignment: center;
             IconButton {
                 icon: Icons.x;
-                size: 36px;
-                icon-size: 17px;
+                size: 34px * Theme.density;
+                icon-size: 16px * Theme.density;
                 round: true;
                 clicked => {
                     OrderState.search = "";
@@ -425,11 +435,12 @@ component SearchField inherits Rectangle {
 
 component MenuGrid inherits Flickable {
     property <length> pad: 2px;
-    property <length> spacing: 10px * Theme.density;
+    property <length> spacing: 8px * Theme.density;
     property <int> cols: OrderState.columns > 0 ? OrderState.columns
-        : max(2, floor((self.width + self.spacing) / (164px * Theme.density + self.spacing)));
+        : max(2, floor((self.width + self.spacing) / (150px * Theme.content-scale + self.spacing)));
     property <length> tile-w: (self.width - 2 * self.pad - (self.cols - 1) * self.spacing) / self.cols;
-    property <length> tile-h: OrderState.photo-mode ? self.tile-w * 1.02 : 124px * Theme.density;
+    // Two lines of name and the price; taller when the text is set bigger.
+    property <length> tile-h: OrderState.photo-mode ? self.tile-w * 1.02 : 100px * Theme.content-scale;
     property <int> rows: ceil(OrderState.products.length / self.cols);
 
     content-height: max(self.height, self.rows * (self.tile-h + self.spacing) - self.spacing + 2 * self.pad + 12px);
@@ -447,11 +458,13 @@ component MenuGrid inherits Flickable {
 }
 
 component CategoryRail inherits Flickable {
-    property <length> item-h: 88px * Theme.density;
-    content-height: OrderState.categories.length * (self.item-h + 6px) + 12px;
+    property <length> item-h: 76px * Theme.content-scale;
+    property <length> gap: 4px * Theme.density;
+    content-height: OrderState.categories.length * (self.item-h + self.gap) + 12px;
     for c[i] in OrderState.categories: CategoryItem {
         x: 0px;
-        y: 6px + i * (root.item-h + 6px);
+        y: 6px + i * (root.item-h + root.gap);
+        height: root.item-h;
         width: root.width;
         data: c;
         selected: OrderState.category == c.id;
@@ -465,9 +478,9 @@ component TotalRow inherits HorizontalLayout {
     in property <color> tone: Theme.text-2;
     in property <image> icon;
     spacing: 6px;
-    if root.icon.width > 0: Image { source: root.icon; colorize: root.tone; width: 16px; image-fit: contain; }
-    Text { text: root.label; color: root.tone; font-size: Theme.fs-body; font-weight: 600; horizontal-stretch: 1; }
-    Text { text: root.value; color: root.tone; font-size: Theme.fs-body; font-weight: 750; }
+    if root.icon.width > 0: Image { source: root.icon; colorize: root.tone; width: 15px * Theme.density; image-fit: contain; }
+    Text { text: root.label; color: root.tone; font-size: Theme.fs-small + 0.5px; font-weight: 600; horizontal-stretch: 1; vertical-alignment: center; }
+    Text { text: root.value; color: root.tone; font-size: Theme.fs-body; font-weight: 750; vertical-alignment: center; }
 }
 
 // A labelled second action under the ticket: icon over a short word.
@@ -475,29 +488,30 @@ component TicketAction inherits Pressable {
     in property <image> icon;
     in property <string> label;
     in property <bool> danger: false;
-    height: 58px * Theme.density;
+    height: 50px * Theme.density;
     horizontal-stretch: 1;
     border-radius: Theme.radius-m;
-    background: root.danger ? Theme.danger-soft : (root.pressed ? Theme.sunken.darker(4%) : Theme.sunken);
+    background: root.danger ? Theme.danger-soft : (root.pressed ? Theme.sunken.darker(6%) : (root.hovered && root.enabled ? Theme.sunken.darker(3%) : Theme.sunken));
     animate background { duration: Theme.quick; }
     VerticalLayout {
         alignment: center;
-        spacing: 3px;
+        spacing: 2px * Theme.density;
         HorizontalLayout {
             alignment: center;
             Image {
                 source: root.icon;
                 colorize: !root.enabled ? Theme.text-3 : (root.danger ? Theme.danger : Theme.text);
-                width: 20px;
-                height: 20px;
+                width: 18px * Theme.density;
+                height: self.width;
             }
         }
         Text {
             text: root.label;
             color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.danger : Theme.text);
-            font-size: Theme.fs-small;
+            font-size: Theme.fs-caption + 0.5px;
             font-weight: 700;
             horizontal-alignment: center;
+            overflow: elide;
         }
     }
 }
@@ -510,10 +524,11 @@ component Ticket inherits Rectangle {
     clip: true;
 
     VerticalLayout {
-        padding: 12px;
-        spacing: 10px;
+        padding: 10px * Theme.density;
+        spacing: 8px * Theme.density;
 
         Segmented {
+            h: 42px * Theme.density;
             items: OrderState.order-types;
             current: OrderState.order-type;
             picked(i) => { OrderState.pick-order-type(i); }
@@ -536,8 +551,8 @@ component Ticket inherits Rectangle {
             Rectangle { horizontal-stretch: 1; }
             IconButton {
                 icon: Icons.ellipsis;
-                size: 46px;
-                icon-size: 22px;
+                size: 40px * Theme.density;
+                icon-size: 20px * Theme.density;
                 filled: true;
                 clicked => { OrderState.open-details(); }
             }
@@ -555,19 +570,19 @@ component Ticket inherits Rectangle {
 
         if OrderState.lines.length == 0: Rectangle {
             vertical-stretch: 1;
-            min-height: Keyboard.up ? 0px : 120px;
+            min-height: Keyboard.up ? 0px : 100px;
             clip: true;
             VerticalLayout {
                 alignment: center;
-                spacing: 10px;
+                spacing: 8px;
                 Rectangle {
-                    height: 56px;
+                    height: 52px * Theme.density;
                     Rectangle {
-                        width: 56px;
-                        height: 56px;
-                        border-radius: 18px;
+                        width: 52px * Theme.density;
+                        height: self.width;
+                        border-radius: 16px * Theme.density;
                         background: Theme.sunken;
-                        Image { source: Icons.shopping-bag; colorize: Theme.text-3; width: 26px; height: 26px; }
+                        Image { source: Icons.shopping-bag; colorize: Theme.text-3; width: 24px * Theme.density; height: self.width; }
                     }
                 }
                 Text {
@@ -587,7 +602,7 @@ component Ticket inherits Rectangle {
         }
         if OrderState.lines.length > 0: lines := Flickable {
             vertical-stretch: 1;
-            min-height: Keyboard.up ? 56px : 120px;
+            min-height: Keyboard.up ? 56px : 100px;
             // Without these the list's own height caps the Flickable and the
             // spare room ends up under the totals.
             preferred-height: 200px;
@@ -607,7 +622,7 @@ component Ticket inherits Rectangle {
         }
         Divider { vertical-stretch: 0; }
         VerticalLayout {
-            spacing: 6px;
+            spacing: 4px * Theme.density;
             vertical-stretch: 0;
             padding-left: 4px;
             padding-right: 4px;
@@ -627,7 +642,7 @@ component Ticket inherits Rectangle {
         }
         // The second actions, labelled, then Pay across the whole width.
         if !Keyboard.up: HorizontalLayout {
-            spacing: 8px;
+            spacing: 6px * Theme.density;
             vertical-stretch: 0;
             // Clear: the first tap asks (the button turns red), the second clears.
             clear := TicketAction {
@@ -664,19 +679,22 @@ component Ticket inherits Rectangle {
             }
         }
         Pressable {
-            height: 70px * Theme.density;
+            height: 58px * Theme.density;
             vertical-stretch: 0;
             border-radius: Theme.radius-l;
             enabled: OrderState.can-pay && !OrderState.sending;
-            background: !self.enabled ? Theme.sunken : (self.pressed ? Theme.accent-pressed : Theme.accent);
-            drop-shadow-blur: self.enabled && Theme.motion > 0 ? 14px : 0px;
-            drop-shadow-offset-y: 4px;
-            drop-shadow-color: Theme.accent.with-alpha(35%);
+            background: !self.enabled ? Theme.sunken : (self.pressed ? Theme.accent-pressed : (self.hovered ? Theme.accent.mix(Theme.accent-pressed, 50%) : Theme.accent));
+            // A soft glow only while it can be tapped; without its blur the
+            // shadow would draw a hard orange line under the grey button.
+            property <bool> glow: self.enabled && Theme.motion > 0;
+            drop-shadow-blur: self.glow ? 12px : 0px;
+            drop-shadow-offset-y: 3px;
+            drop-shadow-color: self.glow ? Theme.accent.with-alpha(32%) : transparent;
             animate background { duration: Theme.quick; }
             clicked => { OrderState.pay(); }
             HorizontalLayout {
-                padding-left: 22px;
-                padding-right: 22px;
+                padding-left: 18px * Theme.density;
+                padding-right: 18px * Theme.density;
                 spacing: 10px;
                 Text {
                     text: OrderState.sending ? @tr("Sending…") : @tr("Pay");
@@ -689,14 +707,14 @@ component Ticket inherits Rectangle {
                 Text {
                     text: OrderState.total;
                     color: OrderState.can-pay ? Theme.text-on-accent : Theme.text-3;
-                    font-size: Theme.fs-headline + 3px;
+                    font-size: Theme.fs-headline + 2px;
                     font-weight: 850;
                     vertical-alignment: center;
                 }
                 Image {
                     source: Icons.arrow-right;
                     colorize: OrderState.can-pay ? Theme.text-on-accent : Theme.text-3;
-                    width: 24px;
+                    width: 22px * Theme.density;
                     image-fit: contain;
                 }
             }
@@ -709,8 +727,8 @@ component SizePicker inherits Rectangle {
     background: Theme.scrim;
     TouchArea { clicked => { OrderState.sizes-open = false; } }
     Rectangle {
-        width: min(parent.width - 48px, max(420px, OrderState.size-options.length * (196px * Theme.density + 14px) + 46px));
-        height: 300px * Theme.density;
+        width: min(parent.width - 48px, max(420px * Theme.density, OrderState.size-options.length * (180px * Theme.density + 14px) + 46px));
+        height: min(parent.height - 48px, 270px * Theme.density);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: Theme.radius-xl;
@@ -767,26 +785,26 @@ export component OrderScreen inherits Rectangle {
     HorizontalLayout {
         // The rail joins the top bar: one frame around the work.
         Rectangle {
-            width: 120px * Theme.density;
+            width: 104px * Theme.content-scale;
             background: Theme.chrome;
             if !Theme.chrome-dark: Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
             CategoryRail {
-                x: 8px;
-                width: parent.width - 16px;
+                x: 7px;
+                width: parent.width - 14px;
                 height: parent.height;
             }
         }
         HorizontalLayout {
-            padding: 12px;
-            spacing: 12px;
+            padding: 10px * Theme.density;
+            spacing: 10px * Theme.density;
             VerticalLayout {
-                spacing: 12px;
+                spacing: 10px * Theme.density;
                 horizontal-stretch: 1;
                 SearchField { }
                 MenuGrid { vertical-stretch: 1; }
             }
             Ticket {
-                width: 372px * Theme.density;
+                width: 356px * Theme.content-scale;
             }
         }
     }

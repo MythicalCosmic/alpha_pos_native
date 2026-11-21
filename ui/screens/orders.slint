@@ -8,17 +8,18 @@ component SearchBox inherits Rectangle {
     in-out property <string> text;
     in property <string> placeholder;
     callback edited(string);
-    height: 46px * Theme.density;
+    height: 44px * Theme.density;
     border-radius: Theme.radius-m;
     background: Theme.surface;
     border-width: 1px;
-    border-color: input.has-focus ? Theme.accent : Theme.line;
+    border-color: input.has-focus ? Theme.accent : (ta.has-hover ? Theme.line-strong : Theme.line);
     animate border-color { duration: Theme.quick; }
+    ta := TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
     HorizontalLayout {
-        padding-left: 12px;
+        padding-left: 12px * Theme.density;
         padding-right: 10px;
-        spacing: 8px;
-        Image { source: Icons.search; colorize: Theme.text-3; width: 17px; image-fit: contain; }
+        spacing: 8px * Theme.density;
+        Image { source: Icons.search; colorize: Theme.text-3; width: 17px * Theme.density; image-fit: contain; }
         Rectangle {
             horizontal-stretch: 1;
             if input.text == "": Text {
@@ -52,8 +53,8 @@ component OrderCard inherits Pressable {
     border-radius: Theme.radius-l;
     background: root.pressed ? Theme.sunken : (root.selected ? Theme.accent-soft : Theme.surface);
     border-width: root.selected ? 2.5px : 1px;
-    border-color: root.selected ? Theme.accent : (root.data.fresh ? Theme.info : Theme.line);
-    drop-shadow-blur: Theme.motion > 0 ? 6px : 0px;
+    border-color: root.selected ? Theme.accent : (root.data.fresh ? Theme.info : (root.hovered ? Theme.line-strong : Theme.line));
+    drop-shadow-blur: Theme.motion > 0 ? (root.hovered ? 10px : 5px) : 0px;
     drop-shadow-offset-y: 1px;
     drop-shadow-color: Theme.shadow.with-alpha(10%);
     animate background, border-color { duration: Theme.quick; }
@@ -67,29 +68,21 @@ component OrderCard inherits Pressable {
         background: Theme.coin;
     }
     VerticalLayout {
-        padding: 14px * Theme.density;
-        padding-left: 16px * Theme.density;
-        spacing: 8px * Theme.density;
+        padding: 12px * Theme.density;
+        padding-left: 14px * Theme.density;
+        spacing: 6px * Theme.density;
         HorizontalLayout {
             spacing: 8px;
             Text {
                 text: "#" + root.data.number;
                 color: root.data.status == "cancelled" ? Theme.text-3 : Theme.text;
-                font-size: Theme.fs-headline + 2px;
+                font-size: Theme.fs-headline + 1px;
                 font-weight: 850;
                 vertical-alignment: center;
             }
             VerticalLayout {
                 alignment: center;
                 Tag { text: root.data.kind-label; icon: Tones.kind-icon(root.data.kind); }
-            }
-            if root.data.origin != "pos": VerticalLayout {
-                alignment: center;
-                Tag {
-                    text: root.data.origin-label;
-                    icon: Tones.origin-icon(root.data.origin);
-                    tone: Tones.origin-tone(root.data.origin);
-                }
             }
             Rectangle { horizontal-stretch: 1; }
             // Waiting time: green, amber after 10 minutes, red after 20.
@@ -110,17 +103,32 @@ component OrderCard inherits Pressable {
             }
             if root.data.age == "": Text { text: root.data.time; color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; vertical-alignment: center; }
         }
-        if root.data.customer != "": Text {
-            text: root.data.customer;
-            color: Theme.text;
-            font-size: Theme.fs-body;
-            font-weight: 650;
-            overflow: elide;
+        // Where it came from (app, QR) and who ordered it.
+        if root.data.origin != "pos" || root.data.customer != "": HorizontalLayout {
+            spacing: 8px;
+            if root.data.origin != "pos": VerticalLayout {
+                alignment: center;
+                Tag {
+                    text: root.data.origin-label;
+                    icon: Tones.origin-icon(root.data.origin);
+                    tone: Tones.origin-tone(root.data.origin);
+                }
+            }
+            if root.data.customer != "": Text {
+                text: root.data.customer;
+                color: Theme.text;
+                font-size: Theme.fs-body;
+                font-weight: 650;
+                overflow: elide;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if root.data.customer == "": Rectangle { horizontal-stretch: 1; }
         }
         Text {
             text: root.data.summary;
             color: Theme.text-2;
-            font-size: Theme.fs-small + 0.5px;
+            font-size: Theme.fs-small;
             wrap: word-wrap;
             overflow: elide;
             vertical-stretch: 1;
@@ -130,7 +138,7 @@ component OrderCard inherits Pressable {
             Text {
                 text: root.data.total;
                 color: root.data.status == "cancelled" ? Theme.text-3 : Theme.text;
-                font-size: Theme.fs-title + 1px;
+                font-size: Theme.fs-title;
                 font-weight: 850;
                 vertical-alignment: center;
             }
@@ -159,12 +167,12 @@ component BoardColumn inherits Rectangle {
     border-radius: Theme.radius-xl;
     background: Theme.sunken.with-alpha(60%);
     VerticalLayout {
-        padding: 10px;
-        spacing: 10px;
+        padding: 8px * Theme.density;
+        spacing: 8px * Theme.density;
         HorizontalLayout {
             padding-left: 6px;
             padding-right: 6px;
-            height: 34px * Theme.density;
+            height: 32px * Theme.density;
             spacing: 9px;
             Rectangle {
                 width: 11px;
@@ -188,11 +196,12 @@ component BoardColumn inherits Rectangle {
         }
         list := Flickable {
             vertical-stretch: 1;
-            property <length> card-h: 152px * Theme.density;
-            content-height: root.cards.length * (self.card-h + 10px);
+            property <length> card-h: 156px * Theme.content-scale;
+            property <length> gap: 8px * Theme.density;
+            content-height: root.cards.length * (self.card-h + self.gap);
             for c[i] in root.cards: OrderCard {
                 x: 0px;
-                y: i * (list.card-h + 10px);
+                y: i * (list.card-h + list.gap);
                 width: list.width;
                 height: list.card-h;
                 data: c;
@@ -215,10 +224,10 @@ component BoardColumn inherits Rectangle {
 
 // Unpaid and All: the same cards in a grid, newest first.
 component OrderGrid inherits Flickable {
-    property <length> gap: 12px;
-    property <int> cols: max(1, floor((self.width + self.gap) / (300px * Theme.density + self.gap)));
+    property <length> gap: 10px * Theme.density;
+    property <int> cols: max(1, floor((self.width + self.gap) / (280px * Theme.content-scale + self.gap)));
     property <length> card-w: (self.width - (self.cols - 1) * self.gap) / self.cols;
-    property <length> card-h: 176px * Theme.density;
+    property <length> card-h: 164px * Theme.content-scale;
     content-height: ceil(Orders.rows.length / self.cols) * (self.card-h + self.gap);
     for row[i] in Orders.rows: OrderCard {
         x: mod(i, root.cols) * (root.card-w + root.gap);
@@ -235,17 +244,17 @@ component OrderGrid inherits Flickable {
 component FilterPill inherits Pressable {
     in property <string> label;
     in property <bool> active;
-    height: 46px * Theme.density;
-    width: fl.preferred-width + 34px;
-    border-radius: 23px * Theme.density;
-    background: root.active ? Theme.ink : (root.pressed ? Theme.sunken : Theme.surface);
+    height: 42px * Theme.density;
+    width: fl.preferred-width + 30px * Theme.density;
+    border-radius: self.height / 2;
+    background: root.active ? Theme.ink : (root.pressed ? Theme.sunken : (root.hovered ? Theme.surface.mix(Theme.sunken, 50%) : Theme.surface));
     border-width: root.active ? 0px : 1px;
-    border-color: Theme.line;
+    border-color: root.hovered ? Theme.line-strong : Theme.line;
     animate background { duration: Theme.quick; }
     fl := Text {
         text: root.label;
         color: root.active ? Theme.text-on-ink : Theme.text;
-        font-size: Theme.fs-body;
+        font-size: Theme.fs-small + 0.5px;
         font-weight: 700;
     }
 }
@@ -327,23 +336,23 @@ component DetailPanel inherits Card {
         text: @tr("Its dishes, payments and actions show here");
     }
     if Orders.has-detail: VerticalLayout {
-        padding: 16px;
-        padding-bottom: 14px;
-        spacing: 12px;
+        padding: 14px * Theme.density;
+        padding-bottom: 12px * Theme.density;
+        spacing: 10px * Theme.density;
         // Header.
         HorizontalLayout {
             spacing: 10px;
             Text {
                 text: "#" + Orders.detail.number;
                 color: Theme.text;
-                font-size: Theme.fs-display;
+                font-size: Theme.fs-display - 2px;
                 font-weight: 800;
                 vertical-alignment: center;
             }
             Rectangle { horizontal-stretch: 1; }
             VerticalLayout {
                 alignment: center;
-                StatusPill { h: 28px; status: Orders.detail.status; text: Orders.detail.status-label; }
+                StatusPill { h: 26px * Theme.density; status: Orders.detail.status; text: Orders.detail.status-label; }
             }
         }
         HorizontalLayout {
@@ -372,7 +381,7 @@ component DetailPanel inherits Card {
         lines := Flickable {
             vertical-stretch: 1;
             min-height: 80px;
-            property <length> line-h: 44px;
+            property <length> line-h: 42px * Theme.content-scale;
             content-height: Orders.detail.lines.length * self.line-h;
             for line[i] in Orders.detail.lines: LineView {
                 x: 0px;
@@ -392,7 +401,7 @@ component DetailPanel inherits Card {
                 spacing: 6px;
                 alignment: start;
                 for p in Orders.detail.payments: Tag {
-                    height: 26px;
+                    height: 26px * Theme.density;
                     text: p.label + "  " + p.amount;
                     tone: p.tone;
                     fill: p.tone.with-alpha(12%);
@@ -401,25 +410,25 @@ component DetailPanel inherits Card {
             }
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: 6px * Theme.density;
             if Orders.can-edit: IconButton {
                 icon: Icons.pencil;
                 filled: true;
-                size: 48px * Theme.density;
+                size: 46px * Theme.density;
                 enabled: !Orders.busy;
                 clicked => { Orders.edit(); }
             }
             if Orders.can-courier: IconButton {
                 icon: Icons.bike;
                 filled: true;
-                size: 48px * Theme.density;
+                size: 46px * Theme.density;
                 enabled: !Orders.busy;
                 clicked => { Orders.courier-ask(); }
             }
             if Orders.can-print: IconButton {
                 icon: Icons.printer;
                 filled: true;
-                size: 48px * Theme.density;
+                size: 46px * Theme.density;
                 enabled: !Orders.busy;
                 clicked => { Orders.print(); }
             }
@@ -427,13 +436,13 @@ component DetailPanel inherits Card {
                 icon: Icons.circle-x;
                 tint: Theme.danger;
                 filled: true;
-                size: 48px * Theme.density;
+                size: 46px * Theme.density;
                 enabled: !Orders.busy;
                 clicked => { Orders.cancel-ask(); }
             }
             Rectangle { horizontal-stretch: 1; }
             if Orders.primary != "": Button {
-                h: 48px * Theme.density;
+                h: 46px * Theme.density;
                 min-width: 120px;
                 horizontal-stretch: 1;
                 text: Orders.primary-label;
@@ -451,8 +460,8 @@ component CancelSheet inherits Rectangle {
     background: Theme.scrim;
     TouchArea { clicked => { Orders.cancel-close(); } }
     Card {
-        width: min(480px, parent.width - 40px);
-        height: body.preferred-height;
+        width: min(470px * Theme.zoom, parent.width - 40px);
+        height: min(body.preferred-height, parent.height - 32px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         drop-shadow-blur: Theme.shadow-blur * 2;
@@ -550,8 +559,8 @@ component CourierSheet inherits Rectangle {
     background: Theme.scrim;
     TouchArea { clicked => { Orders.courier-close(); } }
     Card {
-        width: 460px;
-        height: min(560px, parent.height - 40px);
+        width: min(450px * Theme.zoom, parent.width - 40px);
+        height: min(540px * Theme.zoom, parent.height - 40px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         drop-shadow-blur: Theme.shadow-blur * 2;
@@ -602,13 +611,13 @@ component CourierSheet inherits Rectangle {
 export component OrdersScreen inherits Rectangle {
     background: Theme.canvas;
     HorizontalLayout {
-        padding: 14px;
-        spacing: 14px;
+        padding: 10px * Theme.density;
+        spacing: 10px * Theme.density;
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 14px;
+            spacing: 10px * Theme.density;
             HorizontalLayout {
-                spacing: 10px;
+                spacing: 8px * Theme.density;
                 for f[i] in Orders.filters: VerticalLayout {
                     alignment: center;
                     FilterPill {
@@ -619,7 +628,7 @@ export component OrdersScreen inherits Rectangle {
                 }
                 Rectangle { horizontal-stretch: 1; }
                 SearchBox {
-                    width: 280px * Theme.density;
+                    width: 260px * Theme.content-scale;
                     placeholder: @tr("Number, phone");
                     text <=> Orders.query;
                     edited(t) => { Orders.search(t); }
@@ -633,7 +642,7 @@ export component OrdersScreen inherits Rectangle {
             }
             if Orders.rows.length > 0 && Orders.board-mode: HorizontalLayout {
                 vertical-stretch: 1;
-                spacing: 12px;
+                spacing: 10px * Theme.density;
                 BoardColumn {
                     horizontal-stretch: 1;
                     title: @tr("New");
@@ -658,7 +667,7 @@ export component OrdersScreen inherits Rectangle {
             }
             if Orders.rows.length > 0 && !Orders.board-mode: OrderGrid { vertical-stretch: 1; }
         }
-        DetailPanel { width: 400px * Theme.density; }
+        DetailPanel { width: 372px * Theme.content-scale; }
     }
     if Orders.cancel-open: CancelSheet { }
     if Orders.couriers-open: CourierSheet { }

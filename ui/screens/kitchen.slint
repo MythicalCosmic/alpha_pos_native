@@ -7,9 +7,9 @@ import { EmptyState } from "../components/status.slint";
 component ItemRow inherits Pressable {
     in property <KitchenItem> data;
     press-scale: false;
-    height: max(48px, col.preferred-height + 16px);
+    height: max(44px * Theme.density, col.preferred-height + 14px * Theme.density);
     border-radius: Theme.radius-m;
-    background: root.pressed ? Theme.sunken : (root.data.ready ? Theme.success-soft : transparent);
+    background: root.pressed ? Theme.sunken : (root.data.ready ? Theme.success-soft : (root.hovered && root.enabled ? Theme.sunken.with-alpha(60%) : transparent));
     animate background { duration: Theme.quick; }
     HorizontalLayout {
         padding-left: 10px;
@@ -18,10 +18,10 @@ component ItemRow inherits Pressable {
         Text {
             text: root.data.qty + "×";
             color: root.data.ready ? Theme.text-3 : Theme.text;
-            font-size: Theme.fs-headline;
+            font-size: Theme.fs-title + 2px;
             font-weight: 800;
             vertical-alignment: center;
-            min-width: 34px;
+            min-width: 32px * Theme.density;
         }
         col := VerticalLayout {
             horizontal-stretch: 1;
@@ -30,7 +30,7 @@ component ItemRow inherits Pressable {
             Text {
                 text: root.data.name;
                 color: root.data.ready ? Theme.text-3 : Theme.text;
-                font-size: Theme.fs-title;
+                font-size: Theme.fs-body + 1px;
                 font-weight: 700;
                 wrap: word-wrap;
             }
@@ -45,13 +45,13 @@ component ItemRow inherits Pressable {
         VerticalLayout {
             alignment: center;
             Rectangle {
-                width: 26px;
-                height: 26px;
-                border-radius: 13px;
+                width: 24px * Theme.density;
+                height: self.width;
+                border-radius: self.width / 2;
                 border-width: root.data.ready ? 0px : 2px;
                 border-color: Theme.line-strong;
                 background: root.data.ready ? Theme.success : transparent;
-                if root.data.ready: Image { source: Icons.check; colorize: #FFFFFF; width: 16px; height: 16px; }
+                if root.data.ready: Image { source: Icons.check; colorize: #FFFFFF; width: 15px * Theme.density; height: self.width; }
             }
         }
     }
@@ -66,19 +66,19 @@ component Ticket inherits Card {
     clip: true;
     VerticalLayout {
         Rectangle {
-            height: root.data.priority && !root.data.done ? 112px : 90px;
+            height: (root.data.priority && !root.data.done ? 98px : 78px) * Theme.content-scale;
             background: root.head;
             VerticalLayout {
-                padding-left: 16px;
-                padding-right: 16px;
+                padding-left: 14px * Theme.density;
+                padding-right: 14px * Theme.density;
                 alignment: center;
-                spacing: 4px;
+                spacing: 3px;
                 HorizontalLayout {
                     Text {
                         horizontal-stretch: 1;
                         text: "#" + root.data.number;
                         color: root.on-head;
-                        font-size: Theme.fs-display + 2px;
+                        font-size: Theme.fs-display;
                         font-weight: 800;
                         vertical-alignment: center;
                     }
@@ -134,45 +134,63 @@ component Ticket inherits Card {
                 animate width { duration: Theme.base; }
             }
         }
-        items := Flickable {
+        // The dishes; when they do not all fit, the cut edge says there is more
+        // (swipe or scroll the ticket).
+        Rectangle {
             vertical-stretch: 1;
-            // Without these the list's own height caps the Flickable and the
+            // Without these the list's own height caps the box and the
             // button rides up under the dishes.
             preferred-height: 100px;
             max-height: 100000px;
-            content-height: list.preferred-height + 12px;
-            list := VerticalLayout {
-                y: 6px;
-                width: items.width;
-                padding-left: 6px;
-                padding-right: 6px;
-                spacing: 2px;
-                for it in root.data.items: ItemRow {
-                    data: it;
-                    enabled: !root.data.done;
-                    clicked => { KitchenView.item-tap(root.data.id, it.id); }
-                }
-                if root.data.note != "": Rectangle {
-                    height: note.preferred-height + 16px;
-                    border-radius: Theme.radius-m;
-                    background: Theme.warning-soft;
-                    note := Text {
-                        x: 10px;
-                        width: parent.width - 20px;
-                        text: root.data.note;
-                        color: Theme.warning;
-                        font-size: Theme.fs-small + 0.5px;
-                        font-weight: 700;
-                        wrap: word-wrap;
+            items := Flickable {
+                width: parent.width;
+                height: parent.height;
+                content-height: list.preferred-height + 12px;
+                list := VerticalLayout {
+                    y: 6px;
+                    width: items.width;
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    spacing: 2px;
+                    for it in root.data.items: ItemRow {
+                        data: it;
+                        enabled: !root.data.done;
+                        clicked => { KitchenView.item-tap(root.data.id, it.id); }
                     }
+                    if root.data.note != "": Rectangle {
+                        height: note.preferred-height + 16px;
+                        border-radius: Theme.radius-m;
+                        background: Theme.warning-soft;
+                        note := Text {
+                            x: 10px;
+                            width: parent.width - 20px;
+                            text: root.data.note;
+                            color: Theme.warning;
+                            font-size: Theme.fs-small + 0.5px;
+                            font-weight: 700;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+            if items.content-height > items.height + 2px && items.content-y > items.height - items.content-height + 4px: Rectangle {
+                y: parent.height - self.height;
+                height: 34px * Theme.density;
+                background: @linear-gradient(180deg, Theme.surface.with-alpha(0%) 0%, Theme.surface 85%);
+                Image {
+                    y: parent.height - self.height - 4px;
+                    source: Icons.chevron-down;
+                    colorize: Theme.text-3;
+                    width: 18px * Theme.density;
+                    height: self.width;
                 }
             }
         }
         if !root.data.done: HorizontalLayout {
-            padding: 10px;
+            padding: 8px * Theme.density;
             Button {
                 horizontal-stretch: 1;
-                h: 54px * Theme.density;
+                h: 50px * Theme.density;
                 text: @tr("Ready");
                 icon: Icons.check-check;
                 kind: ButtonKind.primary;
@@ -182,10 +200,10 @@ component Ticket inherits Card {
         }
         // A wrong bump goes back to the cooks (the till allows it while unpaid).
         if root.data.done: HorizontalLayout {
-            padding: 10px;
+            padding: 8px * Theme.density;
             Button {
                 horizontal-stretch: 1;
-                h: 54px * Theme.density;
+                h: 50px * Theme.density;
                 text: root.data.can-reopen ? @tr("Back to cooking") : @tr("Paid: stays ready");
                 icon: Icons.rotate-ccw;
                 kind: ButtonKind.secondary;
@@ -221,10 +239,10 @@ export component KitchenScreen inherits Rectangle {
     // More tickets are on the next pages: no swiping, so a screen without
     // touch works with page buttons or a keyboard / bump bar.
     property <length> gap: 10px;
-    property <length> min-ticket: 264px * Theme.density;
+    property <length> min-ticket: 250px * Theme.content-scale;
     // About four dishes, the header and the button: 2 rows on a 900–1080
     // high screen, 1 on a 768 one.
-    property <length> min-cell: 290px * Theme.density;
+    property <length> min-cell: 280px * Theme.content-scale;
     property <bool> show-totals: KitchenView.tab == 0 && KitchenView.totals.length > 0;
     property <length> totals-h: root.show-totals ? 56px * Theme.density : 0px;
     property <length> board-h: root.height - 52px - 10px - root.totals-h;

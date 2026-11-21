@@ -18,8 +18,8 @@ component LoginFrame inherits Rectangle {
     HorizontalLayout {
         Rectangle {
             horizontal-stretch: 37;
-            min-width: 330px;
-            max-width: 500px;
+            min-width: 300px * Theme.density;
+            max-width: 460px * Theme.density;
             background: Theme.chrome;
             clip: true;
             // A warm glow rising from the corner.
@@ -32,17 +32,17 @@ component LoginFrame inherits Rectangle {
                 background: @radial-gradient(circle, Theme.accent.with-alpha(32%) 0%, Theme.accent.with-alpha(0%) 70%);
             }
             VerticalLayout {
-                padding: 36px;
-                padding-bottom: 26px;
-                spacing: 12px;
+                padding: 32px * Theme.density;
+                padding-bottom: 24px * Theme.density;
+                spacing: 10px * Theme.density;
                 HorizontalLayout {
                     spacing: 14px;
                     Rectangle {
-                        width: 58px;
-                        height: 58px;
-                        border-radius: 18px;
+                        width: 52px * Theme.density;
+                        height: self.width;
+                        border-radius: 16px * Theme.density;
                         background: Theme.accent;
-                        Text { text: "α"; color: Theme.text-on-accent; font-size: 38px; font-weight: 800; y: 4px; }
+                        Text { text: "α"; color: Theme.text-on-accent; font-size: 34px * Theme.density; font-weight: 800; y: 3.5px * Theme.density; }
                     }
                     VerticalLayout {
                         alignment: center;
@@ -52,16 +52,16 @@ component LoginFrame inherits Rectangle {
                     }
                 }
                 Rectangle { vertical-stretch: 1; }
-                Text { text: Session.clock; color: Theme.on-chrome; font-size: 88px; font-weight: 800; }
-                Text { text: Session.date; color: Theme.on-chrome-2; font-size: Theme.fs-title + 2px; font-weight: 600; }
+                Text { text: Session.clock; color: Theme.on-chrome; font-size: Theme.fs-hero * 1.75; font-weight: 800; }
+                Text { text: Session.date; color: Theme.on-chrome-2; font-size: Theme.fs-title + 1px; font-weight: 600; }
                 Rectangle { vertical-stretch: 1; }
                 // The till this PC talks to; a tap changes it.
                 HorizontalLayout {
                     Pressable {
-                        height: 44px;
+                        height: 40px * Theme.density;
                         width: addr.preferred-width + 28px;
-                        border-radius: 22px;
-                        background: self.pressed ? Theme.chrome-2.brighter(20%) : Theme.chrome-2;
+                        border-radius: self.height / 2;
+                        background: self.pressed ? Theme.chrome-2.darker(8%) : (self.hovered ? Theme.chrome-2.darker(4%) : Theme.chrome-2);
                         clicked => { Login.open-connect(); }
                         addr := HorizontalLayout {
                             padding-left: 14px;
@@ -84,13 +84,13 @@ component LoginFrame inherits Rectangle {
         }
         VerticalLayout {
             horizontal-stretch: 63;
-            padding: 36px;
-            padding-bottom: 24px;
-            spacing: 22px;
+            padding: 32px * Theme.density;
+            padding-bottom: 24px * Theme.density;
+            spacing: 18px * Theme.density;
             VerticalLayout {
-                spacing: 6px;
-                Text { text: root.title; color: Theme.text; font-size: Theme.fs-display + 2px; font-weight: 800; }
-                if root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; font-size: Theme.fs-title; }
+                spacing: 4px;
+                Text { text: root.title; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; wrap: word-wrap; }
+                if root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; font-size: Theme.fs-body + 1px; wrap: word-wrap; }
             }
             slot := Rectangle {
                 vertical-stretch: 1;
@@ -106,23 +106,23 @@ component StaffCard inherits Pressable {
     border-radius: Theme.radius-xl;
     background: self.pressed ? Theme.accent-soft : Theme.surface;
     border-width: 1px;
-    border-color: self.pressed ? Theme.accent : Theme.line;
-    drop-shadow-blur: Theme.motion > 0 ? 10px : 0px;
+    border-color: self.pressed ? Theme.accent : (self.hovered ? Theme.line-strong : Theme.line);
+    drop-shadow-blur: Theme.motion > 0 ? (self.hovered ? 14px : 8px) : 0px;
     drop-shadow-offset-y: 2px;
     drop-shadow-color: Theme.shadow;
-    animate background, border-color { duration: Theme.quick; }
+    animate background, border-color, drop-shadow-blur { duration: Theme.quick; }
     VerticalLayout {
-        padding: 14px;
-        spacing: 8px;
+        padding: 12px * Theme.density;
+        spacing: 6px * Theme.density;
         alignment: center;
         HorizontalLayout {
             alignment: center;
-            Avatar { name: root.data.initials; tone: root.data.tone; size: 76px; }
+            Avatar { name: root.data.initials; tone: root.data.tone; size: 62px * Theme.density; }
         }
         Text {
             text: root.data.name;
             color: Theme.text;
-            font-size: Theme.fs-title;
+            font-size: Theme.fs-body + 1px;
             font-weight: 750;
             horizontal-alignment: center;
             overflow: elide;
@@ -131,10 +131,10 @@ component StaffCard inherits Pressable {
             alignment: center;
             spacing: 6px;
             if root.data.on-shift: Rectangle {
-                width: 9px;
-                height: 9px;
+                width: 8px;
+                height: 8px;
                 y: (parent.height - self.height) / 2;
-                border-radius: 5px;
+                border-radius: 4px;
                 background: Theme.success;
             }
             Text {
@@ -152,9 +152,10 @@ export component StaffScreen inherits LoginFrame {
     title: Login.kitchen ? @tr("Who is in the kitchen?") : @tr("Who is at the till?");
     subtitle: @tr("Tap your name, then enter your PIN");
 
-    property <length> card-w: 176px;
-    property <length> card-h: 188px;
-    property <length> gap: 16px;
+    // Wide enough for a whole name; as many across as fit.
+    property <length> card-w: 196px * Theme.content-scale;
+    property <length> card-h: 164px * Theme.content-scale;
+    property <length> gap: 14px * Theme.density;
     property <int> cols: max(2, floor((root.slot-w + root.gap) / (root.card-w + root.gap)));
     property <length> w: (root.slot-w - (root.cols - 1) * root.gap) / root.cols;
 
@@ -205,6 +206,14 @@ export component StaffScreen inherits LoginFrame {
 export component PinScreen inherits LoginFrame {
     title: @tr("Enter your PIN");
     subtitle: "";
+    // Everything but the four rows of keys, then the keys share what is left
+    // (never under 48px, never over 70px at the design size). Worked out from
+    // the window's height: the step's own box takes its size from the keys.
+    property <length> spacing: 14px * Theme.density;
+    property <length> key-gap: 10px * Theme.density;
+    property <length> room: root.height - 56px * Theme.density - 18px * Theme.density - Theme.fs-display * 1.3;
+    property <length> others: 58px * Theme.density + 30px + 20px + Theme.control-h-l + 5 * root.spacing + 3 * root.key-gap;
+    property <length> key-h: max(48px, min(70px * Theme.density, (root.room - root.others) / 4));
 
     // The physical keyboard works too: digits, Backspace, Enter, Escape.
     keys := FocusScope {
@@ -228,14 +237,14 @@ export component PinScreen inherits LoginFrame {
         height: root.slot-h;
         alignment: center;
         VerticalLayout {
-            preferred-width: 380px;
-            max-width: 380px;
+            preferred-width: 360px * Theme.density;
+            max-width: 360px * Theme.density;
             alignment: center;
-            spacing: 16px;
+            spacing: root.spacing;
             // Who is signing in; "Not you?" goes back to the names.
             HorizontalLayout {
                 spacing: 14px;
-                Avatar { name: Login.picked-initials; tone: Login.picked-tone; size: 64px; y: (parent.height - self.height) / 2; }
+                Avatar { name: Login.picked-initials; tone: Login.picked-tone; size: 58px * Theme.density; y: (parent.height - self.height) / 2; }
                 VerticalLayout {
                     alignment: center;
                     spacing: 2px;
@@ -261,17 +270,17 @@ export component PinScreen inherits LoginFrame {
             }
             // The PIN as dots; a wrong one shakes.
             Rectangle {
-                height: 34px;
+                height: 30px;
                 HorizontalLayout {
                     x: (parent.width - self.width) / 2 + Login.shake-x;
                     width: self.preferred-width;
-                    spacing: 20px;
+                    spacing: 18px;
                     animate x { duration: 420ms * Theme.motion; easing: ease-out-elastic; }
                     for i in max(Login.pin-max, Login.pin-length): Rectangle {
-                        width: 22px;
-                        height: 22px;
-                        y: 6px;
-                        border-radius: 11px;
+                        width: 20px;
+                        height: 20px;
+                        y: 5px;
+                        border-radius: 10px;
                         background: i < Login.pin-length ? (Login.error != "" ? Theme.danger : Theme.accent) : transparent;
                         border-width: 2.5px;
                         border-color: Login.error != "" ? Theme.danger : (i < Login.pin-length ? Theme.accent : Theme.line-strong);
@@ -288,26 +297,26 @@ export component PinScreen inherits LoginFrame {
                 height: 20px;
             }
             GridLayout {
-                spacing: 12px;
+                spacing: root.key-gap;
                 Row {
-                    PadKey { label: "1"; height: 74px; clicked => { Login.digit("1"); } }
-                    PadKey { label: "2"; height: 74px; clicked => { Login.digit("2"); } }
-                    PadKey { label: "3"; height: 74px; clicked => { Login.digit("3"); } }
+                    PadKey { label: "1"; height: root.key-h; clicked => { Login.digit("1"); } }
+                    PadKey { label: "2"; height: root.key-h; clicked => { Login.digit("2"); } }
+                    PadKey { label: "3"; height: root.key-h; clicked => { Login.digit("3"); } }
                 }
                 Row {
-                    PadKey { label: "4"; height: 74px; clicked => { Login.digit("4"); } }
-                    PadKey { label: "5"; height: 74px; clicked => { Login.digit("5"); } }
-                    PadKey { label: "6"; height: 74px; clicked => { Login.digit("6"); } }
+                    PadKey { label: "4"; height: root.key-h; clicked => { Login.digit("4"); } }
+                    PadKey { label: "5"; height: root.key-h; clicked => { Login.digit("5"); } }
+                    PadKey { label: "6"; height: root.key-h; clicked => { Login.digit("6"); } }
                 }
                 Row {
-                    PadKey { label: "7"; height: 74px; clicked => { Login.digit("7"); } }
-                    PadKey { label: "8"; height: 74px; clicked => { Login.digit("8"); } }
-                    PadKey { label: "9"; height: 74px; clicked => { Login.digit("9"); } }
+                    PadKey { label: "7"; height: root.key-h; clicked => { Login.digit("7"); } }
+                    PadKey { label: "8"; height: root.key-h; clicked => { Login.digit("8"); } }
+                    PadKey { label: "9"; height: root.key-h; clicked => { Login.digit("9"); } }
                 }
                 Row {
-                    PadKey { icon: Icons.x; quiet: true; height: 74px; clicked => { Login.clear-pin(); } }
-                    PadKey { label: "0"; height: 74px; clicked => { Login.digit("0"); } }
-                    PadKey { icon: Icons.delete; quiet: true; height: 74px; clicked => { Login.backspace(); } }
+                    PadKey { icon: Icons.x; quiet: true; height: root.key-h; clicked => { Login.clear-pin(); } }
+                    PadKey { label: "0"; height: root.key-h; clicked => { Login.digit("0"); } }
+                    PadKey { icon: Icons.delete; quiet: true; height: root.key-h; clicked => { Login.backspace(); } }
                 }
             }
             Button {
@@ -332,7 +341,7 @@ export component ConnectScreen inherits LoginFrame {
         alignment: start;
         spacing: 14px;
         Rectangle {
-            height: 56px;
+            height: 52px * Theme.density;
             border-radius: Theme.radius-m;
             background: Theme.surface;
             border-width: 1px;
@@ -343,7 +352,7 @@ export component ConnectScreen inherits LoginFrame {
                 width: parent.width - 32px;
                 text: Login.server;
                 color: Theme.text;
-                font-size: Theme.fs-title + 2px;
+                font-size: Theme.fs-title + 1px;
                 single-line: true;
                 vertical-alignment: center;
                 accepted => { Login.connect(self.text); }
@@ -375,8 +384,8 @@ export component OpenShiftAsk inherits Rectangle {
     background: Theme.scrim;
     TouchArea { }
     Rectangle {
-        width: min(parent.width - 32px, 520px);
-        height: min(parent.height - 32px, 440px);
+        width: min(parent.width - 32px, 500px * Theme.zoom);
+        height: min(parent.height - 32px, 420px * Theme.zoom);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: Theme.radius-xl;
@@ -384,19 +393,19 @@ export component OpenShiftAsk inherits Rectangle {
         drop-shadow-blur: Theme.shadow-blur * 2;
         drop-shadow-color: Theme.shadow;
         VerticalLayout {
-            padding: 26px;
-            spacing: 14px;
+            padding: 24px * Theme.density;
+            spacing: 12px * Theme.density;
             HorizontalLayout {
                 alignment: center;
                 Rectangle {
-                    width: 64px;
-                    height: 64px;
-                    border-radius: 32px;
+                    width: 58px * Theme.density;
+                    height: self.width;
+                    border-radius: self.width / 2;
                     background: Theme.accent-soft;
-                    Image { source: Icons.wallet; colorize: Theme.accent-text; width: 30px; height: 30px; }
+                    Image { source: Icons.wallet; colorize: Theme.accent-text; width: 28px * Theme.density; height: self.width; }
                 }
             }
-            Text { text: @tr("Open a new shift?"); color: Theme.text; font-size: Theme.fs-headline + 6px; font-weight: 800; horizontal-alignment: center; wrap: word-wrap; }
+            Text { text: @tr("Open a new shift?"); color: Theme.text; font-size: Theme.fs-headline + 4px; font-weight: 800; horizontal-alignment: center; wrap: word-wrap; }
             Text {
                 text: Login.picked-name + " · " + Login.picked-role;
                 color: Theme.text-2;
@@ -428,10 +437,10 @@ export component OpenShiftAsk inherits Rectangle {
             Rectangle { vertical-stretch: 1; }
             HorizontalLayout {
                 spacing: 10px;
-                Button { horizontal-stretch: 1; h: 56px * Theme.density; text: @tr("Not now"); clicked => { Login.open-shift-no(); } }
+                Button { horizontal-stretch: 1; h: Theme.control-h-l; text: @tr("Not now"); clicked => { Login.open-shift-no(); } }
                 Button {
                     horizontal-stretch: 1;
-                    h: 56px * Theme.density;
+                    h: Theme.control-h-l;
                     text: @tr("Open the shift");
                     icon: Icons.lock-open;
                     kind: ButtonKind.primary;

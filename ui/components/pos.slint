@@ -55,57 +55,57 @@ export component CategoryItem inherits Pressable {
     in property <bool> selected;
     // The category's colour on its icon; chosen, the item takes the colour:
     // softly on the light frame, solid on a dark one.
-    height: 88px * Theme.density;
+    height: 76px * Theme.content-scale;
     border-radius: Theme.radius-l;
-    background: root.selected ? (Theme.chrome-dark ? root.data.tone.darker(18%) : root.data.tone.with-alpha(14%)) : (root.pressed ? Theme.chrome-2 : transparent);
+    background: root.selected ? (Theme.chrome-dark ? root.data.tone.darker(18%) : root.data.tone.with-alpha(14%)) : (root.pressed ? Theme.chrome-2 : (root.hovered ? Theme.chrome-2.with-alpha(70%) : transparent));
     animate background { duration: Theme.quick; }
 
     VerticalLayout {
-        padding: 8px;
-        spacing: 6px;
+        padding: 6px;
+        spacing: 5px * Theme.density;
         alignment: center;
         HorizontalLayout {
             alignment: center;
             Rectangle {
-                width: 40px * Theme.density;
-                height: 40px * Theme.density;
-                border-radius: 13px;
+                width: 34px * Theme.density;
+                height: self.width;
+                border-radius: 11px * Theme.density;
                 background: root.selected && Theme.chrome-dark ? #FFFFFF2E : root.data.tone;
                 Image {
                     source: root.data.icon;
                     colorize: #FFFFFF;
-                    width: 21px * Theme.density;
-                    height: 21px * Theme.density;
+                    width: 18px * Theme.density;
+                    height: self.width;
                 }
             }
         }
         Text {
             text: root.data.name;
             color: root.selected ? (Theme.chrome-dark ? #FFFFFF : root.data.tone.darker(35%)) : Theme.on-chrome;
-            font-size: Theme.fs-small;
+            font-size: Theme.fs-caption + 0.5px;
             font-weight: root.selected ? 750 : 600;
             horizontal-alignment: center;
             wrap: word-wrap;
             overflow: elide;
-            max-height: Theme.fs-small * 2.6;
+            max-height: (Theme.fs-caption + 0.5px) * 2.5;
         }
     }
     // The chosen one is marked on the rail's edge too.
     if root.selected && !Theme.chrome-dark: Rectangle {
         x: 0px;
-        y: 16px;
+        y: 14px;
         width: 4px;
-        height: parent.height - 32px;
+        height: parent.height - 28px;
         border-radius: 2px;
         background: root.data.tone;
     }
     // The count, quietly, in the corner.
     Text {
-        x: parent.width - self.width - 8px;
-        y: 6px;
+        x: parent.width - self.width - 7px;
+        y: 5px;
         text: root.data.count;
         color: root.selected && Theme.chrome-dark ? #FFFFFFB3 : Theme.on-chrome-2;
-        font-size: Theme.fs-caption - 1px;
+        font-size: Theme.fs-caption - 1.5px;
         font-weight: 650;
     }
 }
@@ -138,10 +138,10 @@ export component ProductTile inherits Pressable {
     clip: true;
     enabled: !root.data.sold-out;
     opacity: root.data.sold-out ? 0.45 : 1;
-    drop-shadow-blur: Theme.motion > 0 ? (root.style == 2 ? 8px : 6px) : 0px;
+    drop-shadow-blur: Theme.motion > 0 ? (root.style == 2 ? 8px : (root.hovered && root.enabled ? 10px : 5px)) : 0px;
     drop-shadow-offset-y: 2px;
-    drop-shadow-color: root.style == 2 ? root.data.tone.darker(50%).with-alpha(28%) : Theme.shadow.with-alpha(10%);
-    animate background, border-color { duration: Theme.quick; }
+    drop-shadow-color: root.style == 2 ? root.data.tone.darker(50%).with-alpha(28%) : Theme.shadow.with-alpha(root.hovered && root.enabled ? 22% : 10%);
+    animate background, border-color, drop-shadow-blur { duration: Theme.quick; }
 
     if root.has-photo: Image {
         x: 0px;
@@ -156,26 +156,68 @@ export component ProductTile inherits Pressable {
         background: root.pressed ? (root.style == 2 ? #00000030 : Theme.text.with-alpha(7%)) : transparent;
         animate background { duration: Theme.quick; }
     }
+    property <length> inset: 11px * Theme.density;
+    // How many the order has, in the corner.
+    property <length> count-size: 28px * Theme.density;
     VerticalLayout {
-        padding: 12px * Theme.density;
-        padding-top: (root.has-photo ? root.height * 0.55 : 0px) + 12px * Theme.density;
-        spacing: 6px * Theme.density;
-        // The category's colour badge, and how many the order has.
+        padding: root.inset;
+        padding-top: (root.has-photo ? root.height * 0.55 : 0px) + root.inset;
+        // The name keeps clear of the count in the corner.
+        padding-right: root.chosen && !root.data.sold-out ? root.inset + root.count-size + 2px : root.inset;
+        spacing: 4px * Theme.density;
+        Text {
+            text: root.data.name;
+            color: root.ink;
+            font-size: Theme.fs-body;
+            font-weight: 700;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: top;
+            vertical-stretch: 1;
+        }
         HorizontalLayout {
-            height: 30px * Theme.density;
             spacing: 6px;
-            if root.style != 2: Rectangle {
-                width: 30px * Theme.density;
-                border-radius: 9px;
-                background: root.data.tone;
-                Image { source: root.data.icon; colorize: #FFFFFF; width: 17px * Theme.density; height: 17px * Theme.density; }
+            // Sold out: the word where the price goes (it cannot be ordered,
+            // and a long word like «Закончилось» has no room beside a price).
+            if root.data.sold-out: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: so.preferred-width + 16px;
+                    height: 22px * Theme.density;
+                    border-radius: self.height / 2;
+                    background: Theme.dark ? #FFFFFF33 : #00000099;
+                    so := Text { text: @tr("Sold out"); color: #FFFFFF; font-size: Theme.fs-caption; font-weight: 750; }
+                }
             }
-            if root.data.sizes > 1: VerticalLayout {
+            if root.show-price && !root.data.sold-out: Text {
+                text: root.data.member-price != "" ? root.data.member-price : root.data.price;
+                color: root.ink;
+                font-size: Theme.fs-title;
+                font-weight: 800;
+                vertical-alignment: center;
+            }
+            // A member's price: the usual one crossed out beside it.
+            if root.show-price && !root.data.sold-out && root.data.member-price != "": VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 19px * Theme.density;
+                    width: mp.preferred-width + 12px;
+                    border-radius: self.height / 2;
+                    background: Theme.coin;
+                    mp := Text { text: root.data.price; color: #2A1D00; font-size: Theme.fs-caption; font-weight: 700; }
+                    // Crossed out: the price a non-member pays.
+                    Rectangle { x: 5px; width: parent.width - 10px; height: 1.5px; background: #2A1D00; }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            // "3 sizes", or the category's colour badge (left out beside a
+            // member's price, which needs the room).
+            if !root.data.sold-out && root.data.sizes > 1: VerticalLayout {
                 alignment: center;
                 Rectangle {
                     height: 22px * Theme.density;
                     width: sz.preferred-width + 14px;
-                    border-radius: 11px * Theme.density;
+                    border-radius: self.height / 2;
                     background: root.style == 2 ? #FFFFFF33 : (root.style == 1 ? root.data.tone.with-alpha(25%) : Theme.sunken);
                     sz := Text {
                         text: @tr("{} sizes", root.data.sizes);
@@ -185,66 +227,36 @@ export component ProductTile inherits Pressable {
                     }
                 }
             }
-            Rectangle { horizontal-stretch: 1; }
-            if root.chosen: Rectangle {
-                property <float> pop: 0;
-                width: max(30px * Theme.density, count.preferred-width + 14px);
-                border-radius: 15px * Theme.density;
-                background: root.style == 2 ? #FFFFFF : Theme.accent;
-                transform-scale-x: 60% + 40% * self.pop;
-                transform-scale-y: 60% + 40% * self.pop;
-                animate transform-scale-x, transform-scale-y { duration: Theme.base; easing: cubic-bezier(0.3, 1.6, 0.5, 1); }
-                init => { self.pop = 1; }
-                count := Text {
-                    text: root.data.in-cart;
-                    color: root.style == 2 ? root.tone-lo : Theme.text-on-accent;
-                    font-size: Theme.fs-body;
-                    font-weight: 850;
-                }
-            }
-        }
-        Text {
-            text: root.data.name;
-            color: root.ink;
-            font-size: Theme.fs-body + 0.5px;
-            font-weight: 700;
-            wrap: word-wrap;
-            overflow: elide;
-            vertical-alignment: top;
-            vertical-stretch: 1;
-        }
-        HorizontalLayout {
-            spacing: 6px;
-            if root.show-price: Text {
-                text: root.data.member-price != "" ? root.data.member-price : root.data.price;
-                color: root.ink;
-                font-size: Theme.fs-title;
-                font-weight: 800;
-                vertical-alignment: center;
-            }
-            // A member's price: the usual one crossed out beside it.
-            if root.show-price && root.data.member-price != "": VerticalLayout {
+            if !root.data.sold-out && root.data.sizes <= 1 && root.style != 2 && root.data.member-price == "": VerticalLayout {
                 alignment: center;
                 Rectangle {
-                    height: 20px;
-                    width: mp.preferred-width + 12px;
-                    border-radius: 10px;
-                    background: Theme.coin;
-                    mp := Text { text: root.data.price; color: #2A1D00; font-size: Theme.fs-caption; font-weight: 700; }
-                    // Crossed out: the price a non-member pays.
-                    Rectangle { x: 5px; width: parent.width - 10px; height: 1.5px; background: #2A1D00; }
+                    width: 24px * Theme.density;
+                    height: self.width;
+                    border-radius: 7px * Theme.density;
+                    background: root.data.tone;
+                    Image { source: root.data.icon; colorize: #FFFFFF; width: 14px * Theme.density; height: self.width; }
                 }
             }
         }
     }
-    if root.data.sold-out: Rectangle {
-        x: parent.width - self.width - 10px;
-        y: 10px;
-        width: so.preferred-width + 16px;
-        height: 24px;
-        border-radius: 12px;
-        background: #000000A0;
-        so := Text { text: @tr("Sold out"); color: #FFFFFF; font-size: Theme.fs-caption; font-weight: 750; }
+    if root.chosen && !root.data.sold-out: Rectangle {
+        property <float> pop: 0;
+        x: parent.width - self.width - root.inset + 3px;
+        y: root.inset - 3px;
+        height: root.count-size;
+        width: max(self.height, count.preferred-width + 14px);
+        border-radius: self.height / 2;
+        background: root.style == 2 ? #FFFFFF : Theme.accent;
+        transform-scale-x: 60% + 40% * self.pop;
+        transform-scale-y: 60% + 40% * self.pop;
+        animate transform-scale-x, transform-scale-y { duration: Theme.base; easing: cubic-bezier(0.3, 1.6, 0.5, 1); }
+        init => { self.pop = 1; }
+        count := Text {
+            text: root.data.in-cart;
+            color: root.style == 2 ? root.tone-lo : Theme.text-on-accent;
+            font-size: Theme.fs-body;
+            font-weight: 850;
+        }
     }
 }
 
@@ -253,8 +265,8 @@ export component QtyStepper inherits Rectangle {
     in property <bool> locked: false;
     callback minus();
     callback plus();
-    height: 44px * Theme.density;
-    width: 136px * Theme.density;
+    height: 38px * Theme.density;
+    width: 116px * Theme.density;
     border-radius: Theme.radius-m;
     background: Theme.sunken;
     HorizontalLayout {
@@ -262,7 +274,7 @@ export component QtyStepper inherits Rectangle {
         IconButton {
             icon: root.qty <= 1 ? Icons.trash-2 : Icons.minus;
             size: root.height - 4px;
-            icon-size: 18px;
+            icon-size: 17px * Theme.density;
             tint: root.qty <= 1 ? Theme.danger : Theme.text;
             enabled: !root.locked;
             clicked => { root.minus(); }
@@ -270,7 +282,7 @@ export component QtyStepper inherits Rectangle {
         Text {
             text: root.qty;
             color: Theme.text;
-            font-size: Theme.fs-title;
+            font-size: Theme.fs-body + 1px;
             font-weight: 800;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -279,7 +291,7 @@ export component QtyStepper inherits Rectangle {
         IconButton {
             icon: Icons.plus;
             size: root.height - 4px;
-            icon-size: 18px;
+            icon-size: 17px * Theme.density;
             tint: Theme.text;
             enabled: !root.locked;
             clicked => { root.plus(); }
@@ -308,11 +320,12 @@ export component TicketLine inherits Rectangle {
 
     layout := HorizontalLayout {
         x: (1 - root.shown) * 28px;
-        padding: 10px;
-        padding-right: 8px;
+        padding: 7px * Theme.density;
+        padding-left: 10px;
+        padding-right: 6px;
         spacing: 10px;
         VerticalLayout {
-            spacing: 3px;
+            spacing: 2px;
             alignment: center;
             horizontal-stretch: 1;
             HorizontalLayout {
@@ -326,7 +339,7 @@ export component TicketLine inherits Rectangle {
                 Text {
                     text: root.data.name;
                     color: Theme.text;
-                    font-size: Theme.fs-body + 0.5px;
+                    font-size: Theme.fs-body;
                     font-weight: 700;
                     wrap: word-wrap;
                     horizontal-stretch: 1;
@@ -345,12 +358,12 @@ export component TicketLine inherits Rectangle {
             }
         }
         VerticalLayout {
-            spacing: 6px;
+            spacing: 4px * Theme.density;
             alignment: center;
             Text {
                 text: root.data.total;
                 color: Theme.text;
-                font-size: Theme.fs-body + 1px;
+                font-size: Theme.fs-body;
                 font-weight: 800;
                 horizontal-alignment: right;
             }
@@ -364,8 +377,8 @@ export component TicketLine inherits Rectangle {
                 alignment: end;
                 IconButton {
                     icon: Icons.trash-2;
-                    size: 44px * Theme.density;
-                    icon-size: 18px;
+                    size: 38px * Theme.density;
+                    icon-size: 17px * Theme.density;
                     tint: Theme.danger;
                     clicked => { root.minus(); }
                 }
@@ -382,7 +395,7 @@ export component MemberSlot inherits Rectangle {
     callback detach();
     callback type-code();
 
-    height: root.member.attached ? 96px * Theme.density : 52px * Theme.density;
+    height: root.member.attached ? 80px * Theme.content-scale : 46px * Theme.content-scale;
     animate height { duration: Theme.base; easing: ease-out; }
     border-radius: Theme.radius-l;
     clip: true;
@@ -394,16 +407,16 @@ export component MemberSlot inherits Rectangle {
         background: self.pressed ? Theme.sunken : Theme.surface;
         clicked => { root.type-code(); }
         HorizontalLayout {
-            padding-left: 14px;
+            padding-left: 12px;
             padding-right: 14px;
             spacing: 10px;
             Rectangle {
-                width: 30px;
-                height: 30px;
+                width: 28px * Theme.density;
+                height: self.width;
                 y: (parent.height - self.height) / 2;
-                border-radius: 9px;
+                border-radius: 8px * Theme.density;
                 background: Theme.coin-soft;
-                Image { source: Icons.scan-line; colorize: Theme.coin.darker(30%); width: 17px; height: 17px; }
+                Image { source: Icons.scan-line; colorize: Theme.coin.darker(30%); width: 16px * Theme.density; height: self.width; }
             }
             VerticalLayout {
                 alignment: center;
@@ -440,9 +453,11 @@ export component MemberSlot inherits Rectangle {
         border-color: Theme.coin.with-alpha(45%);
         clicked => { root.open-member(); }
         VerticalLayout {
-            padding: 12px;
+            padding: 9px * Theme.density;
             padding-left: 14px;
-            spacing: 6px;
+            padding-right: 10px;
+            spacing: 3px * Theme.density;
+            alignment: center;
             HorizontalLayout {
                 spacing: 8px;
                 Text {
@@ -472,11 +487,11 @@ export component MemberSlot inherits Rectangle {
                 spacing: 14px;
                 HorizontalLayout {
                     spacing: 5px;
-                    Image { source: Icons.coins; colorize: Theme.coin.darker(25%); width: 17px; image-fit: contain; }
+                    Image { source: Icons.coins; colorize: Theme.coin.darker(25%); width: 16px * Theme.density; image-fit: contain; }
                     Text {
                         text: root.member.balance;
                         color: Theme.text;
-                        font-size: Theme.fs-headline;
+                        font-size: Theme.fs-title + 2px;
                         font-weight: 800;
                         vertical-alignment: center;
                     }
