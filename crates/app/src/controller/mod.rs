@@ -205,6 +205,7 @@ pub struct App {
     print_tick: Timer,
     preview_soon: Timer,
     kitchen_tick: Timer,
+    kitchen_clock: Timer,
     licence_tick: Timer,
     update_tick: Timer,
     kitchen_soon: Timer,
@@ -282,6 +283,7 @@ impl App {
             print_tick: Timer::default(),
             preview_soon: Timer::default(),
             kitchen_tick: Timer::default(),
+            kitchen_clock: Timer::default(),
             licence_tick: Timer::default(),
             update_tick: Timer::default(),
             kitchen_soon: Timer::default(),
@@ -523,11 +525,10 @@ fn method_tone(code: &str) -> slint::Color {
     })
 }
 
-/// "998901234567" -> "+998 90 *** 45 67". Only the digits are read, so a
-/// number typed with a stray letter (a Cyrillic "о" for zero) cannot cut a
-/// character in half.
+/// "998901234567" -> "+998 90 123 45 67": the whole number, so the cashier
+/// can read it out or call it back (the owner asked for no hidden digits).
 fn mask_phone(phone: &str) -> String {
-    crate::receipts::masked(phone)
+    crate::receipts::pretty_phone(phone)
 }
 
 /// Seconds since 1970 in Tashkent (UTC+5, no daylight saving), without a

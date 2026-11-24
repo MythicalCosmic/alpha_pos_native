@@ -34,12 +34,26 @@ component ItemRow inherits Pressable {
                 font-weight: 700;
                 wrap: word-wrap;
             }
-            if root.data.detail != "": Text {
-                text: root.data.detail;
-                color: root.data.ready ? Theme.text-3 : Theme.warning;
-                font-size: Theme.fs-small;
-                font-weight: 650;
-                wrap: word-wrap;
+            // The cashier's note for this dish, set apart so it is not missed.
+            if root.data.detail != "": Rectangle {
+                border-radius: 6px;
+                background: root.data.ready ? transparent : Theme.warning-soft;
+                HorizontalLayout {
+                    padding-left: 7px;
+                    padding-right: 7px;
+                    padding-top: 3px;
+                    padding-bottom: 3px;
+                    spacing: 6px;
+                    Image { source: Icons.sticky-note; colorize: root.data.ready ? Theme.text-3 : Theme.warning; width: 14px * Theme.density; image-fit: contain; }
+                    Text {
+                        text: root.data.detail;
+                        color: root.data.ready ? Theme.text-3 : Theme.warning.darker(25%);
+                        font-size: Theme.fs-body;
+                        font-weight: 750;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                }
             }
         }
         VerticalLayout {

@@ -303,9 +303,12 @@ export component QtyStepper inherits Rectangle {
 export component TicketLine inherits Rectangle {
     in property <LineData> data;
     in property <bool> selected;
+    // The dish's kitchen note can still change (the order is not sent yet).
+    in property <bool> can-note: false;
     callback tapped();
     callback minus();
     callback plus();
+    callback note();
 
     property <float> shown: root.data.fresh ? 0 : 1;
     init => { self.shown = 1; }
@@ -345,11 +348,32 @@ export component TicketLine inherits Rectangle {
                     horizontal-stretch: 1;
                 }
             }
-            if root.data.detail != "": Text {
-                text: root.data.detail;
-                color: Theme.text-3;
-                font-size: Theme.fs-small;
-                wrap: word-wrap;
+            // The kitchen note: what was written, or a tap to write one.
+            if root.data.detail != "" || root.can-note: Pressable {
+                height: nr.preferred-height + 6px;
+                border-radius: Theme.radius-s;
+                background: self.pressed && root.can-note ? Theme.sunken : transparent;
+                enabled: root.can-note;
+                clicked => { root.note(); }
+                nr := HorizontalLayout {
+                    y: 3px;
+                    height: self.preferred-height;
+                    spacing: 5px;
+                    Image {
+                        source: Icons.pencil;
+                        colorize: root.data.detail != "" ? Theme.warning : Theme.text-3;
+                        width: 13px * Theme.density;
+                        image-fit: contain;
+                    }
+                    Text {
+                        text: root.data.detail != "" ? root.data.detail : @tr("Note for this dish");
+                        color: root.data.detail != "" ? Theme.warning.darker(20%) : Theme.text-3;
+                        font-size: Theme.fs-small;
+                        font-weight: root.data.detail != "" ? 700 : 600;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                }
             }
             if root.data.qty > 1: Text {
                 text: root.data.qty + " × " + root.data.unit-price;

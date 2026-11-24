@@ -16,7 +16,7 @@ use slint::platform::Key;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, TimerMode, VecModel};
 
 use super::App;
-use super::orders::{age, ago, kind_index, kind_label, origin_label};
+use super::orders::{ago, kind_index, kind_label, origin_label};
 use crate::i18n::tr;
 use crate::worker::{Lane, spawn};
 use crate::{AppWindow, DishTotal, KitchenItem, KitchenTicket, KitchenView, Nav, Screen, Session};
@@ -47,6 +47,15 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
         k.on_key(move |text| weak.upgrade().is_some_and(|app| app.kitchen_key(&text)));
     }
 
+    // The tickets' clocks run by the second (drawn from what is already read).
+    let weak = Rc::downgrade(app);
+    app.kitchen_clock.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+        if let Some(app) = weak.upgrade()
+            && app.ui().global::<Nav>().get_screen() == Screen::Kitchen
+        {
+            app.render_kitchen();
+        }
+    });
     // Ages tick on, and a missed event is caught up.
     let weak = Rc::downgrade(app);
     app.kitchen_tick.start(TimerMode::Repeated, Duration::from_secs(20), move || {
@@ -56,6 +65,12 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
             app.refresh_kitchen();
         }
     });
+}
+
+/// How long an order has been cooking, as a running clock: "4:07", "1:12:30".
+fn clock(secs: i64) -> String {
+    let (h, m, s) = (secs / 3600, (secs / 60) % 60, secs % 60);
+    if h > 0 { format!("{h}:{m:02}:{s:02}") } else { format!("{m}:{s:02}") }
 }
 
 impl App {
@@ -178,7 +193,8 @@ impl App {
         let tickets: Vec<KitchenTicket> = orders
             .iter()
             .map(|o| {
-                let minutes = o.created_at.as_deref().and_then(time::parse).map_or(0, time::minutes_ago);
+                let secs = o.created_at.as_deref().and_then(time::parse).map_or(0, |t| (time::now() - t).max(0));
+                let minutes = secs / 60;
                 let ready = o.items.iter().filter(|i| i.is_ready).count();
                 let (kind, origin, cashier) = k.info.get(&o.id).cloned().unwrap_or((OrderType::Hall, Origin::Pos, String::new()));
                 KitchenTicket {
@@ -190,7 +206,7 @@ impl App {
                     id: o.id as i32,
                     number: o.number().into(),
                     priority: o.is_priority(),
-                    age: age(minutes).into(),
+                    age: clock(secs).into(),
                     late: if minutes >= 20 {
                         2
                     } else if minutes >= 10 {

@@ -58,6 +58,7 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
         app.add_product(id as i64);
     });
     on!(app, order, on_line_tapped, |app, key| app.select_line(key as u64));
+    on!(app, order, on_line_note, |app, key| app.open_line_note(key as u64));
     on!(app, order, on_line_minus, |app, key| app.line_minus(key as u64));
     on!(app, order, on_line_plus, |app, key| app.line_plus(key as u64));
     on!(app, order, on_pick_order_type, |app, i| app.pick_order_type(i));
@@ -757,6 +758,7 @@ impl App {
             OrderType::Delivery => 2,
         });
         // The customer's phone and address, and the kitchen note, on the ticket.
+        order.set_ticket_draft(t.is_draft());
         order.set_is_delivery(t.order_type == OrderType::Delivery);
         let phone = t.phone.as_deref().map(crate::receipts::pretty_phone).unwrap_or_default();
         let place = {

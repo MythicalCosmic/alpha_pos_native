@@ -149,6 +149,9 @@ export global OrderState {
     in-out property <[SizeOption]> size-options;
     callback pick-size(int);
     callback line-tapped(int);
+    // The ✎ under a dish: its kitchen note (only before the order is sent).
+    callback line-note(int);
+    in-out property <bool> ticket-draft: true;
     callback line-minus(int);
     callback line-plus(int);
     callback pick-order-type(int);

@@ -146,7 +146,7 @@ pub fn state(ui: &AppWindow, which: State) {
         MemberData {
             attached: true,
             name: s("Aziz Rahimov"),
-            phone: s("+998 90 *** 45 67"),
+            phone: s("+998 90 123 45 67"),
             level: s("Oltin"),
             level_tone: hex(0xF0B429),
             balance: s("1 240"),

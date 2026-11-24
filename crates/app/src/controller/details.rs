@@ -139,6 +139,12 @@ impl App {
         self.ui().global::<Details>().set_lines(ModelRc::new(VecModel::from(rows)));
     }
 
+    /// The details sheet opened on one dish's note (the ✎ under it).
+    pub(super) fn open_line_note(&self, key: u64) {
+        self.open_details();
+        self.details_pick(key);
+    }
+
     fn details_pick(&self, key: u64) {
         let note = self.s.borrow().ticket.line(key).map(|l| l.detail.clone()).unwrap_or_default();
         let ui = self.ui();

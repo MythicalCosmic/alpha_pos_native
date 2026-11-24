@@ -493,7 +493,7 @@ fn footer(doc: &mut Doc, order: &Order, ctx: &Context) {
             doc.text(note.to_string(), Style::NORMAL);
         }
         if let Some(phone) = phone {
-            doc.pair(tr("MIJOZ TEL", "ТЕЛ. КЛИЕНТА", "CUSTOMER PHONE").to_string(), masked(phone), Style::NORMAL.small());
+            doc.pair(tr("MIJOZ TEL", "ТЕЛ. КЛИЕНТА", "CUSTOMER PHONE").to_string(), pretty_phone(phone), Style::NORMAL.small());
         }
     }
     if ctx.member && d.coin_line {
@@ -542,12 +542,6 @@ pub fn pretty_phone(phone: &str) -> String {
     if d.len() == 12 && d.starts_with("998") { format!("+998 {} {} {} {}", &d[3..5], &d[5..8], &d[8..10], &d[10..12]) } else { phone.to_string() }
 }
 
-/// "998901234567" -> "+998 90 *** 45 67" (receipts leave the cafe). Only
-/// the digits are read: slicing the raw text could cut a letter in half.
-pub fn masked(phone: &str) -> String {
-    let d: String = phone.chars().filter(char::is_ascii_digit).collect();
-    if d.len() == 12 && d.starts_with("998") { format!("+998 {} *** {} {}", &d[3..5], &d[8..10], &d[10..12]) } else { phone.to_string() }
-}
 
 #[cfg(test)]
 mod tests {
@@ -556,11 +550,10 @@ mod tests {
     #[test]
     fn odd_phone_numbers_never_crash() {
         // A Cyrillic "о" typed for a zero: 11 characters, 12 bytes.
-        assert_eq!(masked("998901234о5"), "998901234о5");
         assert_eq!(pretty_phone("998901234о5"), "998901234о5");
-        assert_eq!(masked("+998 90 123 45 67"), "+998 90 *** 45 67");
-        assert_eq!(masked("998901234567"), "+998 90 *** 45 67");
-        assert_eq!(masked(""), "");
+        assert_eq!(pretty_phone("+998 90 123 45 67"), "+998 90 123 45 67");
+        assert_eq!(pretty_phone("998901234567"), "+998 90 123 45 67");
+        assert_eq!(pretty_phone(""), "");
     }
 
     fn ctx(design: &ReceiptDesign) -> Context<'_> {
