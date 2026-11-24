@@ -90,28 +90,28 @@ pub struct Palette {
     pub shadow: u32,
 }
 
-// Ember: warm paper to work on inside a charcoal frame, and the Smart Food
-// orange (white on it is 4.66:1) for the one main action. Green is for money
-// taken.
+// Day: the old till's cool, crisp neutrals (white cards on a grey-blue
+// canvas, hairline borders, near-black text), and the Smart Food orange
+// (white on it is 4.66:1) for the one main action. Green is for money taken.
 const DAY: Palette = Palette {
     dark: false,
-    canvas: 0xF4F2EE,
-    sunken: 0xEBE7E1,
+    canvas: 0xF4F6F8,
+    sunken: 0xECEFF3,
     surface: 0xFFFFFF,
     raised: 0xFFFFFF,
-    scrim: 0x110D0A99,
-    line: 0xE4DFD8,
-    line_strong: 0xCFC8BE,
-    text: 0x16130F,
-    text_2: 0x57504A,
-    text_3: 0x857D74,
-    ink: 0x16181D,
-    ink_2: 0x24272F,
+    scrim: 0x0F172299,
+    line: 0xE4E7EC,
+    line_strong: 0xD3D8E0,
+    text: 0x0F1722,
+    text_2: 0x586172,
+    text_3: 0x8A929E,
+    ink: 0x0F1722,
+    ink_2: 0x1D2633,
     text_on_ink: 0xFFFFFF,
     chrome: 0xFFFFFF,
-    chrome_2: 0xF3F0EB,
-    on_chrome: 0x16130F,
-    on_chrome_2: 0x6B635B,
+    chrome_2: 0xF1F4F7,
+    on_chrome: 0x0F1722,
+    on_chrome_2: 0x586172,
     accent: 0xC94C00,
     accent_pressed: 0xA84200,
     accent_soft: 0xFFEADB,
@@ -127,7 +127,7 @@ const DAY: Palette = Palette {
     info_soft: 0xE2EBFC,
     coin: 0xE0A100,
     coin_soft: 0xFFF3CC,
-    shadow: 0x0B1A301F,
+    shadow: 0x0F172214,
 };
 
 const NIGHT: Palette = Palette {

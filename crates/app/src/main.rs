@@ -12,6 +12,7 @@ mod brand;
 mod config;
 mod controller;
 mod demo;
+mod errors;
 mod harness;
 mod i18n;
 mod instance;

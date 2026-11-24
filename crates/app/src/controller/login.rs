@@ -1,5 +1,6 @@
 //! The till connection, the staff picker, the PIN pad and the session.
 
+use crate::errors::Say;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -67,7 +68,7 @@ impl App {
                     }
                     Err(e) => {
                         login.set_server_state("fail".into());
-                        login.set_server_error(e.to_string().into());
+                        login.set_server_error(e.say().into());
                     }
                 }
             },
@@ -638,7 +639,7 @@ fn login_error(e: &ApiError) -> SharedString {
     } else if matches!(e, ApiError::Decode(_)) {
         tr("Kassa serveridan tushunarsiz javob keldi", "Непонятный ответ сервера кассы", "The till server gave an answer that makes no sense")
     } else {
-        SharedString::from(e.to_string())
+        SharedString::from(e.say())
     }
 }
 

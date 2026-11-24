@@ -178,7 +178,45 @@ export component TopBar inherits Rectangle {
                 }
             }
         }
-        Rectangle { horizontal-stretch: 1; }
+        // Who is on the phone: a saved customer by name, then the number.
+        // Green while it rings; a tap opens the caller.
+        Rectangle {
+            horizontal-stretch: 1;
+            if Calls.top-id != "": Pressable {
+                width: min(parent.width - 16px, callrow.preferred-width);
+                height: 40px * Theme.density;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: self.height / 2;
+                background: Calls.top-ringing ? (self.pressed ? Theme.success.darker(15%) : Theme.success) : (self.pressed ? Theme.info.darker(15%) : Theme.info);
+                clicked => { Calls.pick(Calls.top-id); }
+                callrow := HorizontalLayout {
+                    padding-left: 12px * Theme.density;
+                    padding-right: 15px * Theme.density;
+                    spacing: 8px * Theme.density;
+                    Image { source: Icons.phone-incoming; colorize: #FFFFFF; width: 16px * Theme.density; image-fit: contain; }
+                    VerticalLayout {
+                        alignment: center;
+                        if Calls.top-name != "": Text {
+                            text: Calls.top-name;
+                            color: #FFFFFF;
+                            font-size: Theme.fs-small;
+                            font-weight: 800;
+                            overflow: elide;
+                            min-width: 0px;
+                        }
+                        Text {
+                            text: Calls.top-number;
+                            color: Calls.top-name != "" ? #FFFFFFD9 : #FFFFFF;
+                            font-size: Calls.top-name != "" ? Theme.fs-caption : Theme.fs-body;
+                            font-weight: Calls.top-name != "" ? 650 : 750;
+                            overflow: elide;
+                            min-width: 0px;
+                        }
+                    }
+                }
+            }
+        }
         // Status cluster.
         if Session.update != "": VerticalLayout {
             alignment: center;

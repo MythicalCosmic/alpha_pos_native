@@ -10,6 +10,7 @@
 //!    closes the shift.
 //! 4. Closed: the difference, the Z report printed, sign out.
 
+use crate::errors::Say;
 use std::rc::Rc;
 
 use alpha_pos_api::ApiError;
@@ -145,12 +146,12 @@ impl App {
                 // A list that cannot be read is said, not shown as empty.
                 let mut problems = Vec::new();
                 let expenses = till.expenses(shift.id).unwrap_or_else(|e| {
-                    problems.push(e.to_string());
+                    problems.push(e.say());
                     Vec::new()
                 });
                 let categories = if need_categories {
                     till.expense_categories().unwrap_or_else(|e| {
-                        problems.push(e.to_string());
+                        problems.push(e.say());
                         Vec::new()
                     })
                 } else {
@@ -363,7 +364,7 @@ impl App {
                         v.set_adding_category(false);
                         v.set_new_category("".into());
                     }
-                    Err(e) => v.set_expense_error(e.to_string().into()),
+                    Err(e) => v.set_expense_error(e.say().into()),
                 }
             },
         );
@@ -459,7 +460,7 @@ impl App {
                         if e.is_network() {
                             app.shift.borrow_mut().uncertain = Some(tried);
                         }
-                        v.set_expense_error(e.to_string().into());
+                        v.set_expense_error(e.say().into());
                     }
                 }
             },
@@ -594,7 +595,7 @@ impl App {
                         app.toast(&tr("Ochiq smena yoʻq", "Нет открытой смены", "There is no open shift"), "bad");
                         app.refresh_shift();
                     }
-                    Err(e) => app.ui().global::<ShiftView>().set_close_error(e.to_string().into()),
+                    Err(e) => app.ui().global::<ShiftView>().set_close_error(e.say().into()),
                 }
             },
         );
@@ -727,7 +728,7 @@ impl App {
                                 v.set_close_open(false);
                                 app.refresh_shift();
                             }
-                            Err(e) => v.set_close_error(e.to_string().into()),
+                            Err(e) => v.set_close_error(e.say().into()),
                         }
                     },
                 );
@@ -947,7 +948,7 @@ impl App {
                         ));
                         app.check_before_close();
                     }
-                    Err(e) => v.set_close_error(e.to_string().into()),
+                    Err(e) => v.set_close_error(e.say().into()),
                 }
             },
         );

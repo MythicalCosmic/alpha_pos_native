@@ -53,6 +53,9 @@ component OrderCard inherits Pressable {
     property <bool> cancelled: root.data.status == "cancelled";
     // Narrow cards (small screens, three columns) keep the icons, not the words.
     property <bool> roomy: root.width >= 400px * Theme.content-scale;
+    // Very narrow (1024 px screens): the number and the total come first.
+    property <bool> tight: root.width < 250px * Theme.content-scale;
+    property <image> no-icon;
     border-radius: Theme.radius-m;
     background: root.pressed ? Theme.sunken : (root.selected ? Theme.accent-soft : Theme.surface);
     border-width: root.selected ? 2px : 1px;
@@ -83,11 +86,11 @@ component OrderCard inherits Pressable {
                 font-weight: 850;
                 vertical-alignment: center;
             }
-            VerticalLayout {
+            if !root.tight: VerticalLayout {
                 alignment: center;
                 Tag { text: root.roomy ? root.data.kind-label : ""; icon: Tones.kind-icon(root.data.kind); }
             }
-            if root.data.origin != "pos": VerticalLayout {
+            if root.data.origin != "pos" && !root.tight: VerticalLayout {
                 alignment: center;
                 Tag {
                     text: root.roomy ? root.data.origin-label : "";
@@ -117,7 +120,7 @@ component OrderCard inherits Pressable {
             }
             if !root.data.paid && !root.cancelled: VerticalLayout {
                 alignment: center;
-                Tag { text: @tr("Unpaid"); tone: Theme.warning; fill: Theme.warning-soft; }
+                Tag { text: root.tight ? "" : @tr("Unpaid"); icon: root.tight ? Icons.wallet : root.no-icon; tone: Theme.warning; fill: Theme.warning-soft; }
             }
             if root.show-status: VerticalLayout {
                 alignment: center;

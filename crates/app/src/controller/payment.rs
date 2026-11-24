@@ -2,6 +2,7 @@
 //! change, discounts, and a payment that can be retried without ever
 //! charging twice.
 
+use crate::errors::Say;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -460,7 +461,7 @@ impl App {
                                 "No answer from the till. Tap again: it will not charge twice",
                             )
                             .to_string(),
-                            other => other.to_string(),
+                            other => other.say(),
                         };
                         pay.set_error(text.into());
                         if matches!(e, ApiError::LoggedOut(_)) {
@@ -589,7 +590,7 @@ impl App {
                         app.s.borrow_mut().discount = applied.order_discount_id.map(|id| (id, applied.discount_code.unwrap_or(code)));
                         app.order_changed_in_payment(&order);
                     }
-                    Err(e) => ui.global::<Payment>().set_error(e.to_string().into()),
+                    Err(e) => ui.global::<Payment>().set_error(e.say().into()),
                 }
             },
         );
@@ -615,7 +616,7 @@ impl App {
                         app.s.borrow_mut().discount = None;
                         app.order_changed_in_payment(&order);
                     }
-                    Err(e) => app.ui().global::<Payment>().set_error(e.to_string().into()),
+                    Err(e) => app.ui().global::<Payment>().set_error(e.say().into()),
                 }
             },
         );

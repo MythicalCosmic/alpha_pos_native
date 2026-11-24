@@ -338,7 +338,16 @@ class Handler(BaseHTTPRequestHandler):
                                              "level": {"index": 2, "code": "gold", "name": "Oltin"}, "effective_level": {"index": 2, "code": "gold", "name": "Oltin"},
                                              "active_gifts": 3, "visit_days_90": 18}})
             if p in ("/clients/lookup",):
-                return self.reply(None, 404, False, "Client not found")
+                # One saved customer: the demo caller (+998 90 123 45 67).
+                phone = "".join(ch for ch in (parse_qs(urlparse(self.path).query).get("phone") or [""])[0] if ch.isdigit())
+                if not phone.endswith("901234567"):
+                    return self.reply(None, 404, False, "Client not found")
+                past = [o for o in ORDERS.values() if o.get("phone_number") == "+998901234567"]
+                return self.reply({"client": {"id": 7, "name": "Aziz Rahimov", "phone": "+998901234567"},
+                                   "stats": {"order_count": 12, "total_spent": "1240000.00", "last_order_at": now_iso(3 * 24 * 60)},
+                                   "orders": past,
+                                   "frequent_products": [{"product_id": 101, "name": "Hot Dog mini", "times_ordered": 9, "total_qty": 14},
+                                                         {"product_id": 104, "name": "Longer", "times_ordered": 5, "total_qty": 6}]})
             if p == "/clients":
                 return self.reply([])
         self.reply(None, 404, False, "Not Found", raw=json.dumps({"success": False, "status": "Not Found", "message": "Not Found"}))

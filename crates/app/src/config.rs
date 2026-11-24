@@ -276,14 +276,18 @@ pub struct ReceiptDesign {
     pub scale: f32,
 }
 
+/// The old till's receipt wording (Smart POS, the cafe's settings).
+const OLD_TILL_THANKS: &str = "XARIDINGIZ UCHUN RAHMAT!";
+const OLD_TILL_FOOTER: &str = "FIKR BILDIRISH UCHUN TEL: +998 90 205 50 80";
+
 impl Default for ReceiptDesign {
     fn default() -> Self {
         ReceiptDesign {
             title: crate::brand::NAME.into(),
             lines: String::new(),
             logo: true,
-            thanks: "Rahmat! Yana kutib qolamiz.".into(),
-            footer: String::new(),
+            thanks: OLD_TILL_THANKS.into(),
+            footer: OLD_TILL_FOOTER.into(),
             qr: false,
             qr_data: String::new(),
             qr_caption: String::new(),
@@ -389,6 +393,12 @@ impl Settings {
             }
             Err(_) => Settings::default(),
         };
+        // Receipts that still carry this app's first wording get the old
+        // till's (the cafe's own), as the owner asked; edited ones stay.
+        if s.receipt.thanks == "Rahmat! Yana kutib qolamiz." && s.receipt.footer.trim().is_empty() {
+            s.receipt.thanks = OLD_TILL_THANKS.into();
+            s.receipt.footer = OLD_TILL_FOOTER.into();
+        }
         if let Ok(server) = std::env::var("ALPHA_POS_SERVER") {
             s.server = server;
         }

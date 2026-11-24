@@ -23,17 +23,21 @@ pub struct Context<'a> {
     pub member: bool,
 }
 
-/// The customer receipt of a paid order (or the bill of an unpaid one).
+/// The customer receipt of a paid order (or the bill of an unpaid one), as
+/// the old till printed it: the logo across the paper, two quiet lines of
+/// facts, a delivery's phone and address large, one line per dish, a heavy
+/// total, then the order number big at the bottom.
 pub fn receipt(order: &Order, ctx: &Context) -> Doc {
     let mut doc = Doc::new();
     header(&mut doc, ctx);
-    let title = if order.is_paid { tr("BUYURTMA", "ЗАКАЗ", "ORDER") } else { tr("HISOB", "СЧЁТ", "BILL") };
-    doc.text(format!("{title} № {}", order.number()), Style::NORMAL.large().heavy().center().inverted());
+    meta(&mut doc, order);
     if order.status == OrderStatus::Cancelled {
-        doc.text(tr("BEKOR QILINGAN", "ОТМЕНЁН", "CANCELLED").to_string(), Style::NORMAL.large().heavy().center());
+        doc.space(4);
+        doc.text(tr("BEKOR QILINGAN", "ОТМЕНЁН", "CANCELLED").to_string(), Style::NORMAL.large().heavy().center().inverted());
     }
-    doc.space(6);
-    order_facts(&mut doc, order);
+    if order.order_type == OrderType::Delivery {
+        delivery(&mut doc, order);
+    }
     doc.rule(Rule::Dashed);
     lines(&mut doc, &order.items);
     totals(&mut doc, order);
@@ -41,7 +45,7 @@ pub fn receipt(order: &Order, ctx: &Context) -> Doc {
         payments(&mut doc, order, ctx);
     } else {
         doc.space(4);
-        doc.text(tr("Toʻlanmagan", "Не оплачен", "Not paid yet").to_string(), Style::NORMAL.bold().center());
+        doc.text(tr("TOʻLANMAGAN", "НЕ ОПЛАЧЕН", "NOT PAID YET").to_string(), Style::NORMAL.bold().center());
     }
     footer(&mut doc, order, ctx);
     doc
@@ -365,55 +369,62 @@ fn today_iso() -> String {
 fn header(doc: &mut Doc, ctx: &Context) {
     let d = ctx.design;
     if let Some(logo) = ctx.logo.filter(|_| d.logo) {
-        doc.image(logo.clone(), 46, alpha_pos_print::Align::Center);
-        doc.space(6);
-    }
-    if !d.title.trim().is_empty() {
+        doc.image(logo.clone(), 92, alpha_pos_print::Align::Center);
+        doc.space(8);
+    } else if !d.title.trim().is_empty() {
         doc.text(d.title.to_uppercase(), Style::NORMAL.xlarge().heavy().center());
     }
     for line in d.lines.lines().map(str::trim).filter(|l| !l.is_empty()) {
         doc.text(line.to_string(), Style::NORMAL.small().center());
     }
-    doc.space(10);
+    doc.space(4);
 }
 
-fn order_facts(doc: &mut Doc, order: &Order) {
+/// "24.11.2026 · 14:30" and "Chek №123 · Zalda · Dilnoza", small, centred.
+fn meta(doc: &mut Doc, order: &Order) {
     let when = order.paid_at.as_deref().or(order.created_at.as_deref()).and_then(time::parse).unwrap_or_else(time::now);
-    doc.pair(tr("Sana", "Дата", "Date").to_string(), format!("{} {}", time::dmy(when), time::hm(when)), Style::NORMAL.small());
-    if let Some(name) = order.cashier.as_ref().and_then(|c| c.name.clone()).filter(|n| !n.trim().is_empty()) {
-        doc.pair(tr("Kassir", "Кассир", "Cashier").to_string(), name, Style::NORMAL.small());
+    doc.text(format!("{} · {}", time::dmy(when), time::hm(when)), Style::NORMAL.small().center());
+    let word = if order.is_paid { tr("Chek", "Чек", "Receipt") } else { tr("Hisob", "Счёт", "Bill") };
+    let mut facts = vec![format!("{word} №{}", order.number()), kind_label(order.order_type)];
+    if let Some(name) = order.cashier.as_ref().and_then(|c| c.name.clone()).map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
+        facts.push(name);
     }
-    doc.pair(tr("Turi", "Тип", "Type").to_string(), kind_label(order.order_type), Style::NORMAL.small());
-    let phone = order.phone_number.as_deref().or(order.customer.as_ref().and_then(|c| c.phone.as_deref())).filter(|p| !p.is_empty());
-    if let Some(phone) = phone {
-        // A delivery receipt goes with the courier, who has to call.
-        let shown = if order.order_type == OrderType::Delivery { pretty_phone(phone) } else { masked(phone) };
-        doc.pair(tr("Mijoz", "Клиент", "Customer").to_string(), shown, Style::NORMAL.small());
+    doc.text(facts.join(" · "), Style::NORMAL.small().center());
+}
+
+/// Who and where, large: the courier reads it at the door.
+fn delivery(doc: &mut Doc, order: &Order) {
+    doc.rule(Rule::Dashed);
+    doc.text(tr("YETKAZIB BERISH", "ДОСТАВКА", "DELIVERY").to_string(), Style::NORMAL.small().heavy().center());
+    if let Some(phone) = order_phone(order) {
+        doc.text(tr("MIJOZ", "КЛИЕНТ", "CUSTOMER").to_string(), Style::NORMAL.small().bold());
+        doc.text(pretty_phone(phone), Style::NORMAL.xlarge().heavy());
     }
-    if order.order_type == OrderType::Delivery
-        && let Some(address) = order.delivery_address.as_deref().map(str::trim).filter(|a| !a.is_empty())
-    {
-        doc.text(format!("{}: {address}", tr("Manzil", "Адрес", "Address")), Style::NORMAL.small().bold());
+    if let Some(address) = order.delivery_address.as_deref().map(str::trim).filter(|a| !a.is_empty()) {
+        doc.text(tr("MANZIL", "АДРЕС", "ADDRESS").to_string(), Style::NORMAL.small().bold());
+        doc.text(address.to_string(), Style::NORMAL.large().bold());
     }
 }
 
+fn order_phone(order: &Order) -> Option<&str> {
+    order.phone_number.as_deref().or(order.customer.as_ref().and_then(|c| c.phone.as_deref())).filter(|p| !p.is_empty())
+}
+
+/// One line per dish: the name, "2×" and the line's total; a note under it.
 fn lines(doc: &mut Doc, items: &[OrderItem]) {
     for item in items {
         let total = item.price * item.quantity;
         let free = item.price.is_zero();
         doc.row(
-            vec![Cell::fill(item.name()), Cell::fit(if free { tr("Bepul", "Бесплатно", "Free").to_string() } else { total.display() }).right().bold()],
+            vec![
+                Cell::fill(item.name()),
+                Cell::fit(format!("{}×", item.quantity)),
+                Cell::fit(if free { tr("Bepul", "Бесплатно", "Free").to_string() } else { total.display() }).right().bold(),
+            ],
             Style::NORMAL,
         );
-        let mut under = Vec::new();
-        if item.quantity > 1 || !free {
-            under.push(format!("{} × {}", item.quantity, item.price.display()));
-        }
         if let Some(d) = item.detail.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
-            under.push(d.trim_start_matches("Smart Coin ").to_string());
-        }
-        if !under.is_empty() {
-            doc.text(under.join(" · "), Style::NORMAL.small());
+            doc.text(d.trim_start_matches("Smart Coin ").to_string(), Style::NORMAL.small());
         }
     }
 }
@@ -421,18 +432,19 @@ fn lines(doc: &mut Doc, items: &[OrderItem]) {
 fn totals(doc: &mut Doc, order: &Order) {
     let subtotal: Money = order.items.iter().map(|i| i.price * i.quantity).sum();
     let discount = subtotal - order.total_amount;
+    doc.rule(Rule::Dashed);
     if discount > Money::ZERO {
-        doc.rule(Rule::Dashed);
-        doc.pair(tr("Oraliq jami", "Подытог", "Subtotal").to_string(), subtotal.display(), Style::NORMAL);
+        doc.pair(tr("Oraliq summa", "Подытог", "Subtotal").to_string(), subtotal.display(), Style::NORMAL);
         let pct = order.discount_percent.filter(|p| !p.is_zero()).map(|p| format!(" {}%", p.display())).unwrap_or_default();
         doc.pair(format!("{}{pct}", tr("Chegirma", "Скидка", "Discount")), (-discount).display(), Style::NORMAL);
     }
-    doc.rule(Rule::Solid);
     doc.row(
-        vec![Cell::fill(tr("JAMI", "ИТОГО", "TOTAL").to_string()), Cell::fit(format!("{} {}", order.total_amount.display(), tr("soʻm", "сум", "sum"))).right()],
-        Style::NORMAL.large().heavy(),
+        vec![
+            Cell::fill(tr("Jami", "Итого", "Total").to_string()),
+            Cell::fit(format!("{} {}", order.total_amount.display(), tr("soʻm", "сум", "sum"))).right().heavy(),
+        ],
+        Style::NORMAL.xlarge().bold(),
     );
-    doc.rule(Rule::Solid);
 }
 
 fn payments(doc: &mut Doc, order: &Order, ctx: &Context) {
@@ -446,9 +458,18 @@ fn payments(doc: &mut Doc, order: &Order, ctx: &Context) {
 
 fn footer(doc: &mut Doc, order: &Order, ctx: &Context) {
     let d = ctx.design;
-    if let Some(note) = order.description.as_deref().map(str::trim).filter(|n| !n.is_empty() && !n.starts_with('⚡')) {
-        doc.space(4);
-        doc.text(format!("{}: {note}", tr("Izoh", "Комментарий", "Note")), Style::NORMAL.small());
+    let note = order.description.as_deref().map(str::trim).filter(|n| !n.is_empty() && !n.starts_with('⚡'));
+    // A delivery shows its phone large at the top already.
+    let phone = if order.order_type == OrderType::Delivery { None } else { order_phone(order) };
+    if note.is_some() || phone.is_some() {
+        doc.rule(Rule::Dashed);
+        if let Some(note) = note {
+            doc.text(tr("IZOH", "КОММЕНТАРИЙ", "NOTE").to_string(), Style::NORMAL.small().bold());
+            doc.text(note.to_string(), Style::NORMAL);
+        }
+        if let Some(phone) = phone {
+            doc.pair(tr("MIJOZ TEL", "ТЕЛ. КЛИЕНТА", "CUSTOMER PHONE").to_string(), masked(phone), Style::NORMAL.small());
+        }
     }
     if ctx.member && d.coin_line {
         doc.space(8);
@@ -460,7 +481,7 @@ fn footer(doc: &mut Doc, order: &Order, ctx: &Context) {
     }
     if d.qr && !d.qr_data.trim().is_empty() {
         doc.space(10);
-        doc.qr(d.qr_data.trim().to_string(), 42);
+        doc.qr(d.qr_data.trim().to_string(), 36);
         if !d.qr_caption.trim().is_empty() {
             doc.text(d.qr_caption.trim().to_string(), Style::NORMAL.small().center());
         }
@@ -530,6 +551,30 @@ mod tests {
                 alpha_pos_print::render(&doc, &alpha_pos_print::RenderOptions { width_dots: dots, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 });
             assert_eq!(bitmap.width, dots);
             assert!(bitmap.height > 600, "{dots}: {}", bitmap.height);
+        }
+    }
+
+    /// `ALPHA_POS_RECEIPT_PREVIEW=<folder>`: writes a paid receipt and a
+    /// delivery bill, with the built-in logo, as the printer would print them.
+    #[test]
+    fn previews_for_a_person_to_look_at() {
+        let Some(dir) = std::env::var_os("ALPHA_POS_RECEIPT_PREVIEW") else { return };
+        let logo = Gray::from_png(include_bytes!("../../../assets/brand/receipt-logo.png")).unwrap();
+        let design = ReceiptDesign::default();
+        let ctx = Context { design: &design, methods: &[], logo: Some(&logo), change: Some(Money::from_sum(4_000)), member: true };
+        let paid = sample_order();
+        let mut delivery = sample_order();
+        delivery.order_type = OrderType::Delivery;
+        delivery.is_paid = false;
+        delivery.payments.clear();
+        delivery.delivery_address = Some("Marhamat, Navbahor koʻchasi 7, 2-qavat".into());
+        delivery.description = Some("Domofon 25, eshik oldida qoldiring".into());
+        for (name, order) in [("paid", &paid), ("delivery", &delivery)] {
+            let bitmap = alpha_pos_print::render(
+                &receipt(order, &ctx),
+                &alpha_pos_print::RenderOptions { width_dots: 576, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 },
+            );
+            std::fs::write(std::path::Path::new(&dir).join(format!("receipt-{name}.png")), bitmap.to_png()).unwrap();
         }
     }
 

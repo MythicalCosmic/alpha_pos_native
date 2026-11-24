@@ -64,10 +64,11 @@ export global Theme {
     in-out property <float> user-density: 1;
     in-out property <float> zoom: 1;
     out property <float> density: user-density * zoom;
-    in-out property <length> radius-s: 8px;
-    in-out property <length> radius-m: 12px;
-    in-out property <length> radius-l: 16px;
-    in-out property <length> radius-xl: 22px;
+    // Corners as the old till drew them: tight, so edges read sharp.
+    in-out property <length> radius-s: 6px;
+    in-out property <length> radius-m: 8px;
+    in-out property <length> radius-l: 10px;
+    in-out property <length> radius-xl: 14px;
 
     // Touch first: nothing a cashier taps is under 48px (9 mm and more on
     // a till screen), the main actions 58px.

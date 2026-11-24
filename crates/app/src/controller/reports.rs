@@ -2,6 +2,7 @@
 //! The bot runs on its own thread and reads the till through the session of
 //! whoever is signed in on this PC, like Smart POS did.
 
+use crate::errors::Say;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -246,7 +247,7 @@ impl OrderSource for TillOrders {
         for page in 1..=80 {
             let (list, pagination) = till.orders(&OrderQuery { page, per_page: 100, ..Default::default() }).map_err(|e| match e {
                 ApiError::LoggedOut(_) => "kassada hech kim tizimga kirmagan — hisobot uchun kassir yoki menejer kirsin".to_string(),
-                other => other.to_string(),
+                other => other.say(),
             })?;
             let oldest = list.iter().filter_map(|o| o.created_at.as_deref().and_then(time::parse)).min();
             all.extend(list);

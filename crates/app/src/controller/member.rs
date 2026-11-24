@@ -2,6 +2,7 @@
 //! screen or typed on the member sheet), their card, level perks, gift codes,
 //! and the USB scanner itself.
 
+use crate::errors::Say;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -358,7 +359,7 @@ impl App {
                         }
                         m.set_open(false);
                     }
-                    Err(e) if m.get_open() => m.set_error(e.to_string().into()),
+                    Err(e) if m.get_open() => m.set_error(e.say().into()),
                     Err(e) => app.fail(&e),
                 }
             },

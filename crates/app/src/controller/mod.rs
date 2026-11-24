@@ -21,6 +21,7 @@
 //!   diagnostics  Settings → Status: everything checked in one go
 //!   printing receipts, kitchen tickets and the online-order print queue
 
+use crate::errors::Say;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -415,10 +416,10 @@ impl App {
 
     /// Shows a till error in plain words; a dead session goes back to login.
     fn fail(&self, err: &ApiError) {
-        if let ApiError::Licence { message, .. } = err {
+        if let ApiError::Licence { .. } = err {
             let ui = self.ui();
             let l = ui.global::<crate::Licence>();
-            l.set_message(message.clone().into());
+            l.set_message(err.say().into());
             l.set_blocked(true);
             if let Some(app) = with_self(self) {
                 app.watch_licence();
@@ -432,7 +433,7 @@ impl App {
         }
         let text = match err {
             ApiError::Network(_) => tr("Kassa serveri javob bermayapti", "Сервер кассы не отвечает", "The till server does not answer").to_string(),
-            other => other.to_string(),
+            other => other.say(),
         };
         self.toast(&text, "bad");
     }

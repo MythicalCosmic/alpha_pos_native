@@ -1,6 +1,7 @@
 //! The menu and the order being built: categories, search, the ticket's
 //! lines, and creating the order on the till (which sends it to the kitchen).
 
+use crate::errors::Say;
 use std::rc::Rc;
 
 use alpha_pos_api::{ApiError, NewCustomer, NewItem, NewOrder, Till};
@@ -513,12 +514,12 @@ impl App {
                 let mut problems = Vec::new();
                 for code in &gifts {
                     if let Err(e) = till.add_gift(created.order_id, code) {
-                        problems.push(format!("{code}: {e}"));
+                        problems.push(format!("{code}: {}", e.say()));
                     }
                 }
                 for (perk, product) in &perks {
                     if let Err(e) = till.add_perk(created.order_id, perk, *product) {
-                        problems.push(e.to_string());
+                        problems.push(e.say());
                     }
                 }
                 Ok::<_, ApiError>((till.order(created.order_id)?, problems))

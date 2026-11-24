@@ -22,6 +22,10 @@ use crate::receipts::{self, Context};
 use crate::worker::{Lane, spawn};
 use crate::{AppWindow, OrderState, Payment};
 
+/// Smart Food's logo, as the old till printed it on every receipt; a
+/// logo.png in the settings folder replaces it.
+const BUILT_IN_LOGO: &[u8] = include_bytes!("../../../../assets/brand/receipt-logo.png");
+
 /// What printing keeps between jobs.
 #[derive(Default)]
 pub(super) struct PrintState {
@@ -99,14 +103,23 @@ impl App {
     pub(super) fn sheet(&self) -> Sheet {
         let logo = {
             let mut st = self.print.borrow_mut();
-            st.logo.get_or_insert_with(|| std::fs::read(config::dir().join("logo.png")).ok().and_then(|b| Gray::from_png(&b).ok())).clone()
+            st.logo
+                .get_or_insert_with(|| {
+                    std::fs::read(config::dir().join("logo.png")).ok().and_then(|b| Gray::from_png(&b).ok()).or_else(|| Gray::from_png(BUILT_IN_LOGO).ok())
+                })
+                .clone()
         };
         Sheet { design: self.settings.borrow().receipt.clone(), methods: self.s.borrow().methods.clone(), logo }
     }
 
-    /// Whether a logo file is in the settings folder.
+    /// Whether a logo prints (the cafe's own logo.png, or the built-in one).
     pub(super) fn has_logo(&self) -> bool {
         self.sheet().logo.is_some()
+    }
+
+    /// Whether the cafe put its own logo.png in the settings folder.
+    pub(super) fn own_logo(&self) -> bool {
+        config::dir().join("logo.png").is_file()
     }
 
     /// Prints `doc` on `setup` in the background. A failure is shown unless

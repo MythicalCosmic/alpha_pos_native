@@ -198,7 +198,7 @@ impl Size {
             Size::Normal => 24.0,
             Size::Large => 30.0,
             Size::XLarge => 40.0,
-            Size::Huge => 88.0,
+            Size::Huge => 112.0,
         }
     }
 }

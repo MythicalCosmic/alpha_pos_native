@@ -3,6 +3,7 @@
 //! the whole order. Taps show at once and are confirmed by the till; a
 //! refused tap is rolled back by the next read.
 
+use crate::errors::Say;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -149,7 +150,7 @@ impl App {
                         "Этот сервер кассы не даёт повару очередь кухни. Обновите сервер кассы или пока войдите как менеджер.",
                         "This till server does not give chefs the kitchen queue yet. Update the till server, or sign in as a manager for now.",
                     )),
-                    Err(e) if app.kitchen.borrow().orders.is_empty() => view.set_problem(e.to_string().into()),
+                    Err(e) if app.kitchen.borrow().orders.is_empty() => view.set_problem(e.say().into()),
                     Err(e) => app.fail(&e),
                 }
                 if again {

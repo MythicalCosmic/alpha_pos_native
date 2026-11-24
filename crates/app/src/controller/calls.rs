@@ -38,6 +38,10 @@ pub(super) struct CallsState {
     banner: Option<String>,
     /// The caller's Smart Coin lookup, for "New order".
     lookup: Option<MemberLookup>,
+    /// Callers' names found this session, by their digits.
+    names: std::collections::HashMap<String, String>,
+    /// Numbers already looked up this session (once each).
+    asked: std::collections::HashSet<String>,
 }
 
 pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
@@ -211,6 +215,10 @@ impl App {
         if self.ui().global::<Calls>().get_caller_open() && self.calls.borrow().caller.as_deref() == Some(id.as_str()) {
             self.render_caller_head();
         }
+        // Who it is, for the top bar: a saved customer is shown by name.
+        if change != CallChange::Ended && self.caller_name(&call).is_none() {
+            self.lookup_caller(&call.number);
+        }
         if change != CallChange::Started || self.s.borrow().user.is_none() || call.number.is_empty() {
             return;
         }
@@ -239,8 +247,65 @@ impl App {
             }
             .into(),
         );
-        c.set_banner_name(call.customer_name.clone().unwrap_or_default().into());
+        c.set_banner_name(self.caller_name(call).unwrap_or_default().into());
         c.set_banner(true);
+    }
+
+    /// The caller's name: what the phone said, what this till learned this
+    /// session, or what it saved for that number before.
+    fn caller_name(&self, call: &Call) -> Option<String> {
+        let st = self.calls.borrow();
+        call.customer_name
+            .clone()
+            .or_else(|| st.names.get(&digits(&call.number)).cloned())
+            .or_else(|| st.link.as_ref().and_then(|l| l.customer_name(&call.number)))
+            .map(|n| n.trim().to_string())
+            .filter(|n| !n.is_empty())
+    }
+
+    /// Looks the number up once: Smart Coin first (it knows the Mini App
+    /// names), then the till's own customers (an operator may not ask Smart
+    /// Coin, and it works without the internet). A name found goes to the
+    /// phones and the till's names file too.
+    fn lookup_caller(self: &Rc<Self>, number: &str) {
+        let key = digits(number);
+        if key.len() < 9 || self.s.borrow().user.is_none() || !self.calls.borrow_mut().asked.insert(key.clone()) {
+            return;
+        }
+        let till = self.till();
+        let weak = Rc::downgrade(self);
+        let number = number.to_string();
+        spawn(
+            Lane::Side,
+            move || {
+                let coins = till.member_by_phone(&key).ok().and_then(|m| m.coins.and_then(|c| c.name).or(m.client.and_then(|c| c.name)));
+                let name = match coins.filter(|n| !n.trim().is_empty()) {
+                    Some(n) => Some(n),
+                    None => till.client_by_phone(&key).ok().flatten().and_then(|h| h.client).and_then(|c| c.name),
+                };
+                Ok::<_, alpha_pos_api::ApiError>((key, name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty())))
+            },
+            move |res| {
+                let Some(app) = weak.upgrade() else { return };
+                let Ok((key, Some(name))) = res else { return };
+                // The banner shows this caller: put the name under the number.
+                let on_banner = {
+                    let st = app.calls.borrow();
+                    st.banner.as_ref().and_then(|id| st.calls.iter().find(|c| &c.id == id)).is_some_and(|c| digits(&c.number) == key)
+                };
+                app.calls.borrow_mut().names.insert(key, name.clone());
+                if let Some(link) = app.calls.borrow().link.as_ref() {
+                    let _ = link.send_customer_name(&number, &name);
+                }
+                if on_banner {
+                    app.ui().global::<Calls>().set_banner_name(name.into());
+                }
+                if app.ui().global::<Calls>().get_caller_open() {
+                    app.render_caller_head();
+                }
+                app.render_calls();
+            },
+        );
     }
 
     pub(super) fn render_calls(&self) {
@@ -268,6 +333,27 @@ impl App {
         let live: Vec<CallRow> = st.calls.iter().filter(|x| x.state != CallState::Ended).map(call_row).collect();
         let recent: Vec<CallRow> = st.calls.iter().filter(|x| x.state == CallState::Ended).take(5).map(call_row).collect();
         ui.global::<Session>().set_calls(live.len() as i32);
+        // The top bar: the call that matters most now, by name when known.
+        let top = st
+            .calls
+            .iter()
+            .filter(|x| x.state != CallState::Ended)
+            .min_by_key(|x| (!(x.direction == Direction::Incoming && x.state == CallState::Ringing), x.state != CallState::Active));
+        match top {
+            Some(call) => {
+                let (name, number) = top_parts(self.caller_name(call).as_deref(), &call.number);
+                c.set_top_name(name.into());
+                c.set_top_number(number.into());
+                c.set_top_id(call.id.clone().into());
+                c.set_top_ringing(call.state == CallState::Ringing);
+            }
+            None => {
+                c.set_top_name(SharedString::new());
+                c.set_top_number(SharedString::new());
+                c.set_top_id(SharedString::new());
+                c.set_top_ringing(false);
+            }
+        }
         c.set_live(ModelRc::new(VecModel::from(live)));
         c.set_recent(ModelRc::new(VecModel::from(recent)));
     }
@@ -300,7 +386,10 @@ impl App {
                     "good",
                 );
             }
-            Err(e) => self.toast(&e.to_string(), "bad"),
+            Err(e) => {
+                log::warn!("operator link: the new pairing key could not be saved: {e}");
+                self.toast(&tr("Yangi kalitni saqlab boʻlmadi", "Не удалось сохранить новый ключ", "The new key could not be saved"), "bad");
+            }
         }
     }
 
@@ -391,8 +480,8 @@ impl App {
         let ui = self.ui();
         let c = ui.global::<Calls>();
         c.set_caller_number(pretty_number(&call.number).into());
-        if let Some(name) = &call.customer_name {
-            c.set_caller_name(name.clone().into());
+        if let Some(name) = self.caller_name(call) {
+            c.set_caller_name(name.into());
         } else if st.lookup.is_none() {
             c.set_caller_name(SharedString::new());
         }
@@ -538,6 +627,24 @@ fn pretty_number(number: &str) -> String {
         12 if d.starts_with("998") => format!("+998 {} {} {} {}", &d[3..5], &d[5..8], &d[8..10], &d[10..12]),
         9 => format!("{} {} {} {}", &d[0..2], &d[2..5], &d[5..7], &d[7..9]),
         _ => number.to_string(),
+    }
+}
+
+/// The top bar's caller: the saved customer's name (empty when unknown) and
+/// the number as people read it.
+fn top_parts(name: Option<&str>, number: &str) -> (String, String) {
+    let shown = if digits(number).is_empty() { tr("Yashirin raqam", "Скрытый номер", "Hidden number").to_string() } else { pretty_number(number) };
+    (name.map(str::trim).unwrap_or_default().to_string(), shown)
+}
+
+#[cfg(test)]
+mod top_line_tests {
+    use super::top_parts;
+
+    #[test]
+    fn a_saved_customer_shows_by_name_then_number() {
+        assert_eq!(top_parts(Some(" Aziza "), "+998901234567"), ("Aziza".to_string(), "+998 90 123 45 67".to_string()));
+        assert_eq!(top_parts(None, "901234567"), (String::new(), "90 123 45 67".to_string()));
     }
 }
 

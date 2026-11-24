@@ -828,6 +828,12 @@ export global Calls {
     in-out property <bool> banner: false;
     in-out property <string> banner-text;
     in-out property <string> banner-name;
+    // The live call in the top bar: a saved customer's name over their
+    // number, or the number alone; top-id is empty when nobody is on the line.
+    in-out property <string> top-name;
+    in-out property <string> top-number;
+    in-out property <string> top-id;
+    in-out property <bool> top-ringing: false;
     callback toggle(bool);
     callback open-panel();
     callback close-panel();

@@ -483,8 +483,15 @@ impl App {
         }
         let has_logo = self.has_logo();
         r.set_has_logo(has_logo);
-        r.set_logo_hint(if has_logo {
+        r.set_logo_hint(if self.own_logo() {
             tr("logo.png topildi", "Найден logo.png", "logo.png found")
+        } else if has_logo {
+            format!(
+                "{} {}",
+                tr("Smart Food logosi. Oʻzingiznikini qoʻyish uchun logo.png ni shu papkaga joylang:", "Логотип Smart Food. Чтобы поставить свой, положите logo.png в папку:", "The Smart Food logo. To use your own, put logo.png in:"),
+                config::dir().display()
+            )
+            .into()
         } else {
             format!(
                 "{} {}",
