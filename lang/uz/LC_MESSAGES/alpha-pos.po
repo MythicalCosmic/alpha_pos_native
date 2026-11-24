@@ -1334,3 +1334,18 @@ msgstr "Xaritadan joyni belgilang (majburiy)"
 
 msgid "Pick the point on the map"
 msgstr "Xaritadan joyni belgilang"
+
+msgid "IN PROGRESS"
+msgstr "JARAYONDA"
+
+msgid "READY"
+msgstr "TAYYOR"
+
+msgid "ORDER READY!"
+msgstr "BUYURTMA TAYYOR!"
+
+msgid "Please collect your order!"
+msgstr "Iltimos, buyurtmangizni oling!"
+
+msgid "Phone and address"
+msgstr "Telefon va manzil"

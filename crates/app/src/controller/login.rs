@@ -471,12 +471,15 @@ impl App {
     fn load_menu(self: &Rc<Self>) {
         let till = self.till();
         let hide_free = self.settings.borrow().hide_free_products;
+        // A cook never takes money: the kitchen screen needs no payment methods
+        // (and the till would refuse a chef the list).
+        let kitchen_only = self.s.borrow().user.as_ref().is_some_and(|u| u.role == Role::Chef);
         let weak = Rc::downgrade(self);
         spawn(
             Lane::Side,
             move || -> Result<_, ApiError> {
                 // Without the till's list the usual methods still work.
-                let methods = till.payment_methods().map_err(|e| e.to_string());
+                let methods = if kitchen_only { Ok(fallback_methods()) } else { till.payment_methods().map_err(|e| e.to_string()) };
                 Ok((till.categories()?, till.products()?, methods))
             },
             move |res| {

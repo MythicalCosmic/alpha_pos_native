@@ -158,68 +158,67 @@ component Mirror inherits HorizontalLayout {
     }
 }
 
+// The old till's hall board: white number tiles, the ready ones ringed in
+// green on a green-tinted half, headings in capitals.
 component NumberTile inherits Rectangle {
     in property <string> number;
     in property <bool> ready;
-    height: 96px;
-    border-radius: 22px;
-    background: root.ready ? Theme.success : Theme.surface;
-    border-width: root.ready ? 0px : 2px;
-    border-color: Theme.line;
-    Text { text: root.number; color: root.ready ? #FFFFFF : Theme.text; font-size: 52px; font-weight: 800; }
+    height: 150px;
+    border-radius: 20px;
+    background: #FFFFFF;
+    border-width: root.ready ? 4px : 2px;
+    border-color: root.ready ? #15935A : #E4E7EC;
+    drop-shadow-blur: 10px;
+    drop-shadow-offset-y: 3px;
+    drop-shadow-color: root.ready ? #15935A40 : #0F172214;
+    Text { text: root.number; color: root.ready ? #15935A : #0F1722; font-size: 68px; font-weight: 800; }
+}
+
+component QueueColumn inherits Rectangle {
+    in property <string> title;
+    in property <[string]> numbers;
+    in property <bool> ready;
+    horizontal-stretch: 1;
+    border-radius: 26px;
+    background: root.ready ? #E7F5EE : #FFFFFF;
+    border-width: root.ready ? 0px : 1px;
+    border-color: #E4E7EC;
+    VerticalLayout {
+        padding: 28px;
+        spacing: 22px;
+        Text {
+            text: root.title;
+            color: root.ready ? #15935A : #0F1722;
+            font-size: 44px;
+            font-weight: 850;
+            letter-spacing: 3px;
+            horizontal-alignment: center;
+        }
+        tiles := Rectangle {
+            vertical-stretch: 1;
+            property <int> cols: 3;
+            property <length> gap: 18px;
+            property <length> w: (self.width - 2 * self.gap) / 3;
+            for n[i] in root.numbers: NumberTile {
+                x: mod(i, tiles.cols) * (tiles.w + tiles.gap);
+                y: floor(i / tiles.cols) * (150px + tiles.gap);
+                width: tiles.w;
+                number: n;
+                ready: root.ready;
+            }
+        }
+    }
 }
 
 component Queue inherits VerticalLayout {
-    padding: 40px;
-    spacing: 28px;
+    padding: 36px;
+    spacing: 26px;
     Brand { }
     HorizontalLayout {
         vertical-stretch: 1;
-        spacing: 40px;
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: 18px;
-            HorizontalLayout {
-                spacing: 12px;
-                Image { source: Icons.chef-hat; colorize: Theme.warning; width: 34px; image-fit: contain; }
-                Text { text: @tr("Preparing"); color: Theme.text; font-size: 38px; font-weight: 800; }
-            }
-            prep := Rectangle {
-                vertical-stretch: 1;
-                property <int> cols: 3;
-                property <length> gap: 14px;
-                property <length> w: (self.width - 2 * self.gap) / 3;
-                for n[i] in Display.preparing: NumberTile {
-                    x: mod(i, prep.cols) * (prep.w + prep.gap);
-                    y: floor(i / prep.cols) * (96px + prep.gap);
-                    width: prep.w;
-                    number: n;
-                }
-            }
-        }
-        Rectangle { width: 2px; background: Theme.line; }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: 18px;
-            HorizontalLayout {
-                spacing: 12px;
-                Image { source: Icons.bell-ring; colorize: Theme.success; width: 34px; image-fit: contain; }
-                Text { text: @tr("Ready — please collect"); color: Theme.text; font-size: 38px; font-weight: 800; }
-            }
-            ready := Rectangle {
-                vertical-stretch: 1;
-                property <int> cols: 3;
-                property <length> gap: 14px;
-                property <length> w: (self.width - 2 * self.gap) / 3;
-                for n[i] in Display.ready: NumberTile {
-                    x: mod(i, ready.cols) * (ready.w + ready.gap);
-                    y: floor(i / ready.cols) * (96px + ready.gap);
-                    width: ready.w;
-                    number: n;
-                    ready: true;
-                }
-            }
-        }
+        spacing: 28px;
+        QueueColumn { title: @tr("IN PROGRESS"); numbers: Display.preparing; }
+        QueueColumn { title: @tr("READY"); numbers: Display.ready; ready: true; }
     }
 }
 
@@ -234,12 +233,13 @@ export component CustomerWindow inherits Window {
     if Display.mode != "queue": Mirror { }
     // A number that just became ready, for everyone in the hall to see.
     if Display.mode == "queue" && Display.takeover != "": Rectangle {
-        background: Theme.success;
+        background: @linear-gradient(135deg, #15935A 0%, #0F6E43 100%);
         VerticalLayout {
             alignment: center;
-            spacing: 10px;
-            Text { text: @tr("Ready — please collect"); color: #FFFFFFD9; font-size: 46px; font-weight: 800; horizontal-alignment: center; }
-            Text { text: Display.takeover; color: #FFFFFF; font-size: 260px; font-weight: 800; horizontal-alignment: center; }
+            spacing: 6px;
+            Text { text: @tr("ORDER READY!"); color: #FFFFFFE6; font-size: 60px; font-weight: 850; letter-spacing: 4px; horizontal-alignment: center; }
+            Text { text: Display.takeover; color: #FFFFFF; font-size: 300px; font-weight: 850; horizontal-alignment: center; }
+            Text { text: @tr("Please collect your order!"); color: #FFFFFFD9; font-size: 42px; font-weight: 700; horizontal-alignment: center; }
         }
     }
 }

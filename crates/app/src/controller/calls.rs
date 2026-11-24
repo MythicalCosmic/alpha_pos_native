@@ -317,7 +317,7 @@ impl App {
         let status = st.link.as_ref().map(|l| l.status());
         let (key, label) = match (&status, enabled) {
             (_, false) => ("off", tr("Oʻchiq", "Выключено", "Off").to_string()),
-            (Some(s), _) if s.error.is_some() => ("problem", s.error.clone().unwrap_or_default()),
+            (Some(s), _) if s.error.is_some() => ("problem", link_problem(s.error.as_deref().unwrap_or(""))),
             (Some(s), _) if s.listening => (
                 "on",
                 match st.phones {
@@ -627,6 +627,21 @@ fn pretty_number(number: &str) -> String {
         12 if d.starts_with("998") => format!("+998 {} {} {} {}", &d[3..5], &d[5..8], &d[8..10], &d[10..12]),
         9 => format!("{} {} {} {}", &d[0..2], &d[2..5], &d[5..7], &d[7..9]),
         _ => number.to_string(),
+    }
+}
+
+/// The phone link's problem (it speaks English) in the cashier's language.
+fn link_problem(error: &str) -> String {
+    let low = error.to_lowercase();
+    if low.contains("port") || low.contains("8765") || low.contains("8766") {
+        tr(
+            "8765-port band: Alpha POS serverini 1.0.50 ga yangilang va kompyuterni qayta yoqing",
+            "Порт 8765 занят: обновите сервер Alpha POS до 1.0.50 и перезагрузите компьютер",
+            error,
+        )
+        .to_string()
+    } else {
+        tr("Telefonlar ulanmayapti — kompyuterni qayta yoqib koʻring", "Телефоны не подключаются — перезагрузите компьютер", error).to_string()
     }
 }
 

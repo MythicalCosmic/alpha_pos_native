@@ -400,10 +400,35 @@ fn delivery(doc: &mut Doc, order: &Order) {
         doc.text(tr("MIJOZ", "КЛИЕНТ", "CUSTOMER").to_string(), Style::NORMAL.small().bold());
         doc.text(pretty_phone(phone), Style::NORMAL.xlarge().heavy());
     }
-    if let Some(address) = order.delivery_address.as_deref().map(str::trim).filter(|a| !a.is_empty()) {
+    let (place, link) = split_address(order.delivery_address.as_deref().unwrap_or(""));
+    if !place.is_empty() || link.is_some() {
         doc.text(tr("MANZIL", "АДРЕС", "ADDRESS").to_string(), Style::NORMAL.small().bold());
-        doc.text(address.to_string(), Style::NORMAL.large().bold());
+        let place = if place.is_empty() { tr("Xaritada belgilangan joy", "Точка на карте", "The point on the map").to_string() } else { place };
+        doc.text(place, Style::NORMAL.large().bold());
     }
+    // The point on the map as a QR: the courier's phone opens it in Maps.
+    if let Some(link) = link {
+        doc.space(6);
+        doc.qr(link, 30);
+        doc.text(tr("Xaritada ochish uchun skanerlang", "Сканируйте, чтобы открыть на карте", "Scan to open it on the map").to_string(), Style::NORMAL.small().center());
+    }
+}
+
+/// A delivery address as the till stores it: the typed place, then
+/// "GPS: lat, lng" and a Google Maps link once a point is picked on the map.
+/// Returns the place (its lines joined) and the link, so people read the place
+/// and the link becomes a QR instead of a long web address.
+pub fn split_address(address: &str) -> (String, Option<String>) {
+    let mut place = Vec::new();
+    let mut link = None;
+    for line in address.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        if line.starts_with("http://") || line.starts_with("https://") {
+            link.get_or_insert_with(|| line.to_string());
+        } else if !line.starts_with("GPS:") {
+            place.push(line);
+        }
+    }
+    (place.join(", "), link)
 }
 
 fn order_phone(order: &Order) -> Option<&str> {
@@ -554,6 +579,14 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_picked_map_point_prints_as_the_place_and_a_qr() {
+        let stored = "Navbahor koʻchasi 7\nGPS: 40.70000, 72.30000\nhttps://maps.google.com/?q=40.70000,72.30000";
+        assert_eq!(split_address(stored), ("Navbahor koʻchasi 7".to_string(), Some("https://maps.google.com/?q=40.70000,72.30000".to_string())));
+        assert_eq!(split_address("GPS: 40.7, 72.3\nhttps://maps.google.com/?q=40.7,72.3").0, "");
+        assert_eq!(split_address("Marhamat\n2-qavat"), ("Marhamat, 2-qavat".to_string(), None));
+    }
+
     /// `ALPHA_POS_RECEIPT_PREVIEW=<folder>`: writes a paid receipt and a
     /// delivery bill, with the built-in logo, as the printer would print them.
     #[test]
@@ -567,7 +600,8 @@ mod tests {
         delivery.order_type = OrderType::Delivery;
         delivery.is_paid = false;
         delivery.payments.clear();
-        delivery.delivery_address = Some("Marhamat, Navbahor koʻchasi 7, 2-qavat".into());
+        delivery.delivery_address =
+            Some("Marhamat, Navbahor koʻchasi 7, 2-qavat\nGPS: 40.70000, 72.30000\nhttps://maps.google.com/?q=40.70000,72.30000".into());
         delivery.description = Some("Domofon 25, eshik oldida qoldiring".into());
         for (name, order) in [("paid", &paid), ("delivery", &delivery)] {
             let bitmap = alpha_pos_print::render(

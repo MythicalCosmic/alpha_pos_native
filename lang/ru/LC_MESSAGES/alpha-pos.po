@@ -1334,3 +1334,18 @@ msgstr "Отметьте точку на карте (обязательно)"
 
 msgid "Pick the point on the map"
 msgstr "Отметьте точку на карте"
+
+msgid "IN PROGRESS"
+msgstr "ГОТОВИТСЯ"
+
+msgid "READY"
+msgstr "ГОТОВ"
+
+msgid "ORDER READY!"
+msgstr "ЗАКАЗ ГОТОВ!"
+
+msgid "Please collect your order!"
+msgstr "Пожалуйста, заберите заказ!"
+
+msgid "Phone and address"
+msgstr "Телефон и адрес"

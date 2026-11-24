@@ -451,19 +451,22 @@ impl App {
         if self.s.borrow().creating {
             return;
         }
-        // An operator's delivery needs the customer's phone and the point on
-        // the map before it goes to the kitchen.
+        // An operator's delivery needs the customer's phone and where it goes:
+        // a typed address or a point on the map (either is enough).
         if self.is_operator() {
-            let (phone, location) = {
+            let (phone, place) = {
                 let s = self.s.borrow();
-                (s.ticket.phone.is_some(), s.ticket.location.is_some())
+                (s.ticket.phone.is_some(), !s.ticket.address.trim().is_empty() || s.ticket.location.is_some())
             };
-            if !phone || !location {
+            if !phone || !place {
                 self.open_details();
                 let ui = self.ui();
                 let d = ui.global::<crate::Details>();
-                d.set_location_required(true);
-                d.set_error(tr("Mijozning telefoni va xaritadagi joyi kerak", "Нужны телефон клиента и точка на карте", "The customer's phone and the point on the map are needed"));
+                d.set_error(tr(
+                    "Mijozning telefoni va manzili kerak: manzilni yozing yoki xaritada belgilang",
+                    "Нужны телефон и адрес клиента: напишите адрес или отметьте его на карте",
+                    "The customer's phone and address are needed: type the address or pick it on the map",
+                ));
                 return;
             }
         }
@@ -753,6 +756,21 @@ impl App {
             OrderType::Pickup => 1,
             OrderType::Delivery => 2,
         });
+        // The customer's phone and address, and the kitchen note, on the ticket.
+        order.set_is_delivery(t.order_type == OrderType::Delivery);
+        let phone = t.phone.as_deref().map(crate::receipts::pretty_phone).unwrap_or_default();
+        let place = {
+            let typed: Vec<&str> = t.address.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("GPS:") && !l.starts_with("http")).collect();
+            if !typed.is_empty() {
+                typed.join(", ")
+            } else if t.location.is_some() {
+                tr("Xaritada belgilangan joy", "Точка на карте", "The point on the map").to_string()
+            } else {
+                String::new()
+            }
+        };
+        order.set_customer_line([phone, place].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ").into());
+        order.set_note_line(t.note.trim().to_string().into());
         order.set_subtotal(t.subtotal().display().into());
         let discount = t.subtotal() - t.total();
         order.set_discount(if discount > Money::ZERO { (-discount).display().into() } else { "".into() });

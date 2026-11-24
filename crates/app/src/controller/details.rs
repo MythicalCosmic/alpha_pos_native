@@ -62,7 +62,8 @@ impl App {
             d.set_delivery(t.order_type == OrderType::Delivery);
             d.set_location(t.location.map(super::map::coords_text).unwrap_or_default().into());
         }
-        d.set_location_required(self.is_operator());
+        // The map helps the courier; a typed address is enough.
+        d.set_location_required(false);
         d.set_quick_notes(ModelRc::new(VecModel::from(QUICK.iter().map(|(uz, ru, en)| tr(uz, ru, en)).collect::<Vec<_>>())));
         d.set_pick(-1);
         d.set_line_note("".into());

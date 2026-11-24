@@ -361,7 +361,12 @@ impl App {
             time: created.map(|t| when(t, matches!(order.status, OrderStatus::Open | OrderStatus::Preparing | OrderStatus::Ready))).unwrap_or_default().into(),
             cashier: order.cashier.as_ref().and_then(|c| c.name.clone()).unwrap_or_default().into(),
             customer: customer_of(order).into(),
-            address: order.delivery_address.clone().unwrap_or_default().into(),
+            // The place people read, not the GPS line and the Maps link.
+            address: {
+                let (place, link) = crate::receipts::split_address(order.delivery_address.as_deref().unwrap_or(""));
+                if place.is_empty() && link.is_some() { tr("Xaritada belgilangan joy", "Точка на карте", "The point on the map").to_string() } else { place }
+            }
+            .into(),
             note: order.description.clone().unwrap_or_default().into(),
             lines: ModelRc::new(VecModel::from(
                 order
@@ -412,7 +417,7 @@ impl App {
                 .into(),
         });
         o.set_can_courier(order.order_type == OrderType::Delivery && !matches!(order.status, OrderStatus::Cancelled | OrderStatus::Completed));
-        let next = next_step(order);
+        let next = next_step(order, self.can_manage());
         o.set_primary(
             match next {
                 Some(Next::Accept) => "accept",
@@ -432,7 +437,9 @@ impl App {
         });
         o.set_can_edit(!order.is_paid && order.status == OrderStatus::Preparing);
         o.set_can_print(order.status != OrderStatus::Cancelled);
-        let may_cancel = if order.is_paid { self.can("order.refund") } else { self.can("order.cancel") };
+        // An operator calls off an unpaid online order or delivery (the customer
+        // cancels on the phone); a paid one is a refund, a manager's.
+        let may_cancel = if order.is_paid { self.can("order.refund") } else { self.can("order.cancel") || self.is_operator() };
         o.set_can_cancel(order.status != OrderStatus::Cancelled && may_cancel);
         o.set_cancel_label(if order.is_paid { tr("Qaytarish", "Возврат", "Refund") } else { tr("Bekor qilish", "Отменить", "Cancel") });
         o.set_has_detail(true);
@@ -445,7 +452,7 @@ impl App {
             return;
         };
         let id = order.id;
-        match next_step(&order) {
+        match next_step(&order, self.can_manage()) {
             Some(Next::Accept) => self.board_call_then(
                 id,
                 move |t| t.set_status(id, "PREPARING"),
@@ -706,12 +713,17 @@ fn load(till: &Till) -> Result<Vec<Order>, ApiError> {
     Ok(all)
 }
 
-fn next_step(order: &Order) -> Option<Next> {
+/// The board's main action for an order. A paid order that is cooking has
+/// none for a cashier: the kitchen screen marks it ready. A cashier's
+/// "Ready" took it off the kitchen's screen before it was cooked. A manager
+/// keeps it, for a day the kitchen screen is down.
+fn next_step(order: &Order, manager: bool) -> Option<Next> {
     match order.status {
         OrderStatus::Cancelled | OrderStatus::Unknown => None,
         OrderStatus::Open => Some(Next::Accept),
         _ if !order.is_paid => Some(Next::Pay),
-        OrderStatus::Preparing => Some(Next::Ready),
+        OrderStatus::Preparing if manager => Some(Next::Ready),
+        OrderStatus::Preparing => None,
         OrderStatus::Ready => Some(Next::Complete),
         OrderStatus::Completed => None,
     }

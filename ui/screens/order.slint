@@ -559,6 +559,34 @@ component TicketAction inherits Pressable {
     }
 }
 
+// A one-tap way into the order's details: what is there, or what to add.
+component DetailChip inherits Pressable {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> warn: false;
+    height: 44px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.warn ? Theme.warning-soft : (root.pressed ? Theme.sunken.darker(4%) : Theme.sunken);
+    border-width: 1px;
+    border-color: root.warn ? Theme.warning : Theme.line;
+    HorizontalLayout {
+        padding-left: 10px * Theme.density;
+        padding-right: 10px * Theme.density;
+        spacing: 7px * Theme.density;
+        Image { source: root.icon; colorize: root.warn ? Theme.warning : Theme.text-2; width: 16px * Theme.density; image-fit: contain; }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: Theme.fs-small;
+            font-weight: 650;
+            vertical-alignment: center;
+            overflow: elide;
+            min-width: 0px;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
 component Ticket inherits Rectangle {
     background: Theme.surface;
     border-radius: Theme.radius-xl;
@@ -652,6 +680,24 @@ component Ticket inherits Rectangle {
             type-code => { OrderState.member-type-code(); }
         }
 
+        // A delivery's phone and address, and the note for the kitchen: one tap.
+        if !Keyboard.up: HorizontalLayout {
+            vertical-stretch: 0;
+            spacing: 6px * Theme.density;
+            if OrderState.is-delivery: DetailChip {
+                horizontal-stretch: 2;
+                icon: Icons.map-pin;
+                text: OrderState.customer-line != "" ? OrderState.customer-line : @tr("Phone and address");
+                warn: OrderState.customer-line == "";
+                clicked => { OrderState.open-details(); }
+            }
+            DetailChip {
+                horizontal-stretch: 1;
+                icon: Icons.sticky-note;
+                text: OrderState.note-line != "" ? OrderState.note-line : @tr("Comment for the kitchen");
+                clicked => { OrderState.open-details(); }
+            }
+        }
         if OrderState.lines.length == 0: Rectangle {
             vertical-stretch: 1;
             min-height: Keyboard.up ? 0px : 100px;
