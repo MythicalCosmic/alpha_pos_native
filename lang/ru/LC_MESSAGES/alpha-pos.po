@@ -753,6 +753,9 @@ msgstr "Часть"
 msgid "Pay"
 msgstr "Оплатить"
 
+msgid "Pay later"
+msgstr "Оплатить позже"
+
 msgid "Pay out"
 msgstr "Расход"
 

@@ -247,7 +247,15 @@ impl App {
         // means made in the last 10 hours (they stay under All and Unpaid).
         let now = time::now();
         let recent = |x: &Order| x.created_at.as_deref().and_then(time::parse).is_some_and(|t| now - t < 10 * 3600);
-        let is_active = |x: &Order| matches!(x.status, OrderStatus::Open | OrderStatus::Preparing | OrderStatus::Ready) && recent(x);
+        // A ready order that is paid is done for the till: it leaves the board
+        // two minutes after it was ready or paid, whichever came later. One
+        // still to pay (pay later) stays until the money comes.
+        let gone = |x: &Order| {
+            x.status == OrderStatus::Ready
+                && x.is_paid
+                && [x.ready_at.as_deref(), x.paid_at.as_deref()].into_iter().flatten().filter_map(time::parse).max().is_some_and(|t| now - t >= 2 * 60)
+        };
+        let is_active = |x: &Order| matches!(x.status, OrderStatus::Open | OrderStatus::Preparing | OrderStatus::Ready) && recent(x) && !gone(x);
         let is_unpaid = |x: &Order| !x.is_paid && x.status != OrderStatus::Cancelled;
         let is_online = |x: &Order| matches!(x.order_origin, Origin::Telegram | Origin::Qr);
         let visible = |x: &Order| !operator || is_online(x) || x.order_type == OrderType::Delivery;
@@ -285,7 +293,7 @@ impl App {
             .filter(|x| match b.filter {
                 ACTIVE => is_active(x),
                 UNPAID => is_unpaid(x),
-                ONLINE => is_online(x),
+                ONLINE => is_online(x) && !gone(x),
                 _ => true,
             })
             .filter(|x| matches_query(x))
@@ -455,9 +463,31 @@ impl App {
             Some(Next::Ready) => self.board_call(id, move |t| t.order_ready(id).map(|_| ()), tr("Tayyor deb belgilandi", "Отмечен готовым", "Marked ready")),
             Some(Next::Complete) => self.board_call(id, move |t| t.set_status(id, "COMPLETED"), tr("Berildi", "Выдан", "Handed over")),
             Some(Next::Pay) => {
-                self.open_order_in_ticket(&order);
-                self.s.borrow_mut().from_board = true;
-                self.open_payment();
+                // The board's copy can be minutes old (dishes added since):
+                // the sheet asks for what the till has now.
+                let till = self.till();
+                let weak = Rc::downgrade(self);
+                spawn(
+                    Lane::Order,
+                    move || till.order(id),
+                    move |res| {
+                        let Some(app) = weak.upgrade() else { return };
+                        match res {
+                            Ok(fresh) if !fresh.is_paid => {
+                                app.board_store(fresh.clone());
+                                app.open_order_in_ticket(&fresh);
+                                app.s.borrow_mut().from_board = true;
+                                app.open_payment();
+                            }
+                            Ok(fresh) => {
+                                app.board_store(fresh);
+                                app.render_board();
+                                app.toast(&tr("Bu buyurtma allaqachon toʻlangan", "Этот заказ уже оплачен", "This order is already paid"), "good");
+                            }
+                            Err(e) => app.fail(&e),
+                        }
+                    },
+                );
             }
             None => {}
         }

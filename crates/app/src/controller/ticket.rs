@@ -578,7 +578,7 @@ impl App {
         }
         self.create_on_till(|app| {
             let number = app.s.borrow().ticket.number.clone().unwrap_or_default();
-            app.toast(&format!("{} #{number}", tr("Oshxonaga yuborildi", "Отправлено на кухню", "Sent to the kitchen")), "good");
+            app.toast(&format!("#{number} {}", tr("oshxonaga yuborildi · toʻlov keyin", "на кухне · оплата позже", "sent to the kitchen · pay later")), "good");
             app.new_ticket();
             app.render_ticket();
             app.render_products();

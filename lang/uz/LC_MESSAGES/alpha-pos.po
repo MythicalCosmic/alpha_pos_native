@@ -753,6 +753,9 @@ msgstr "Qisman"
 msgid "Pay"
 msgstr "Toʻlash"
 
+msgid "Pay later"
+msgstr "Keyin toʻlash"
+
 msgid "Pay out"
 msgstr "Xarajat"
 

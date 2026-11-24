@@ -43,114 +43,92 @@ component SearchBox inherits Rectangle {
     }
 }
 
-// One order as a card: its number big, where it came from and how it
-// leaves, who, what, the total, and whether it waits too long.
+// One order as a compact card, two lines: its number, how it leaves, where it
+// came from and the total; then who and what, unpaid, status and waiting time.
 component OrderCard inherits Pressable {
     in property <OrderRow> data;
     in property <bool> selected;
     in property <bool> show-status: true;
     property <color> age-tone: root.data.late == 2 ? Theme.danger : root.data.late == 1 ? Theme.warning : Theme.success;
-    border-radius: Theme.radius-l;
+    property <bool> cancelled: root.data.status == "cancelled";
+    // Narrow cards (small screens, three columns) keep the icons, not the words.
+    property <bool> roomy: root.width >= 400px * Theme.content-scale;
+    border-radius: Theme.radius-m;
     background: root.pressed ? Theme.sunken : (root.selected ? Theme.accent-soft : Theme.surface);
-    border-width: root.selected ? 2.5px : 1px;
+    border-width: root.selected ? 2px : 1px;
     border-color: root.selected ? Theme.accent : (root.data.fresh ? Theme.info : (root.hovered ? Theme.line-strong : Theme.line));
-    drop-shadow-blur: Theme.motion > 0 ? (root.hovered ? 10px : 5px) : 0px;
-    drop-shadow-offset-y: 1px;
-    drop-shadow-color: Theme.shadow.with-alpha(10%);
     animate background, border-color { duration: Theme.quick; }
 
     if root.data.priority: Rectangle {
         x: 0px;
-        y: 12px;
-        width: 5px;
-        height: parent.height - 24px;
-        border-radius: 3px;
+        y: 8px;
+        width: 4px;
+        height: parent.height - 16px;
+        border-radius: 2px;
         background: Theme.coin;
     }
     VerticalLayout {
-        padding: 12px * Theme.density;
-        padding-left: 14px * Theme.density;
-        spacing: 6px * Theme.density;
+        alignment: center;
+        padding-top: 6px * Theme.density;
+        padding-bottom: 6px * Theme.density;
+        padding-left: 12px * Theme.density;
+        padding-right: 10px * Theme.density;
+        spacing: 4px * Theme.density;
         HorizontalLayout {
-            spacing: 8px;
+            spacing: 6px * Theme.density;
             Text {
                 text: "#" + root.data.number;
-                color: root.data.status == "cancelled" ? Theme.text-3 : Theme.text;
-                font-size: Theme.fs-headline + 1px;
+                color: root.cancelled ? Theme.text-3 : Theme.text;
+                font-size: Theme.fs-title + 1px;
                 font-weight: 850;
                 vertical-alignment: center;
             }
             VerticalLayout {
                 alignment: center;
-                Tag { text: root.data.kind-label; icon: Tones.kind-icon(root.data.kind); }
+                Tag { text: root.roomy ? root.data.kind-label : ""; icon: Tones.kind-icon(root.data.kind); }
             }
-            Rectangle { horizontal-stretch: 1; }
-            // Waiting time: green, amber after 10 minutes, red after 20.
-            if root.data.age != "": VerticalLayout {
-                alignment: center;
-                Rectangle {
-                    height: 26px * Theme.density;
-                    width: ag.preferred-width + 18px;
-                    border-radius: 13px * Theme.density;
-                    background: root.age-tone.with-alpha(15%);
-                    ag := HorizontalLayout {
-                        x: 9px;
-                        spacing: 4px;
-                        Image { source: Icons.clock; colorize: root.age-tone; width: 13px * Theme.density; image-fit: contain; }
-                        Text { text: root.data.age; color: root.age-tone.darker(15%); font-size: Theme.fs-small; font-weight: 750; vertical-alignment: center; }
-                    }
-                }
-            }
-            if root.data.age == "": Text { text: root.data.time; color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; vertical-alignment: center; }
-        }
-        // Where it came from (app, QR) and who ordered it.
-        if root.data.origin != "pos" || root.data.customer != "": HorizontalLayout {
-            spacing: 8px;
             if root.data.origin != "pos": VerticalLayout {
                 alignment: center;
                 Tag {
-                    text: root.data.origin-label;
+                    text: root.roomy ? root.data.origin-label : "";
                     icon: Tones.origin-icon(root.data.origin);
                     tone: Tones.origin-tone(root.data.origin);
                 }
             }
-            if root.data.customer != "": Text {
-                text: root.data.customer;
-                color: Theme.text;
-                font-size: Theme.fs-body;
-                font-weight: 650;
-                overflow: elide;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            if root.data.customer == "": Rectangle { horizontal-stretch: 1; }
-        }
-        Text {
-            text: root.data.summary;
-            color: Theme.text-2;
-            font-size: Theme.fs-small;
-            wrap: word-wrap;
-            overflow: elide;
-            vertical-stretch: 1;
-        }
-        HorizontalLayout {
-            spacing: 8px;
+            Rectangle { horizontal-stretch: 1; }
             Text {
                 text: root.data.total;
-                color: root.data.status == "cancelled" ? Theme.text-3 : Theme.text;
-                font-size: Theme.fs-title;
+                color: root.cancelled ? Theme.text-3 : Theme.text;
+                font-size: Theme.fs-body + 1px;
                 font-weight: 850;
                 vertical-alignment: center;
             }
-            Rectangle { horizontal-stretch: 1; }
-            if !root.data.paid && root.data.status != "cancelled": VerticalLayout {
+        }
+        HorizontalLayout {
+            spacing: 6px * Theme.density;
+            Text {
+                text: root.data.customer != "" ? root.data.customer + "  ·  " + root.data.summary : root.data.summary;
+                color: Theme.text-2;
+                font-size: Theme.fs-small;
+                overflow: elide;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
+            if !root.data.paid && !root.cancelled: VerticalLayout {
                 alignment: center;
                 Tag { text: @tr("Unpaid"); tone: Theme.warning; fill: Theme.warning-soft; }
             }
             if root.show-status: VerticalLayout {
                 alignment: center;
-                StatusPill { status: root.data.status; text: root.data.status-label; }
+                StatusPill { h: 22px * Theme.density; status: root.data.status; text: root.data.status-label; }
             }
+            // Waiting time: green, amber after 10 minutes, red after 20.
+            if root.data.age != "": VerticalLayout {
+                alignment: center;
+                Tag { text: root.data.age; icon: Icons.clock; tone: root.age-tone.darker(15%); fill: root.age-tone.with-alpha(15%); }
+            }
+            if root.data.age == "": Text { text: root.data.time; color: Theme.text-3; font-size: Theme.fs-small; font-weight: 650; vertical-alignment: center; }
         }
     }
 }
@@ -167,12 +145,12 @@ component BoardColumn inherits Rectangle {
     border-radius: Theme.radius-xl;
     background: Theme.sunken.with-alpha(60%);
     VerticalLayout {
-        padding: 8px * Theme.density;
-        spacing: 8px * Theme.density;
+        padding: 6px * Theme.density;
+        spacing: 6px * Theme.density;
         HorizontalLayout {
             padding-left: 6px;
             padding-right: 6px;
-            height: 32px * Theme.density;
+            height: 28px * Theme.density;
             spacing: 9px;
             Rectangle {
                 width: 11px;
@@ -196,8 +174,8 @@ component BoardColumn inherits Rectangle {
         }
         list := Flickable {
             vertical-stretch: 1;
-            property <length> card-h: 156px * Theme.content-scale;
-            property <length> gap: 8px * Theme.density;
+            property <length> card-h: 70px * Theme.content-scale;
+            property <length> gap: 6px * Theme.density;
             content-height: root.cards.length * (self.card-h + self.gap);
             for c[i] in root.cards: OrderCard {
                 x: 0px;
@@ -224,10 +202,10 @@ component BoardColumn inherits Rectangle {
 
 // Unpaid and All: the same cards in a grid, newest first.
 component OrderGrid inherits Flickable {
-    property <length> gap: 10px * Theme.density;
-    property <int> cols: max(1, floor((self.width + self.gap) / (280px * Theme.content-scale + self.gap)));
+    property <length> gap: 8px * Theme.density;
+    property <int> cols: max(1, floor((self.width + self.gap) / (420px * Theme.content-scale + self.gap)));
     property <length> card-w: (self.width - (self.cols - 1) * self.gap) / self.cols;
-    property <length> card-h: 164px * Theme.content-scale;
+    property <length> card-h: 70px * Theme.content-scale;
     content-height: ceil(Orders.rows.length / self.cols) * (self.card-h + self.gap);
     for row[i] in Orders.rows: OrderCard {
         x: mod(i, root.cols) * (root.card-w + root.gap);

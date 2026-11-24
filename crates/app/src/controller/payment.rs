@@ -449,6 +449,10 @@ impl App {
                         if !e.is_network() {
                             app.s.borrow_mut().pay_key = None;
                         }
+                        if matches!(&e, ApiError::Refused { status: 422, message, .. } if message.starts_with("Short by")) {
+                            app.reload_for_payment(order_id);
+                            return;
+                        }
                         let text = match &e {
                             ApiError::Network(_) => tr(
                                 "Server javob bermadi. Qayta bosing — ikki marta yechilmaydi",
@@ -512,20 +516,47 @@ impl App {
             self.finish_payment();
             return;
         }
-        // The order stays on the till, unpaid. Opened from the order screen it
-        // stays on the ticket for edits; from the board, the ticket goes back
-        // to what it was.
+        // Closed without paying: the order stays on the till, unpaid (pay
+        // later), and the ticket lets go of it. Keeping it on the ticket made
+        // the next customer's dishes land on this order and their payment pay
+        // it. To change it, open it from the orders screen.
         pay.set_open(false);
-        let from_board = {
+        let number = {
             let mut s = self.s.borrow_mut();
             s.checkout = None;
-            s.from_board
+            s.discount = None;
+            s.pay_key = None;
+            (!s.ticket.is_draft()).then(|| s.ticket.number.clone().unwrap_or_default())
         };
-        if from_board {
-            self.new_ticket();
-            self.render_ticket();
-            self.render_products();
+        self.new_ticket();
+        self.render_ticket();
+        self.render_products();
+        if let Some(n) = number {
+            self.toast(&format!("#{n} {}", tr("toʻlanmadi · «Toʻlanmagan» boʻlimida", "не оплачен · в «Не оплачены»", "not paid · under Unpaid")), "good");
         }
+        self.refresh_board();
+    }
+
+    /// The till's total moved while the sheet was open (a dish added on
+    /// another screen or till): take its figure and say so, instead of
+    /// refusing the same short payment again and again.
+    fn reload_for_payment(self: &Rc<Self>, order_id: i64) {
+        let till = self.till();
+        let weak = Rc::downgrade(self);
+        spawn(
+            Lane::Order,
+            move || till.order(order_id),
+            move |res| {
+                let Some(app) = weak.upgrade() else { return };
+                let Ok(order) = res else { return };
+                if app.s.borrow().ticket.order_id != Some(order_id) {
+                    return;
+                }
+                app.order_changed_in_payment(&order);
+                let total = app.due().display();
+                app.ui().global::<Payment>().set_error(format!("{}: {total}", tr("Buyurtma oʻzgardi, yangi summa", "Заказ изменился, новая сумма", "The order changed; the new total is")).into());
+            },
+        );
     }
 
     fn apply_discount(self: &Rc<Self>, code: &str) {

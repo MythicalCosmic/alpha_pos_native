@@ -488,10 +488,15 @@ component TicketAction inherits Pressable {
     in property <image> icon;
     in property <string> label;
     in property <bool> danger: false;
+    // The other way to finish: in the accent's soft colour next to Pay.
+    in property <bool> accent: false;
+    property <bool> lit: root.accent && root.enabled;
     height: 50px * Theme.density;
     horizontal-stretch: 1;
     border-radius: Theme.radius-m;
-    background: root.danger ? Theme.danger-soft : (root.pressed ? Theme.sunken.darker(6%) : (root.hovered && root.enabled ? Theme.sunken.darker(3%) : Theme.sunken));
+    background: root.danger ? Theme.danger-soft : root.lit ? (root.pressed ? Theme.accent-soft.darker(8%) : Theme.accent-soft) : (root.pressed ? Theme.sunken.darker(6%) : (root.hovered && root.enabled ? Theme.sunken.darker(3%) : Theme.sunken));
+    border-width: root.lit ? 1.5px : 0px;
+    border-color: Theme.accent;
     animate background { duration: Theme.quick; }
     VerticalLayout {
         alignment: center;
@@ -500,14 +505,14 @@ component TicketAction inherits Pressable {
             alignment: center;
             Image {
                 source: root.icon;
-                colorize: !root.enabled ? Theme.text-3 : (root.danger ? Theme.danger : Theme.text);
+                colorize: !root.enabled ? Theme.text-3 : (root.danger ? Theme.danger : root.lit ? Theme.accent-text : Theme.text);
                 width: 18px * Theme.density;
                 height: self.width;
             }
         }
         Text {
             text: root.label;
-            color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.danger : Theme.text);
+            color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.danger : root.lit ? Theme.accent-text : Theme.text);
             font-size: Theme.fs-caption + 0.5px;
             font-weight: 700;
             horizontal-alignment: center;
@@ -706,9 +711,12 @@ component Ticket inherits Rectangle {
                 running: clear.armed;
                 triggered => { clear.armed = false; }
             }
+            // Pay later: the kitchen gets it now, the money comes after the
+            // meal (Orders, "Unpaid", then Pay).
             TicketAction {
-                icon: Icons.chef-hat;
-                label: @tr("To kitchen");
+                icon: Icons.clock;
+                label: @tr("Pay later");
+                accent: true;
                 enabled: OrderState.lines.length > 0 && !OrderState.sending;
                 clicked => { OrderState.hold(); }
             }
