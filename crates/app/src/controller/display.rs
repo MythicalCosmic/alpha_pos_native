@@ -31,6 +31,9 @@ pub(super) struct DisplayState {
     clock_tick: Timer,
     /// Looks for a monitor being plugged in or out.
     monitors_tick: Timer,
+    /// Quick re-tries after opening: Windows may create the window a moment
+    /// after show(), and only then can it go full screen.
+    place_tries: u8,
     queue: QueueBoard,
     /// Ready numbers already announced; None before the first read.
     announced: Option<HashSet<String>>,
@@ -363,18 +366,45 @@ impl App {
             }
             Some(Some(monitor)) => {
                 let fresh = !st.shown || !w.window().is_visible();
+                let (pos, size) = (monitor.position(), monitor.size());
                 if fresh {
+                    // On the second monitor, edge to edge, before it first
+                    // appears: it never shows up as a window on the till's
+                    // screen that someone has to drag across by hand.
+                    w.window().set_position(slint::PhysicalPosition::new(pos.x, pos.y));
+                    w.window().set_size(slint::PhysicalSize::new(size.width, size.height));
                     let _ = w.show();
                     st.shown = true;
+                    st.place_tries = 0;
                     log::info!("customer display on {}", monitor.name().unwrap_or_else(|| "the second monitor".into()));
                 }
-                w.window().with_winit_window(|cw| {
-                    if cw.current_monitor().as_ref() != Some(&monitor) || cw.fullscreen().is_none() {
-                        cw.set_outer_position(monitor.position());
-                        cw.set_fullscreen(Some(Fullscreen::Borderless(Some(monitor.clone()))));
-                    }
-                });
+                let placed = w
+                    .window()
+                    .with_winit_window(|cw| {
+                        if cw.current_monitor().as_ref() != Some(&monitor) || cw.fullscreen().is_none() {
+                            cw.set_outer_position(pos);
+                            cw.set_fullscreen(Some(Fullscreen::Borderless(Some(monitor.clone()))));
+                            false
+                        } else {
+                            true
+                        }
+                    })
+                    .unwrap_or(false);
+                // Not there yet (the window is created a moment after show(),
+                // or Windows moved it): try again shortly, a few times.
+                let again = !placed && st.place_tries < 8;
+                if again {
+                    st.place_tries += 1;
+                }
                 drop(st);
+                if again && let Some(app) = super::with_self(self) {
+                    let weak = Rc::downgrade(&app);
+                    slint::Timer::single_shot(Duration::from_millis(400), move || {
+                        if let Some(app) = weak.upgrade() {
+                            app.place_customer_window();
+                        }
+                    });
+                }
                 if fresh {
                     // The keyboard and the scanner stay with the till.
                     self.ui().window().with_winit_window(|till| till.focus_window());

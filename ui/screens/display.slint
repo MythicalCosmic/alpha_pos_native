@@ -335,6 +335,9 @@ component Queue inherits Rectangle {
 
 export component CustomerWindow inherits Window {
     title: "Alpha POS — " + Display.brand;
+    // Nothing to drag on a touch screen: the till places it on the second
+    // monitor, edge to edge (full screen when Windows allows it).
+    no-frame: true;
     icon: @image-url("../../assets/brand/alpha-pos.png");
     default-font-family: Theme.font;
     background: Theme.canvas;
