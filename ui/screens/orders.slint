@@ -413,11 +413,11 @@ component DetailPanel inherits Card {
                 enabled: !Orders.busy;
                 clicked => { Orders.print(); }
             }
-            if Orders.can-cancel: IconButton {
+            if Orders.can-cancel: Button {
+                h: 46px * Theme.density;
+                text: Orders.cancel-label;
                 icon: Icons.circle-x;
-                tint: Theme.danger;
-                filled: true;
-                size: 46px * Theme.density;
+                kind: ButtonKind.danger;
                 enabled: !Orders.busy;
                 clicked => { Orders.cancel-ask(); }
             }

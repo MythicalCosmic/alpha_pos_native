@@ -326,3 +326,20 @@ pub fn board(w: &crate::CustomerWindow, standby: bool, takeover: &str) {
     d.set_ready(list(&["27", "28", "30"]));
     d.set_takeover(takeover.into());
 }
+
+/// The ✎ editor for one dish on a sent order.
+pub fn note_editor(ui: &AppWindow) {
+    let d = ui.global::<crate::Details>();
+    d.set_draft(false);
+    d.set_single(true);
+    d.set_pick(1);
+    d.set_pick_name("Lavash katta".into());
+    d.set_line_note("Piyozsiz, Achchiq".into());
+    d.set_quick_notes(ModelRc::new(VecModel::from(
+        ["Piyozsiz", "Achchiq", "Achchiq emas", "Sousiz", "Mayonezsiz", "Pomidorsiz", "Ketchup bilan", "Muzsiz", "Alohida qadoqlang"]
+            .iter()
+            .map(|s| SharedString::from(*s))
+            .collect::<Vec<_>>(),
+    )));
+    d.set_open(true);
+}

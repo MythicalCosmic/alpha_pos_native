@@ -1364,3 +1364,6 @@ msgstr "Подарки за монеты"
 
 msgid "No gifts in the shop yet: add them in the admin panel (Smart Coin → Gifts)."
 msgstr "Подарков пока нет: добавьте их в админ-панели (Smart Coin → Подарки)."
+
+msgid "The order is already sent: this note goes to the kitchen with the order note."
+msgstr "Заказ уже отправлен: эта заметка уйдёт на кухню вместе с комментарием к заказу."

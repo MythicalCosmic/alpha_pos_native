@@ -55,6 +55,7 @@ impl App {
             let s = self.s.borrow();
             let t = &s.ticket;
             d.set_draft(t.is_draft());
+            d.set_single(false);
             d.set_phone(t.phone.as_deref().map(|p| p.strip_prefix("998").unwrap_or(p).to_string()).unwrap_or_default().into());
             d.set_name(t.customer_name.clone().into());
             d.set_address(t.address.clone().into());
@@ -129,28 +130,66 @@ impl App {
 
     fn render_note_lines(&self) {
         let s = self.s.borrow();
+        let comment = self.ui().global::<Details>().get_comment().to_string();
         let rows: Vec<NoteLine> = s
             .ticket
             .lines
             .iter()
             .filter(|l| l.kind == LineKind::Normal)
-            .map(|l| NoteLine { key: l.key as i32, name: l.name.clone().into(), qty: l.qty as i32, note: l.detail.clone().into() })
+            .map(|l| NoteLine { key: l.key as i32, name: l.name.clone().into(), qty: l.qty as i32, note: shown_note(&l.detail, &comment, &l.name).into() })
             .collect();
         self.ui().global::<Details>().set_lines(ModelRc::new(VecModel::from(rows)));
     }
 
-    /// The details sheet opened on one dish's note (the ✎ under it).
+    /// One row's note changed: that row only, so the list does not jump while typing.
+    fn render_note_row(&self, key: u64, note: &str) {
+        let lines = self.ui().global::<Details>().get_lines();
+        for i in 0..lines.row_count() {
+            if let Some(mut row) = lines.row_data(i)
+                && row.key as u64 == key
+            {
+                row.note = note.into();
+                lines.set_row_data(i, row);
+                return;
+            }
+        }
+    }
+
+    /// A dish's ✎: a small editor for that one dish's note.
     pub(super) fn open_line_note(&self, key: u64) {
         self.open_details();
+        self.ui().global::<Details>().set_single(true);
         self.details_pick(key);
     }
 
     fn details_pick(&self, key: u64) {
-        let note = self.s.borrow().ticket.line(key).map(|l| l.detail.clone()).unwrap_or_default();
         let ui = self.ui();
         let d = ui.global::<Details>();
+        let (name, note) = {
+            let s = self.s.borrow();
+            let Some(line) = s.ticket.line(key) else { return };
+            let note = if s.ticket.is_draft() { line.detail.clone() } else { shown_note(&line.detail, &d.get_comment(), &line.name) };
+            (line.name.clone(), note)
+        };
         d.set_pick(key as i32);
+        d.set_pick_name(name.into());
         d.set_line_note(note.into());
+    }
+
+    /// The picked dish's note is now `note`: on the dish line while the order
+    /// is a draft; after it was sent, as a "✎ dish: note" line of the order
+    /// note (the till takes no new notes on sent lines), saved with Done.
+    fn set_dish_note(&self, key: u64, note: &str) {
+        let draft = self.s.borrow().ticket.is_draft();
+        if draft {
+            self.s.borrow_mut().ticket.set_detail(key, note);
+        } else {
+            let Some(name) = self.s.borrow().ticket.line(key).map(|l| l.name.clone()) else { return };
+            let ui = self.ui();
+            let d = ui.global::<Details>();
+            d.set_comment(alpha_pos_core::ticket::with_dish_note(&d.get_comment(), &name, note).into());
+        }
+        self.render_note_row(key, note.trim());
     }
 
     /// A chip adds its note to the picked dish, or takes it off again.
@@ -172,19 +211,14 @@ impl App {
         }
         let note = parts.join(", ");
         d.set_line_note(note.clone().into());
-        self.s.borrow_mut().ticket.set_detail(key, &note);
-        self.render_note_lines();
+        self.set_dish_note(key, &note);
     }
 
     fn details_note(&self, text: &str) {
         let Ok(key) = u64::try_from(self.ui().global::<Details>().get_pick()) else {
             return;
         };
-        if !self.s.borrow().ticket.is_draft() {
-            return;
-        }
-        self.s.borrow_mut().ticket.set_detail(key, text);
-        self.render_note_lines();
+        self.set_dish_note(key, text);
     }
 
     fn details_save(self: &Rc<Self>) {
@@ -257,6 +291,11 @@ impl App {
 }
 
 /// "90 123 45 67" or "+998 90 123 45 67" → "998901234567"; None until whole.
+/// What a dish row shows: its own note, or the one kept for it in the order note.
+fn shown_note(detail: &str, order_note: &str, dish: &str) -> String {
+    if detail.is_empty() { alpha_pos_core::ticket::dish_note_in(order_note, dish) } else { detail.to_string() }
+}
+
 fn full_phone(text: &str) -> Option<String> {
     let digits: String = text.chars().filter(char::is_ascii_digit).collect();
     match digits.len() {

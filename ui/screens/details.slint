@@ -80,7 +80,54 @@ export component DetailsSheet inherits Rectangle {
     visible: Details.open;
     background: Theme.scrim;
     TouchArea { clicked => { Details.close(); } }
-    Card {
+    // One dish's note (its ✎): at the top, so the keyboard below never covers it.
+    if Details.single: Card {
+        width: min(root.width - 48px, 760px * Theme.zoom);
+        height: one.preferred-height;
+        x: (root.width - self.width) / 2;
+        y: 24px;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        one := VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            HorizontalLayout {
+                spacing: 10px;
+                Image { source: Icons.sticky-note; colorize: Theme.warning; width: 22px; image-fit: contain; }
+                Text { horizontal-stretch: 1; text: Details.pick-name; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; overflow: elide; vertical-alignment: center; }
+            }
+            Input {
+                text <=> Details.line-note;
+                placeholder: @tr("Note for this dish");
+                edited(t) => { Details.line-note-edited(t); }
+            }
+            big := Rectangle {
+                property <int> cols: 4;
+                property <length> gap: 8px;
+                property <length> cw: (self.width - (self.cols - 1) * self.gap) / self.cols;
+                property <length> ch: 52px * Theme.density;
+                height: ceil(Details.quick-notes.length / self.cols) * (self.ch + self.gap) - self.gap;
+                for q[i] in Details.quick-notes: Button {
+                    x: mod(i, big.cols) * (big.cw + big.gap);
+                    y: floor(i / big.cols) * (big.ch + big.gap);
+                    width: big.cw;
+                    h: big.ch;
+                    text: q;
+                    kind: ButtonKind.soft;
+                    clicked => { Details.quick-note(i); }
+                }
+            }
+            if !Details.draft: Text { text: @tr("The order is already sent: this note goes to the kitchen with the order note."); color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 10px;
+                Button { text: @tr("Clear"); icon: Icons.x; kind: ButtonKind.ghost; clicked => { Details.line-note = ""; Details.line-note-edited(""); } }
+                Rectangle { horizontal-stretch: 1; }
+                Button { min-width: 160px; h: 52px * Theme.density; text: @tr("Done"); kind: ButtonKind.ink; clicked => { Details.save(); } }
+            }
+        }
+    }
+    if !Details.single: Card {
         // Grows with the screen like everything in it.
         width: min(root.width - 48px, 880px * Theme.zoom);
         height: min(640px * Theme.zoom, root.height - 32px);
@@ -107,7 +154,7 @@ export component DetailsSheet inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: 10px;
-                    Label { text: Details.draft ? @tr("A note for a dish: pick it, then tap or type") : @tr("Dish notes can change only before the order is sent"); }
+                    Label { text: @tr("A note for a dish: pick it, then tap or type"); }
                     lines := Flickable {
                         vertical-stretch: 1;
                         preferred-height: 100px;
@@ -123,7 +170,7 @@ export component DetailsSheet inherits Rectangle {
                             }
                         }
                     }
-                    if Details.draft && Details.pick >= 0: VerticalLayout {
+                    if Details.pick >= 0: VerticalLayout {
                         spacing: 8px;
                         chips := Rectangle {
                             property <int> cols: 3;

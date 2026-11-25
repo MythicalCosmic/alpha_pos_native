@@ -1364,3 +1364,6 @@ msgstr "Tangaga sovgʻalar"
 
 msgid "No gifts in the shop yet: add them in the admin panel (Smart Coin → Gifts)."
 msgstr "Hozircha sovgʻalar yoʻq: admin panelda qoʻshing (Smart Coin → Sovgʻalar)."
+
+msgid "The order is already sent: this note goes to the kitchen with the order note."
+msgstr "Buyurtma yuborilgan: bu izoh oshxonaga buyurtma izohi bilan boradi."

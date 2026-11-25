@@ -744,7 +744,7 @@ component Ticket inherits Rectangle {
                 for line[i] in OrderState.lines: TicketLine {
                     data: line;
                     selected: OrderState.selected-line == line.id;
-                    can-note: OrderState.ticket-draft && line.kind == "";
+                    can-note: line.kind == "";
                     tapped => { OrderState.line-tapped(line.id); }
                     note => { OrderState.line-note(line.id); }
                     minus => { OrderState.line-minus(line.id); }

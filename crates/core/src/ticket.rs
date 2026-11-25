@@ -342,3 +342,55 @@ mod tests {
         assert_ne!(t.lines[0].key, t.lines[1].key);
     }
 }
+
+/// The mark of a dish note kept in the order note: a sent order's lines take
+/// no new notes on the till, so "✎ Lavash: piyozsiz" goes into the order
+/// note, which the kitchen ticket shows in its note box.
+const DISH_MARK: &str = "✎ ";
+
+/// The dish's note inside an order note ("" when it has none).
+pub fn dish_note_in(order_note: &str, dish: &str) -> String {
+    let head = format!("{DISH_MARK}{dish}: ");
+    order_note.lines().find_map(|l| l.trim().strip_prefix(head.as_str())).map(|n| n.trim().to_string()).unwrap_or_default()
+}
+
+/// The order note with the dish's note set (or taken out when `note` is empty);
+/// the order's own lines and other dishes' notes stay as they are.
+pub fn with_dish_note(order_note: &str, dish: &str, note: &str) -> String {
+    let head = format!("{DISH_MARK}{dish}: ");
+    let note = note.trim();
+    let mut lines: Vec<String> = Vec::new();
+    let mut placed = false;
+    for l in order_note.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        if l.starts_with(head.as_str()) {
+            if !note.is_empty() && !placed {
+                lines.push(format!("{head}{note}"));
+                placed = true;
+            }
+        } else {
+            lines.push(l.to_string());
+        }
+    }
+    if !note.is_empty() && !placed {
+        lines.push(format!("{head}{note}"));
+    }
+    lines.join("\n")
+}
+
+#[cfg(test)]
+mod dish_note_tests {
+    use super::{dish_note_in, with_dish_note};
+
+    #[test]
+    fn a_dish_note_lives_in_its_own_line_of_the_order_note() {
+        let n = with_dish_note("Tez boʻlsin", "Lavash", "piyozsiz");
+        assert_eq!(n, "Tez boʻlsin\n✎ Lavash: piyozsiz");
+        assert_eq!(dish_note_in(&n, "Lavash"), "piyozsiz");
+        assert_eq!(dish_note_in(&n, "Burger"), "");
+        let n = with_dish_note(&n, "Burger", "achchiq");
+        let n = with_dish_note(&n, "Lavash", "piyozsiz, achchiq");
+        assert_eq!(n, "Tez boʻlsin\n✎ Lavash: piyozsiz, achchiq\n✎ Burger: achchiq");
+        assert_eq!(with_dish_note(&n, "Lavash", " "), "Tez boʻlsin\n✎ Burger: achchiq");
+        assert_eq!(with_dish_note("", "Lavash", ""), "");
+    }
+}

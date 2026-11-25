@@ -160,6 +160,24 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         println!("{path}");
         ui.global::<crate::Member>().set_open(false);
     }
+    // A dish's note editor (its ✎), with the on-screen keyboard up.
+    {
+        demo::fill(&ui, demo::Look::Day);
+        demo::state(&ui, demo::State::Busy);
+        demo::note_editor(&ui);
+        let kb = ui.global::<crate::Keyboard>();
+        kb.set_hidden(false);
+        kb.set_focused(true);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/dish-note-day-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+        kb.set_focused(false);
+        ui.global::<crate::Details>().set_open(false);
+    }
     // The hall board on the second monitor, as Smart POS drew it.
     ui.hide()?;
     let board = crate::CustomerWindow::new()?;

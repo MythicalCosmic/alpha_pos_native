@@ -439,7 +439,10 @@ impl App {
         o.set_can_print(order.status != OrderStatus::Cancelled);
         // An operator calls off an unpaid online order or delivery (the customer
         // cancels on the phone); a paid one is a refund, a manager's.
-        let may_cancel = if order.is_paid { self.can("order.refund") } else { self.can("order.cancel") || self.is_operator() };
+        // The till server lets every cashier cancel an unpaid order (only
+        // waiters need "order.cancel"), so the till does too.
+        let cashier = self.s.borrow().user.as_ref().is_some_and(|u| u.role == alpha_pos_core::model::Role::Cashier);
+        let may_cancel = if order.is_paid { self.can("order.refund") } else { self.can("order.cancel") || self.is_operator() || cashier };
         o.set_can_cancel(order.status != OrderStatus::Cancelled && may_cancel);
         o.set_cancel_label(if order.is_paid { tr("Qaytarish", "Возврат", "Refund") } else { tr("Bekor qilish", "Отменить", "Cancel") });
         o.set_has_detail(true);
@@ -523,8 +526,9 @@ impl App {
         };
         let ui = self.ui();
         let o = ui.global::<Orders>();
-        self.board.borrow_mut().reason = None;
-        o.set_reason(-1);
+        // The commonest reason is picked already: cancelling is two taps.
+        self.board.borrow_mut().reason = Some(0);
+        o.set_reason(0);
         if order.is_paid {
             o.set_cancel_title(format!("#{} · {} {}", order.number(), order.total_amount.display(), tr("qaytarilsinmi?", "вернуть?", "refund?")).into());
             o.set_cancel_note(tr(

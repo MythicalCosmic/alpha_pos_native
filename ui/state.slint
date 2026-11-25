@@ -1015,6 +1015,10 @@ export global Details {
     in-out property <bool> draft: true; // dish notes can change only before the order is sent
     in-out property <[NoteLine]> lines;
     in-out property <int> pick: -1;
+    // Opened from a dish's ✎: only that dish's note editor, at the top of the
+    // screen so the on-screen keyboard never covers it.
+    in-out property <bool> single: false;
+    in-out property <string> pick-name;
     in-out property <string> line-note;
     in-out property <[string]> quick-notes;
     in-out property <string> phone;
