@@ -500,6 +500,39 @@ pub struct CoinCard {
     pub today_multiplier: Option<serde_json::Value>,
     pub perks: Option<Perks>,
     pub subscriptions: Vec<Subscription>,
+    /// The gift shop: what the member can take for coins right now (newer clouds).
+    pub rewards: Vec<TillReward>,
+}
+
+/// A gift on the member's card at the till (`rewards` of the cloud card).
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(default)]
+pub struct TillReward {
+    pub id: i64,
+    pub name: String,
+    pub names: std::collections::HashMap<String, String>,
+    pub points_cost: i64,
+    /// The gift goes only on an order of at least this much (so'm); 0 = any.
+    pub min_order_uzs: i64,
+    /// The level's name when one is needed.
+    pub min_level: Option<String>,
+    pub locked_by_level: bool,
+    pub in_stock: bool,
+    pub affordable: bool,
+    pub limit_reached: bool,
+    pub can_redeem: bool,
+    pub coins_needed: i64,
+    /// It has a 0-price till product, so the till can put it on the order.
+    pub for_till: bool,
+    /// The member linked Smart Coin in Telegram (only then coins can be spent).
+    pub claimed: bool,
+}
+
+impl TillReward {
+    /// The name in the cashier's language, falling back to Uzbek.
+    pub fn name_in(&self, lang: &str) -> String {
+        self.names.get(lang).filter(|n| !n.is_empty()).cloned().unwrap_or_else(|| self.name.clone())
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]

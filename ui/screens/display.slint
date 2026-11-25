@@ -158,67 +158,178 @@ component Mirror inherits HorizontalLayout {
     }
 }
 
-// The old till's hall board: white number tiles, the ready ones ringed in
-// green on a green-tinted half, headings in capitals.
-component NumberTile inherits Rectangle {
-    in property <string> number;
-    in property <bool> ready;
-    height: 150px;
-    border-radius: 20px;
-    background: #FFFFFF;
-    border-width: root.ready ? 4px : 2px;
-    border-color: root.ready ? #15935A : #E4E7EC;
-    drop-shadow-blur: 10px;
-    drop-shadow-offset-y: 3px;
-    drop-shadow-color: root.ready ? #15935A40 : #0F172214;
-    Text { text: root.number; color: root.ready ? #15935A : #0F1722; font-size: 68px; font-weight: 800; }
+// The hall board ("queue") follows Smart POS's client display: the brand
+// gradient, date / cafe name / clock across the top, "JARAYONDA" numbers on
+// the left and "TAYYOR" on a light panel on the right.
+global Board {
+    out property <color> brand: #3a5bdb;
+    out property <color> brand-light: #5874e1;  // brand lightened 15 %
+    out property <color> ready-bg: #eef1fc;     // brand lightened 92 %
+    out property <color> ready: #15935a;
+    out property <color> ready-dark: #127d4c;   // ready darkened 15 %
+    out property <color> header: #ffffff;
 }
 
-component QueueColumn inherits Rectangle {
-    in property <string> title;
-    in property <[string]> numbers;
+component NumberBox inherits Rectangle {
+    in property <string> number;
     in property <bool> ready;
-    horizontal-stretch: 1;
-    border-radius: 26px;
-    background: root.ready ? #E7F5EE : #FFFFFF;
-    border-width: root.ready ? 0px : 1px;
-    border-color: #E4E7EC;
-    VerticalLayout {
-        padding: 28px;
-        spacing: 22px;
-        Text {
-            text: root.title;
-            color: root.ready ? #15935A : #0F1722;
-            font-size: 44px;
-            font-weight: 850;
-            letter-spacing: 3px;
-            horizontal-alignment: center;
-        }
-        tiles := Rectangle {
-            vertical-stretch: 1;
-            property <int> cols: 3;
-            property <length> gap: 18px;
-            property <length> w: (self.width - 2 * self.gap) / 3;
-            for n[i] in root.numbers: NumberTile {
-                x: mod(i, tiles.cols) * (tiles.w + tiles.gap);
-                y: floor(i / tiles.cols) * (150px + tiles.gap);
-                width: tiles.w;
-                number: n;
-                ready: root.ready;
-            }
-        }
+    in property <length> size;
+    width: max(root.size, label.preferred-width + 36px);
+    height: root.size;
+    border-radius: 20px;
+    background: #ffffff;
+    border-width: root.ready ? 4px : 0px;
+    border-color: Board.ready;
+    drop-shadow-blur: 40px;
+    drop-shadow-offset-y: 10px;
+    drop-shadow-color: root.ready ? Board.ready.with-alpha(35%) : #00000026;
+    label := Text {
+        text: root.number;
+        color: root.ready ? Board.ready : Board.brand;
+        font-size: root.size * 0.42;
+        font-weight: 900;
     }
 }
 
-component Queue inherits VerticalLayout {
-    padding: 36px;
-    spacing: 26px;
-    Brand { }
+// Boxes wrap in centred rows, like flex-wrap + justify-content: center.
+component NumberWrap inherits Rectangle {
+    in property <[string]> numbers;
+    in property <bool> ready;
+    in property <length> size;
+    property <length> gap: 25px;
+    property <int> cols: max(1, floor((root.width + root.gap) / (root.size + root.gap)));
+    property <int> rows: ceil(root.numbers.length / root.cols);
+    for n[i] in root.numbers: NumberBox {
+        property <int> line: floor(i / root.cols);
+        property <int> in-line: line < root.rows - 1 ? root.cols : root.numbers.length - line * root.cols;
+        x: (root.width - in-line * root.size - (in-line - 1) * root.gap) / 2 + mod(i, root.cols) * (root.size + root.gap);
+        y: line * (root.size + root.gap);
+        size: root.size;
+        number: n;
+        ready: root.ready;
+    }
+}
+
+component Empty inherits VerticalLayout {
+    in property <image> icon;
+    in property <string> label;
+    in property <color> tone;
+    alignment: center;
+    spacing: 15px;
+    opacity: 0.7;
     HorizontalLayout {
-        vertical-stretch: 1;
-        spacing: 28px;
-        QueueColumn { title: @tr("IN PROGRESS"); numbers: Display.preparing; }
-        QueueColumn { title: @tr("READY"); numbers: Display.ready; ready: true; }
+        alignment: center;
+        Image { source: root.icon; colorize: root.tone; width: 64px; height: 64px; }
+    }
+    Text { text: root.label; color: root.tone; font-size: 21px; font-weight: 500; horizontal-alignment: center; }
+}
+
+component ClockPart inherits Rectangle {
+    in property <string> value;
+    min-width: 56px;
+    Text { text: root.value; color: Board.header; font-size: 29px; font-weight: 700; }
+}
+
+component Queue inherits Rectangle {
+    // Smart POS's breakpoints: 110 px boxes up to 1024 px wide, 130 up to
+    // 1280, 160 in between, 200 from 1920.
+    property <length> box: root.width >= 1920px ? 200px : root.width <= 1024px ? 110px : root.width <= 1280px ? 130px : 160px;
+    property <length> title: root.width >= 1920px ? 45px : root.width <= 1024px ? 26px : 35px;
+    background: @linear-gradient(145deg, Board.brand 0%, Board.brand-light 100%);
+    VerticalLayout {
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 10px;
+            padding-bottom: 10px;
+            VerticalLayout {
+                alignment: center;
+                Text { text: Display.date; color: Board.header; font-size: 21px; font-weight: 600; }
+                Text { text: Display.weekday; color: Board.header.with-alpha(90%); font-size: 19px; font-weight: 500; letter-spacing: 1px; }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: Display.brand-upper;
+                color: Board.header;
+                font-size: 40px;
+                font-weight: 900;
+                letter-spacing: 6px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 4px;
+                ClockPart { value: Display.hh; }
+                Text { text: ":"; color: Board.header; font-size: 32px; font-weight: 700; vertical-alignment: center; }
+                ClockPart { value: Display.mm; }
+                Text { text: ":"; color: Board.header; font-size: 32px; font-weight: 700; vertical-alignment: center; }
+                ClockPart { value: Display.ss; }
+            }
+        }
+        if Display.standby: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            spacing: 18px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 140px;
+                    height: 140px;
+                    border-radius: 36px;
+                    background: #ffffff;
+                    Text { text: "α"; color: Board.brand; font-size: 96px; font-weight: 800; y: 8px; }
+                }
+            }
+            Text { text: Display.brand-upper; color: Board.header; font-size: 48px; font-weight: 900; letter-spacing: 4px; horizontal-alignment: center; }
+            Text { text: @tr("Welcome"); color: Board.header.with-alpha(90%); font-size: 32px; font-weight: 600; horizontal-alignment: center; }
+            Text { text: @tr("Getting ready…"); color: Board.header.with-alpha(60%); font-size: 19px; horizontal-alignment: center; }
+        }
+        if !Display.standby: HorizontalLayout {
+            vertical-stretch: 1;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                padding-left: 25px;
+                padding-right: 25px;
+                spacing: 15px;
+                Text { text: @tr("IN PROGRESS"); color: Board.header; font-size: root.title; font-weight: 800; letter-spacing: 4px; horizontal-alignment: center; }
+                if Display.preparing.length == 0: Empty {
+                    vertical-stretch: 1;
+                    icon: Icons.chef-hat;
+                    label: @tr("No orders");
+                    tone: Board.header;
+                }
+                if Display.preparing.length > 0: NumberWrap {
+                    vertical-stretch: 1;
+                    numbers: Display.preparing;
+                    size: root.box;
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Board.ready-bg;
+                border-top-left-radius: 10px;
+                VerticalLayout {
+                    padding-left: 25px;
+                    padding-right: 25px;
+                    spacing: 15px;
+                    Text { text: @tr("READY"); color: Board.ready; font-size: root.title; font-weight: 800; letter-spacing: 4px; horizontal-alignment: center; }
+                    if Display.ready.length == 0: Empty {
+                        vertical-stretch: 1;
+                        icon: Icons.bell-ring;
+                        label: "—";
+                        tone: #9ca3af;
+                    }
+                    if Display.ready.length > 0: NumberWrap {
+                        vertical-stretch: 1;
+                        numbers: Display.ready;
+                        size: root.box;
+                        ready: true;
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -233,13 +344,19 @@ export component CustomerWindow inherits Window {
     if Display.mode != "queue": Mirror { }
     // A number that just became ready, for everyone in the hall to see.
     if Display.mode == "queue" && Display.takeover != "": Rectangle {
-        background: @linear-gradient(135deg, #15935A 0%, #0F6E43 100%);
+        background: @linear-gradient(135deg, Board.ready 0%, Board.ready-dark 100%);
         VerticalLayout {
             alignment: center;
-            spacing: 6px;
-            Text { text: @tr("ORDER READY!"); color: #FFFFFFE6; font-size: 60px; font-weight: 850; letter-spacing: 4px; horizontal-alignment: center; }
-            Text { text: Display.takeover; color: #FFFFFF; font-size: 300px; font-weight: 850; horizontal-alignment: center; }
-            Text { text: @tr("Please collect your order!"); color: #FFFFFFD9; font-size: 42px; font-weight: 700; horizontal-alignment: center; }
+            spacing: 30px;
+            Text { text: @tr("ORDER READY!"); color: #FFFFFFE6; font-size: 48px; font-weight: 700; letter-spacing: 8px; horizontal-alignment: center; }
+            Text {
+                text: Display.takeover;
+                color: #FFFFFF;
+                font-size: root.width >= 1920px ? 448px : root.width <= 1024px ? 192px : root.width <= 1280px ? 240px : 320px;
+                font-weight: 900;
+                horizontal-alignment: center;
+            }
+            Text { text: @tr("Please collect your order!"); color: #FFFFFFCC; font-size: 29px; font-weight: 500; letter-spacing: 2px; horizontal-alignment: center; }
         }
     }
 }

@@ -276,3 +276,53 @@ pub fn payment(ui: &AppWindow, mode: i32) {
     pay.set_all_paid(false);
     pay.set_open(true);
 }
+
+/// The member sheet with the gift shop: what can and cannot go on the order.
+pub fn member_sheet(ui: &AppWindow) {
+    use crate::{Member, PrizeRow};
+    let m = ui.global::<Member>();
+    let mut card = m.get_card();
+    card.attached = true;
+    card.name = "Dilnoza A.".into();
+    card.phone = "+998 90 *** 45 67".into();
+    card.level = "Kumush".into();
+    card.balance = "240".into();
+    card.offline = false;
+    m.set_card(card);
+    m.set_progress("Keyingi darajagacha yana 4 ta tashrif".into());
+    let row = |id: i32, name: &str, cost: &str, rule: &str, reason: &str| PrizeRow {
+        id,
+        name: name.into(),
+        cost: cost.into(),
+        rule: rule.into(),
+        enabled: reason.is_empty(),
+        reason: reason.into(),
+    };
+    m.set_prizes(ModelRc::new(VecModel::from(vec![
+        row(1, "Coca-Cola 0.5", "40", "", ""),
+        row(2, "Kartoshka fri", "70", "50 000 soʻmdan katta buyurtmaga", ""),
+        row(3, "Lavash", "120", "80 000 soʻmdan katta buyurtmaga", "Buyurtma 80 000 soʻmdan kam"),
+        row(4, "Donar katta", "300", "Oltin+", "Yana 60 tanga kerak"),
+    ])));
+    m.set_prize_note("Buyurtma summasi: 62 000 soʻm".into());
+    m.set_view(1);
+    m.set_open(true);
+}
+
+/// The hall board with numbers in both halves (or the welcome, or a takeover).
+pub fn board(w: &crate::CustomerWindow, standby: bool, takeover: &str) {
+    use crate::Display;
+    let d = w.global::<Display>();
+    d.set_mode("queue".into());
+    d.set_brand_upper("SMART FOOD".into());
+    d.set_date("25 Noyabr 2026".into());
+    d.set_weekday("CHORSHANBA".into());
+    d.set_hh("19".into());
+    d.set_mm("42".into());
+    d.set_ss("08".into());
+    d.set_standby(standby);
+    let list = |v: &[&str]| ModelRc::new(VecModel::from(v.iter().map(|s| SharedString::from(*s)).collect::<Vec<_>>()));
+    d.set_preparing(list(&["31", "32", "34", "35", "36", "38", "39", "105"]));
+    d.set_ready(list(&["27", "28", "30"]));
+    d.set_takeover(takeover.into());
+}

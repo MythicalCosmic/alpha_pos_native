@@ -1335,11 +1335,20 @@ msgstr "Отметьте точку на карте (обязательно)"
 msgid "Pick the point on the map"
 msgstr "Отметьте точку на карте"
 
+msgid "Welcome"
+msgstr "Добро пожаловать"
+
+msgid "Getting ready…"
+msgstr "Система готовится…"
+
 msgid "IN PROGRESS"
 msgstr "ГОТОВИТСЯ"
 
 msgid "READY"
 msgstr "ГОТОВ"
+
+msgid "No orders"
+msgstr "Заказов нет"
 
 msgid "ORDER READY!"
 msgstr "ЗАКАЗ ГОТОВ!"
@@ -1349,3 +1358,9 @@ msgstr "Пожалуйста, заберите заказ!"
 
 msgid "Phone and address"
 msgstr "Телефон и адрес"
+
+msgid "Gifts for coins"
+msgstr "Подарки за монеты"
+
+msgid "No gifts in the shop yet: add them in the admin panel (Smart Coin → Gifts)."
+msgstr "Подарков пока нет: добавьте их в админ-панели (Smart Coin → Подарки)."

@@ -126,6 +126,8 @@ struct State {
     ticket: Ticket,
     member: Option<MemberLookup>,
     pending_gift_codes: Vec<String>,
+    /// Gift code -> the smallest order (so'm) it may go on; checked again at Pay.
+    gift_minimums: std::collections::HashMap<String, i64>,
     methods: Vec<PaymentMethod>,
     burst: BurstDetector,
     search_before_burst: Option<String>,
@@ -233,6 +235,7 @@ impl App {
                 ticket: Ticket::new(OrderType::Hall),
                 member: None,
                 pending_gift_codes: Vec::new(),
+                gift_minimums: std::collections::HashMap::new(),
                 methods: Vec::new(),
                 burst: BurstDetector::default(),
                 search_before_burst: None,
@@ -539,12 +542,32 @@ fn local_secs() -> u64 {
 
 /// "Payshanba, 12-noyabr" / "Четверг, 12 ноября" / "Thursday, 12 November".
 fn today_long() -> String {
+    let (weekday, d, month, _) = today_parts();
+    match crate::i18n::language().as_str() {
+        "ru" | "en" => format!("{weekday}, {d} {month}"),
+        _ => format!("{weekday}, {d}-{month}"),
+    }
+}
+
+/// The hall board's header, as Smart POS had it: ("25 Noyabr 2026", "CHORSHANBA").
+fn board_date() -> (String, String) {
+    let (weekday, d, month, year) = today_parts();
+    let mut month = month.to_string();
+    if let Some(first) = month.chars().next() {
+        month = first.to_uppercase().collect::<String>() + &month[first.len_utf8()..];
+    }
+    (format!("{d} {month} {year}"), weekday.to_uppercase())
+}
+
+/// (weekday, day of month, month name, year) in the cashier's language.
+fn today_parts() -> (&'static str, String, &'static str, String) {
     let days = (local_secs() / 86_400) as i64;
     // 1 January 1970 was a Thursday.
     let weekday = (days + 3).rem_euclid(7) as usize; // 0 = Monday
     let date = alpha_pos_core::time::dmy(alpha_pos_core::time::now());
     let mut parts = date.split('.');
     let (d, m) = (parts.next().unwrap_or("1").trim_start_matches('0').to_string(), parts.next().and_then(|m| m.parse::<usize>().ok()).unwrap_or(1));
+    let year = parts.next().unwrap_or("").trim().to_string();
     let lang = crate::i18n::language();
     const UZ_DAYS: [&str; 7] = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"];
     const RU_DAYS: [&str; 7] = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
@@ -554,9 +577,9 @@ fn today_long() -> String {
     const EN_MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     let m = m.clamp(1, 12) - 1;
     match lang.as_str() {
-        "ru" => format!("{}, {d} {}", RU_DAYS[weekday], RU_MONTHS[m]),
-        "en" => format!("{}, {d} {}", EN_DAYS[weekday], EN_MONTHS[m]),
-        _ => format!("{}, {d}-{}", UZ_DAYS[weekday], UZ_MONTHS[m]),
+        "ru" => (RU_DAYS[weekday], d, RU_MONTHS[m], year),
+        "en" => (EN_DAYS[weekday], d, EN_MONTHS[m], year),
+        _ => (UZ_DAYS[weekday], d, UZ_MONTHS[m], year),
     }
 }
 

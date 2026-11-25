@@ -650,6 +650,17 @@ export struct PerkChip {
 }
 
 // Find a member by phone or code, see their card and add level perks.
+// A gift on the member sheet's shop: what it costs, its rule, and whether
+// the member can take it on this order (`reason` says why not).
+export struct PrizeRow {
+    id: int,
+    name: string,
+    cost: string,
+    rule: string,
+    enabled: bool,
+    reason: string,
+}
+
 export global Member {
     in-out property <bool> open: false;
     in-out property <int> view: 0; // 0 find, 1 card
@@ -670,6 +681,11 @@ export global Member {
     in-out property <[PerkChip]> drinks;
     in-out property <string> drink-note;
     in-out property <string> club;
+    // Gifts for coins (cloud card `rewards`), and the order sum they are judged by.
+    in-out property <[PrizeRow]> prizes;
+    in-out property <string> prize-note;
+    in-out property <bool> prize-busy: false;
+    callback buy-prize(int);
     callback key(string);
     callback find();
     callback add-special();
@@ -948,6 +964,15 @@ export global Display {
     in-out property <string> join-text;
     // A number that just became ready, shown full screen for a moment.
     in-out property <string> takeover;
+    // Hall board header, as Smart POS drew it.
+    in-out property <string> brand-upper;
+    in-out property <string> date;
+    in-out property <string> weekday;
+    in-out property <string> hh: "00";
+    in-out property <string> mm: "00";
+    in-out property <string> ss: "00";
+    // Nobody is signed in on this till: a branded welcome instead of an empty board.
+    in-out property <bool> standby: true;
 }
 
 // --- Order details: line notes, customer, address, comment ------------------------

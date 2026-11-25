@@ -146,6 +146,34 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
     }
+    // The member sheet with the gift shop.
+    {
+        demo::fill(&ui, demo::Look::Day);
+        demo::state(&ui, demo::State::Busy);
+        demo::member_sheet(&ui);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/member-prizes-day-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+        ui.global::<crate::Member>().set_open(false);
+    }
+    // The hall board on the second monitor, as Smart POS drew it.
+    ui.hide()?;
+    let board = crate::CustomerWindow::new()?;
+    board.show()?;
+    for (name, standby, takeover) in [("board-standby", true, ""), ("board", false, ""), ("board-ready", false, "27")] {
+        demo::board(&board, standby, takeover);
+        settle();
+        let _ = board.window().take_snapshot()?;
+        settle();
+        let shot = board.window().take_snapshot()?;
+        let path = format!("{dir}/{name}-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+    }
     Ok(())
 }
 

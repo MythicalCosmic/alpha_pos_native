@@ -71,6 +71,10 @@ impl App {
         if self.s.borrow().ticket.is_empty() {
             return;
         }
+        if let Some(why) = self.gift_rule_broken() {
+            self.toast(&why, "bad");
+            return;
+        }
         if self.s.borrow().ticket.is_draft() {
             self.create_on_till(|app| app.open_payment());
         } else {

@@ -27,6 +27,8 @@ pub(super) struct DisplayState {
     /// After "thank you", back to the order (or the welcome) a bit later.
     back: Timer,
     queue_tick: Timer,
+    /// The hall board's clock (seconds, like Smart POS's flip clock).
+    clock_tick: Timer,
     /// Looks for a monitor being plugged in or out.
     monitors_tick: Timer,
     queue: QueueBoard,
@@ -55,6 +57,7 @@ impl App {
             }
             st.shown = false;
             st.queue_tick.stop();
+            st.clock_tick.stop();
             st.monitors_tick.stop();
             return;
         }
@@ -98,13 +101,38 @@ impl App {
         });
         if mode == "queue" {
             let weak = Rc::downgrade(self);
-            self.display.borrow().queue_tick.start(TimerMode::Repeated, Duration::from_secs(10), move || {
+            self.display.borrow().queue_tick.start(TimerMode::Repeated, Duration::from_secs(4), move || {
                 if let Some(app) = weak.upgrade() {
                     app.refresh_queue_board();
                 }
             });
+            let weak = Rc::downgrade(self);
+            self.display.borrow().clock_tick.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+                if let Some(app) = weak.upgrade() {
+                    app.tick_board_clock();
+                }
+            });
+            self.tick_board_clock();
             self.refresh_queue_board();
+        } else {
+            self.display.borrow().clock_tick.stop();
         }
+    }
+
+    /// Date, weekday, HH:MM:SS and "nobody signed in" on the hall board.
+    fn tick_board_clock(&self) {
+        let st = self.display.borrow();
+        let Some(w) = st.window.as_ref() else { return };
+        let d = w.global::<Display>();
+        let secs = super::local_secs();
+        d.set_hh(format!("{:02}", (secs / 3600) % 24).into());
+        d.set_mm(format!("{:02}", (secs / 60) % 60).into());
+        d.set_ss(format!("{:02}", secs % 60).into());
+        let (date, weekday) = super::board_date();
+        d.set_date(date.into());
+        d.set_weekday(weekday.into());
+        d.set_brand_upper(self.cafe_name().to_uppercase().into());
+        d.set_standby(self.s.borrow().user.is_none());
     }
 
     /// The second window wears the same look as the till.
@@ -235,7 +263,7 @@ impl App {
                     if let Some(w) = st.window.as_ref() {
                         let d = w.global::<Display>();
                         let numbers = |list: &[alpha_pos_core::model::QueueOrder]| {
-                            ModelRc::new(VecModel::from(list.iter().take(18).map(|o| SharedString::from(o.number())).collect::<Vec<_>>()))
+                            ModelRc::new(VecModel::from(list.iter().take(24).map(|o| SharedString::from(board_number(&o.number()))).collect::<Vec<_>>()))
                         };
                         d.set_preparing(numbers(&board.processing));
                         d.set_ready(numbers(&board.finished));
@@ -278,7 +306,7 @@ impl App {
                 st.to_announce.clear();
                 return;
             };
-            w.global::<Display>().set_takeover(number.as_str().into());
+            w.global::<Display>().set_takeover(board_number(&number).into());
             number
         };
         log::info!("hall board: #{number} is ready");
@@ -362,4 +390,20 @@ fn qr(text: &str) -> Image {
     let bitmap = alpha_pos_print::render(&doc, &RenderOptions { width_dots: 240, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 });
     let rgba = bitmap.to_rgba();
     Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba, bitmap.width, bitmap.height))
+}
+
+/// "7" -> "07", as Smart POS showed order numbers on the hall board.
+fn board_number(n: &str) -> String {
+    if n.len() == 1 && n.chars().all(|c| c.is_ascii_digit()) { format!("0{n}") } else { n.to_string() }
+}
+
+#[cfg(test)]
+mod board_tests {
+    #[test]
+    fn numbers_are_padded_like_smart_pos() {
+        assert_eq!(super::board_number("7"), "07");
+        assert_eq!(super::board_number("42"), "42");
+        assert_eq!(super::board_number("128"), "128");
+        assert_eq!(super::board_number("A3"), "A3");
+    }
 }

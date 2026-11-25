@@ -16,7 +16,7 @@ use super::{App, mask_phone};
 use crate::i18n::tr;
 use crate::theme::hex;
 use crate::worker::{Lane, spawn};
-use crate::{AppWindow, Member, MemberData, OrderState, PerkChip, Scanner};
+use crate::{AppWindow, Member, MemberData, OrderState, PerkChip, PrizeRow, Scanner};
 
 const MEMBER_PRICE: &str = "member_price";
 const FREE_SAUCE: &str = "free_sauce";
@@ -34,6 +34,7 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     on!(app, m, on_add_special, |app| app.add_special());
     on!(app, m, on_add_sauce, |app, id| app.add_perk(FREE_SAUCE, id as i64));
     on!(app, m, on_add_drink, |app, id| app.add_perk(DRINK_UPSIZE, id as i64));
+    on!(app, m, on_buy_prize, |app, id| app.buy_prize(id as i64));
     on!(app, m, on_detach, |app| {
         app.detach_member();
         app.ui().global::<Member>().set_open(false);
@@ -217,6 +218,106 @@ impl App {
             })
             .collect();
         m.set_club(club.join("\n").into());
+        let rewards = coins.map(|c| c.rewards.as_slice()).unwrap_or_default();
+        let order_sum = subtotal.tiyin() / 100;
+        let lang = crate::i18n::language();
+        let rows: Vec<PrizeRow> = rewards
+            .iter()
+            .map(|r| {
+                let on_ticket = s.ticket.lines.iter().any(|l| matches!(&l.kind, LineKind::Gift { code } if is_buy_of(code, r.id)));
+                let reason = prize_blocker(r, order_sum, paid, on_ticket);
+                PrizeRow {
+                    id: r.id as i32,
+                    name: r.name_in(&lang).into(),
+                    cost: som(r.points_cost).into(),
+                    rule: prize_rule(r).into(),
+                    enabled: reason.is_none(),
+                    reason: reason.unwrap_or_default().into(),
+                }
+            })
+            .collect();
+        m.set_prizes(ModelRc::new(VecModel::from(rows)));
+        m.set_prize_note(if rewards.is_empty() {
+            SharedString::new()
+        } else {
+            format!("{}: {} {}", tr("Buyurtma summasi", "Сумма заказа", "Order sum"), som(order_sum), tr("soʻm", "сум", "so'm")).into()
+        });
+    }
+
+    /// The cashier tapped a gift on the member's card: it is bought with the
+    /// member's coins and goes on this order as its 0-price line. The cloud
+    /// checks the coins and the minimum order again.
+    fn buy_prize(self: &Rc<Self>, id: i64) {
+        let picked = {
+            let s = self.s.borrow();
+            let Some(member) = s.member.as_ref() else { return };
+            let Some(reward) = member.coins.as_ref().and_then(|c| c.rewards.iter().find(|r| r.id == id)).cloned() else { return };
+            let order_sum = s.ticket.lines.iter().filter(|l| matches!(l.kind, LineKind::Normal)).map(|l| l.total()).sum::<Money>().tiyin() / 100;
+            let on_ticket = s.ticket.lines.iter().any(|l| matches!(&l.kind, LineKind::Gift { code } if is_buy_of(code, id)));
+            if let Some(why) = prize_blocker(&reward, order_sum, s.ticket.paid, on_ticket) {
+                drop(s);
+                self.ui().global::<Member>().set_error(why.into());
+                return;
+            }
+            (reward, member.phone.clone(), order_sum)
+        };
+        let (reward, phone, order_sum) = picked;
+        let nonce: String = alpha_pos_api::new_key().chars().filter(|c| c.is_ascii_alphanumeric()).take(8).collect::<String>().to_uppercase();
+        let code = buy_code(id, &phone, order_sum, &nonce);
+        self.s.borrow_mut().gift_minimums.insert(code.clone(), reward.min_order_uzs);
+        let name = reward.name_in(&crate::i18n::language());
+        self.ui().global::<Member>().set_error(SharedString::new());
+        self.add_gift_named(code, Some(name));
+        self.render_member_sheet();
+    }
+
+    /// The member's card again from the cloud (after coins were spent), without a toast.
+    fn refresh_member_quietly(self: &Rc<Self>) {
+        let Some(phone) = self.s.borrow().member.as_ref().map(|m| m.phone.clone()) else { return };
+        let till = self.till();
+        let weak = Rc::downgrade(self);
+        spawn(
+            Lane::Side,
+            move || till.member_by_phone(&phone),
+            move |res| {
+                let Some(app) = weak.upgrade() else { return };
+                let Ok(fresh) = res else { return };
+                {
+                    let mut s = app.s.borrow_mut();
+                    match s.member.as_ref() {
+                        Some(m) if m.phone == fresh.phone => s.member = Some(fresh),
+                        _ => return,
+                    }
+                }
+                app.render_member_sheet();
+                app.render_ticket();
+            },
+        );
+    }
+
+    /// Pay is held while a gift sits on an order smaller than its rule allows
+    /// (a dish was taken off after the gift went on).
+    pub(super) fn gift_rule_broken(&self) -> Option<String> {
+        let s = self.s.borrow();
+        let order_sum = s.ticket.lines.iter().filter(|l| matches!(l.kind, LineKind::Normal)).map(|l| l.total()).sum::<Money>().tiyin() / 100;
+        let need = s
+            .ticket
+            .lines
+            .iter()
+            .filter_map(|l| match &l.kind {
+                LineKind::Gift { code } => s.gift_minimums.get(code).copied(),
+                _ => None,
+            })
+            .max()
+            .unwrap_or(0);
+        (need > order_sum).then(|| {
+            format!(
+                "{} {} {}",
+                tr("Sovgʻa uchun buyurtma kamida", "Для подарка заказ должен быть от", "The gift needs an order of at least"),
+                som(need),
+                tr("soʻm boʻlishi kerak", "сум", "so'm"),
+            )
+        })
     }
 
     fn add_special(self: &Rc<Self>) {
@@ -414,9 +515,15 @@ impl App {
     }
 
     fn add_gift(self: &Rc<Self>, code: String) {
+        self.add_gift_named(code, None);
+    }
+
+    /// `name`: what the ticket shows until the till answers (a bought gift's name).
+    fn add_gift_named(self: &Rc<Self>, code: String, name: Option<String>) {
         if self.s.borrow().user.is_none() {
             return;
         }
+        let bought = name.is_some();
         let order = self.s.borrow().ticket.order_id;
         match order {
             Some(order_id) => {
@@ -425,17 +532,28 @@ impl App {
                 let serial = self.s.borrow().ticket.serial;
                 spawn(
                     Lane::Order,
-                    move || till.add_gift(order_id, &code).and_then(|_| till.order(order_id)),
+                    move || {
+                        let added = till.add_gift(order_id, &code)?;
+                        till.order(order_id).map(|order| (added, order, code))
+                    },
                     move |res| {
                         let Some(app) = weak.upgrade() else { return };
+                        if let Ok((added, _, code)) = &res
+                            && let Some(min) = added.gift.as_ref().and_then(|g| g.get("min_order_uzs")).and_then(|v| v.as_i64())
+                        {
+                            app.s.borrow_mut().gift_minimums.insert(code.clone(), min);
+                        }
                         match res {
                             Ok(_) if !app.same_ticket(serial) => {
                                 app.toast(&tr("Sovgʻa qoʻshildi", "Подарок добавлен", "Gift added"), "good");
                             }
-                            Ok(order) => {
+                            Ok((_, order, _)) => {
                                 app.s.borrow_mut().ticket.sync_from(&order);
                                 app.toast(&tr("Sovgʻa qoʻshildi", "Подарок добавлен", "Gift added"), "good");
                                 app.render_ticket();
+                                if bought {
+                                    app.refresh_member_quietly();
+                                }
                             }
                             Err(e) if e.is_missing_route() => {
                                 app.no_coins_on_till();
@@ -454,7 +572,10 @@ impl App {
                         false
                     } else {
                         s.pending_gift_codes.push(code.clone());
-                        let label = format!("{} {code}", tr("Sovgʻa", "Подарок", "Gift"));
+                        let label = match &name {
+                            Some(name) => format!("{} · {name}", tr("Sovgʻa", "Подарок", "Gift")),
+                            None => format!("{} {code}", tr("Sovgʻa", "Подарок", "Gift")),
+                        };
                         let key = s.ticket.add_smart_coin(LineKind::Gift { code: code.clone() }, 0, &label, Money::ZERO);
                         s.fresh = Some(key);
                         true
@@ -503,6 +624,81 @@ impl App {
             }
         }
     }
+}
+
+/// The till's purchase code for a gift picked on the card (the cloud reads it back).
+fn buy_code(reward: i64, phone: &str, order_sum: i64, nonce: &str) -> String {
+    format!("GIFT-BUY-{reward}-{phone}-{}-{nonce}", order_sum.max(0))
+}
+
+fn is_buy_of(code: &str, reward: i64) -> bool {
+    code.starts_with(&format!("GIFT-BUY-{reward}-"))
+}
+
+/// "50 000".
+fn som(n: i64) -> String {
+    let digits = n.abs().to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push(' ');
+        }
+        out.push(c);
+    }
+    if n < 0 { format!("-{out}") } else { out }
+}
+
+/// "50 000 soʻmdan buyurtmaga · Oltin+" under the gift's name.
+fn prize_rule(r: &alpha_pos_core::model::TillReward) -> String {
+    let mut parts = Vec::new();
+    if r.min_order_uzs > 0 {
+        parts.push(match crate::i18n::language().as_str() {
+            "ru" => format!("к заказу от {} сум", som(r.min_order_uzs)),
+            "en" => format!("with orders from {} so'm", som(r.min_order_uzs)),
+            _ => format!("{} soʻmdan katta buyurtmaga", som(r.min_order_uzs)),
+        });
+    }
+    if let Some(level) = r.min_level.as_deref().filter(|l| !l.is_empty()) {
+        parts.push(format!("{level}+"));
+    }
+    parts.join(" · ")
+}
+
+/// Why the gift cannot go on this order now, or None when it can.
+fn prize_blocker(r: &alpha_pos_core::model::TillReward, order_sum: i64, paid: bool, on_ticket: bool) -> Option<String> {
+    let why = if paid {
+        tr("Buyurtma toʻlangan", "Заказ оплачен", "The order is paid")
+    } else if on_ticket {
+        tr("Shu buyurtmada bor", "Уже в этом заказе", "Already on this order")
+    } else if !r.claimed {
+        tr("Mijoz Telegramda Smart Coin'ni ulamagan", "Клиент не подключил Smart Coin в Telegram", "Not linked in Telegram yet")
+    } else if !r.for_till {
+        tr("Kassada berilmaydi (mahsulot tanlanmagan)", "Не выдаётся на кассе (нет товара)", "Not set up for the till")
+    } else if !r.in_stock {
+        tr("Tugagan", "Закончился", "Out of stock")
+    } else if r.locked_by_level {
+        tr("Daraja yetmaydi", "Не хватает уровня", "Level too low")
+    } else if r.limit_reached {
+        tr("Limit tugagan", "Лимит исчерпан", "Limit reached")
+    } else if !r.affordable {
+        let n = som(r.coins_needed.max(r.points_cost));
+        return Some(match crate::i18n::language().as_str() {
+            "ru" => format!("Не хватает {} монет", som(r.coins_needed)),
+            "en" => format!("{} more coins needed", som(r.coins_needed)),
+            _ => format!("Yana {} tanga kerak", if r.coins_needed > 0 { som(r.coins_needed) } else { n }),
+        });
+    } else if r.min_order_uzs > order_sum {
+        return Some(match crate::i18n::language().as_str() {
+            "ru" => format!("Заказ меньше {} сум", som(r.min_order_uzs)),
+            "en" => format!("Order under {} so'm", som(r.min_order_uzs)),
+            _ => format!("Buyurtma {} soʻmdan kam", som(r.min_order_uzs)),
+        });
+    } else if !r.can_redeem {
+        tr("Hozir olib boʻlmaydi", "Сейчас недоступно", "Not available now")
+    } else {
+        return None;
+    };
+    Some(why.to_string())
 }
 
 /// The member card on the ticket and on the sheet.

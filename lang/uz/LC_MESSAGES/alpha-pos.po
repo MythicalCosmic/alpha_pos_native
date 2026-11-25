@@ -1335,11 +1335,20 @@ msgstr "Xaritadan joyni belgilang (majburiy)"
 msgid "Pick the point on the map"
 msgstr "Xaritadan joyni belgilang"
 
+msgid "Welcome"
+msgstr "Xush kelibsiz"
+
+msgid "Getting ready…"
+msgstr "Tizim tayyorlanmoqda…"
+
 msgid "IN PROGRESS"
 msgstr "JARAYONDA"
 
 msgid "READY"
 msgstr "TAYYOR"
+
+msgid "No orders"
+msgstr "Buyurtmalar yoʻq"
 
 msgid "ORDER READY!"
 msgstr "BUYURTMA TAYYOR!"
@@ -1349,3 +1358,9 @@ msgstr "Iltimos, buyurtmangizni oling!"
 
 msgid "Phone and address"
 msgstr "Telefon va manzil"
+
+msgid "Gifts for coins"
+msgstr "Tangaga sovgʻalar"
+
+msgid "No gifts in the shop yet: add them in the admin panel (Smart Coin → Gifts)."
+msgstr "Hozircha sovgʻalar yoʻq: admin panelda qoʻshing (Smart Coin → Sovgʻalar)."
