@@ -75,6 +75,8 @@ component Ticket inherits Card {
     in property <KitchenTicket> data;
     // Its key on a keyboard or bump bar (1–9); 0: none.
     in property <int> slot: 0;
+    // As tall as its dishes (the column board), instead of a fixed cell.
+    in property <bool> natural: false;
     property <color> head: root.data.done ? Theme.success : root.data.priority ? Theme.coin : root.data.late == 2 ? Theme.danger : root.data.late == 1 ? Theme.warning : Theme.ink;
     property <color> on-head: root.data.priority && !root.data.done ? #1A1200 : #FFFFFF;
     clip: true;
@@ -151,11 +153,12 @@ component Ticket inherits Card {
         // The dishes; when they do not all fit, the cut edge says there is more
         // (swipe or scroll the ticket).
         Rectangle {
-            vertical-stretch: 1;
+            vertical-stretch: root.natural ? 0 : 1;
             // Without these the list's own height caps the box and the
             // button rides up under the dishes.
-            preferred-height: 100px;
-            max-height: 100000px;
+            preferred-height: root.natural ? list.preferred-height + 12px : 100px;
+            min-height: root.natural ? list.preferred-height + 12px : 0px;
+            max-height: root.natural ? list.preferred-height + 12px : 100000px;
             items := Flickable {
                 width: parent.width;
                 height: parent.height;
@@ -264,12 +267,21 @@ export component KitchenScreen inherits Rectangle {
     property <int> rows: max(1, floor((root.board-h + root.gap) / (root.min-cell + root.gap)));
     property <length> ticket-w: (root.width - 20px - (root.cols - 1) * root.gap) / root.cols;
     property <length> ticket-h: (root.board-h - (root.rows - 1) * root.gap) / root.rows;
-    property <int> per-page: root.cols * root.rows;
+    // One long board (scrolls), as Smart POS: no pages.
+    property <int> per-page: 1000;
     property <int> pages: max(1, ceil(root.shown.length / root.per-page));
     property <int> page: min(KitchenView.page, root.pages - 1);
     property <int> first: root.page * root.per-page;
-    init => { KitchenView.page-size = self.per-page; }
+    init => {
+        KitchenView.page-size = self.per-page;
+        KitchenView.cols = self.cols;
+        KitchenView.relayout();
+    }
     changed per-page => { KitchenView.page-size = self.per-page; }
+    changed cols => {
+        KitchenView.cols = self.cols;
+        KitchenView.relayout();
+    }
 
     // Cooking / Ready, and the pages.
     tabs := HorizontalLayout {
@@ -332,31 +344,28 @@ export component KitchenScreen inherits Rectangle {
             title: KitchenView.loading ? @tr("Loading the queue…") : KitchenView.tab == 1 ? @tr("Nothing ready in the last hour") : @tr("Nothing to cook");
             text: KitchenView.loading ? "" : KitchenView.tab == 1 ? @tr("Orders marked ready show here; a wrong one can go back to cooking") : @tr("New orders appear here as soon as the till sends them");
         }
-        // Swipe left / right turns the page (as Toast's grid does); taps on
-        // the dishes and buttons still work.
-        if KitchenView.problem == "" && root.shown.length > 0: SwipeGestureHandler {
+        // Smart POS's board: order i in column i % N, each column stacks its
+        // tickets at their own height (a 2-dish order is short, 8 dishes tall);
+        // the board scrolls when the columns are taller than the screen.
+        if KitchenView.problem == "" && root.shown.length > 0: board := Flickable {
             x: 10px;
             y: 0px;
             width: parent.width - 20px;
             height: root.board-h;
-            handle-swipe-left: root.page < root.pages - 1;
-            handle-swipe-right: root.page > 0;
-            swiped => {
-                if (self.current-position.x - self.pressed-position.x < -60px) {
-                    KitchenView.page = min(root.pages - 1, root.page + 1);
-                } else if (self.current-position.x - self.pressed-position.x > 60px) {
-                    KitchenView.page = max(0, root.page - 1);
+            content-height: lanes.preferred-height + 10px;
+            lanes := HorizontalLayout {
+                width: board.width;
+                spacing: root.gap;
+                for c[ci] in (KitchenView.tab == 1 ? KitchenView.ready-columns : KitchenView.columns): VerticalLayout {
+                    width: root.ticket-w;
+                    alignment: start;
+                    spacing: root.gap;
+                    for t[k] in c.tickets: Ticket {
+                        data: t;
+                        natural: true;
+                        slot: KitchenView.tab == 0 ? k * root.cols + ci + 1 : 0;
+                    }
                 }
-            }
-            for t[i] in root.shown: Ticket {
-                property <int> j: i - root.first;
-                visible: self.j >= 0 && self.j < root.per-page;
-                x: mod(max(self.j, 0), root.cols) * (root.ticket-w + root.gap);
-                y: floor(max(self.j, 0) / root.cols) * (root.ticket-h + root.gap);
-                width: root.ticket-w;
-                height: root.ticket-h;
-                data: t;
-                slot: KitchenView.tab == 0 ? self.j + 1 : 0;
             }
         }
         // Everything still to cook, the most first: cook in batches.

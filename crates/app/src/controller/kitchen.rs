@@ -19,7 +19,7 @@ use super::App;
 use super::orders::{ago, kind_index, kind_label, origin_label};
 use crate::i18n::tr;
 use crate::worker::{Lane, spawn};
-use crate::{AppWindow, DishTotal, KitchenItem, KitchenTicket, KitchenView, Nav, Screen, Session};
+use crate::{AppWindow, DishTotal, KitchenColumn, KitchenItem, KitchenTicket, KitchenView, Nav, Screen, Session};
 
 #[derive(Default)]
 pub(super) struct KitchenState {
@@ -42,6 +42,7 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     on!(app, k, on_bump, |app, order| app.kitchen_bump(order as i64));
     on!(app, k, on_reopen, |app, order| app.kitchen_reopen(order as i64));
     on!(app, k, on_refresh, |app| app.refresh_kitchen());
+    on!(app, k, on_relayout, |app| app.render_kitchen());
     {
         let weak = Rc::downgrade(app);
         k.on_key(move |text| weak.upgrade().is_some_and(|app| app.kitchen_key(&text)));
@@ -283,6 +284,9 @@ impl App {
         if view.get_page() as usize > last {
             view.set_page(last as i32);
         }
+        let cols = view.get_cols().max(1) as usize;
+        view.set_columns(columns(&tickets, cols));
+        view.set_ready_columns(columns(&ready, cols));
         view.set_waiting(tickets.len() as i32);
         view.set_tickets(ModelRc::new(VecModel::from(tickets)));
         view.set_ready(ModelRc::new(VecModel::from(ready)));
@@ -458,4 +462,14 @@ mod tests {
         assert_eq!(dish_totals(items.into_iter(), 10), vec![("Hot dog combo".to_string(), 5), ("Micco 0.5 l".to_string(), 2)]);
         assert_eq!(dish_totals(items.into_iter(), 1).len(), 1);
     }
+}
+
+/// Smart POS's kitchen board: ticket i goes to column i % n, so the reading
+/// order runs across the columns and every column packs its own tickets.
+fn columns(tickets: &[KitchenTicket], n: usize) -> ModelRc<KitchenColumn> {
+    let mut cols: Vec<Vec<KitchenTicket>> = vec![Vec::new(); n.max(1)];
+    for (i, t) in tickets.iter().enumerate() {
+        cols[i % n.max(1)].push(t.clone());
+    }
+    ModelRc::new(VecModel::from(cols.into_iter().map(|c| KitchenColumn { tickets: ModelRc::new(VecModel::from(c)) }).collect::<Vec<_>>()))
 }

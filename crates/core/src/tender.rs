@@ -200,6 +200,78 @@ impl Checkout {
     pub fn set_entry(&mut self, amount: Money) {
         self.entry = Some(amount);
     }
+
+    /// A method tapped, as on Smart POS's calculator: a typed amount smaller
+    /// than what is left becomes a part paid that way (Uzcard 50 000, then the
+    /// rest in cash); otherwise the method takes what is left, or the typed
+    /// amount when it covers it (cash above it is change).
+    pub fn tap(&mut self, method: &str) {
+        match self.entry {
+            Some(amount) if amount > Money::ZERO && amount < self.remaining() => {
+                match self.lines.iter_mut().find(|l| l.method == method) {
+                    Some(l) => l.amount += amount,
+                    None => self.lines.push(TenderLine { method: method.to_string(), amount }),
+                }
+                self.method = method.to_string();
+                self.entry = None;
+            }
+            Some(amount) if amount > Money::ZERO => self.method = method.to_string(),
+            _ => self.pick(method),
+        }
+    }
+
+    /// Still to pay after the parts and the typed amount (0 when covered).
+    pub fn left(&self) -> Money {
+        let left = self.remaining() - self.current();
+        if left > Money::ZERO { left } else { Money::ZERO }
+    }
+}
+
+#[cfg(test)]
+mod tap_tests {
+    use super::*;
+
+    fn sum(v: i64) -> Money {
+        Money::from_sum(v)
+    }
+
+    #[test]
+    fn mixed_payment_like_smart_pos() {
+        // 150 000: 50 000 by Uzcard, then the customer hands 200 000 cash.
+        let mut c = Checkout::new(sum(150_000), CASH);
+        for k in ["5", "0", "000"] {
+            c.key(k);
+        }
+        c.tap("UZCARD");
+        assert_eq!(c.lines, vec![TenderLine { method: "UZCARD".into(), amount: sum(50_000) }]);
+        assert_eq!(c.remaining(), sum(100_000));
+        c.tap(CASH);
+        assert_eq!(c.current(), sum(100_000));
+        for k in ["2", "0", "0", "000"] {
+            c.key(k);
+        }
+        assert_eq!(c.change(), sum(100_000));
+        assert!(c.can_confirm());
+        assert_eq!(
+            c.tenders(),
+            vec![TenderLine { method: "UZCARD".into(), amount: sum(50_000) }, TenderLine { method: CASH.into(), amount: sum(200_000) }]
+        );
+    }
+
+    #[test]
+    fn a_typed_part_leaves_the_rest_to_pay() {
+        let mut c = Checkout::new(sum(80_000), CASH);
+        c.set_entry(sum(30_000));
+        assert_eq!(c.left(), sum(50_000));
+        assert!(!c.can_confirm());
+        c.tap("HUMO");
+        assert_eq!(c.left(), Money::ZERO);
+        assert_eq!(c.remaining(), sum(50_000));
+        // A card cannot take more than is left.
+        c.set_entry(sum(60_000));
+        c.tap("UZCARD");
+        assert_eq!(c.problem(), Some(Problem::CardOverpay));
+    }
 }
 
 #[cfg(test)]

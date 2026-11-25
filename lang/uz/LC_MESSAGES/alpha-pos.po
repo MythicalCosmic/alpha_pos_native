@@ -1367,3 +1367,12 @@ msgstr "Hozircha sovgʻalar yoʻq: admin panelda qoʻshing (Smart Coin → Sovg�
 
 msgid "The order is already sent: this note goes to the kitchen with the order note."
 msgstr "Buyurtma yuborilgan: bu izoh oshxonaga buyurtma izohi bilan boradi."
+
+msgid "Left to pay"
+msgstr "Qoldi"
+
+msgid "Paid in full"
+msgstr "Toʻliq toʻlandi"
+
+msgid "Add as a part"
+msgstr "Qism sifatida qoʻshish"

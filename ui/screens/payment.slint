@@ -510,6 +510,57 @@ export component PaymentSheet inherits Rectangle {
                         }
                     }
                 }
+                // Smart POS's calculator: the parts already taken (✕ removes
+                // one) and what is still due or the change to hand back.
+                if Payment.split-mode == 0 && Payment.tenders.length > 0: VerticalLayout {
+                    spacing: 6px;
+                    for t[i] in Payment.tenders: Rectangle {
+                        height: 40px * Theme.density;
+                        border-radius: Theme.radius-m;
+                        background: t.tone.with-alpha(12%);
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 4px;
+                            spacing: 8px;
+                            Text { text: t.label; color: t.tone; font-size: Theme.fs-body; font-weight: 800; vertical-alignment: center; }
+                            Rectangle { horizontal-stretch: 1; }
+                            Text { text: t.amount; color: Theme.text; font-size: Theme.fs-body + 1px; font-weight: 800; vertical-alignment: center; }
+                            IconButton {
+                                icon: Icons.x;
+                                size: 34px * Theme.density;
+                                icon-size: 16px;
+                                enabled: !Payment.busy;
+                                clicked => { Payment.remove-tender(i); }
+                            }
+                        }
+                    }
+                }
+                if Payment.split-mode == 0 && Payment.status != "": Rectangle {
+                    height: 46px * Theme.density;
+                    border-radius: Theme.radius-m;
+                    background: Payment.status == "due" ? Theme.warning-soft : Payment.status == "change" ? Theme.accent-soft : Theme.success-soft;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 8px;
+                        if Payment.status == "ok": Image { source: Icons.circle-check; colorize: Theme.success; width: 20px; image-fit: contain; }
+                        Text {
+                            text: Payment.status == "due" ? @tr("Left to pay") : Payment.status == "change" ? @tr("Change") : @tr("Paid in full");
+                            color: Payment.status == "due" ? Theme.warning : Payment.status == "change" ? Theme.accent-text : Theme.success;
+                            font-size: Theme.fs-title;
+                            font-weight: 800;
+                            vertical-alignment: center;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        if Payment.status != "ok": Text {
+                            text: (Payment.status == "due" ? Payment.left : Payment.change) + " " + @tr("sum");
+                            color: Payment.status == "due" ? Theme.warning : Theme.accent-text;
+                            font-size: Theme.fs-title + 4px;
+                            font-weight: 850;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
                 // Quick cash amounts.
                 if Payment.quick.length > 0: HorizontalLayout {
                     spacing: 8px;
@@ -556,7 +607,7 @@ export component PaymentSheet inherits Rectangle {
                     spacing: 10px;
                     // One payment: part now in this method, the rest in another.
                     if Payment.split-mode == 0 && Payment.can-split: Button {
-                        text: @tr("Part");
+                        text: @tr("Add as a part");
                         icon: Icons.split;
                         h: Theme.control-h-l;
                         enabled: !Payment.busy;

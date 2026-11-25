@@ -1367,3 +1367,12 @@ msgstr "Подарков пока нет: добавьте их в админ-п
 
 msgid "The order is already sent: this note goes to the kitchen with the order note."
 msgstr "Заказ уже отправлен: эта заметка уйдёт на кухню вместе с комментарием к заказу."
+
+msgid "Left to pay"
+msgstr "Осталось"
+
+msgid "Paid in full"
+msgstr "Оплачено полностью"
+
+msgid "Add as a part"
+msgstr "Добавить как часть"

@@ -265,6 +265,21 @@ impl App {
                 .collect::<Vec<_>>(),
         )));
         pay.set_remaining(c.remaining().display().into());
+        pay.set_left(c.left().display().into());
+        pay.set_status(
+            if c.total.is_zero() {
+                ""
+            } else if c.left() > Money::ZERO {
+                "due"
+            } else if c.change() > Money::ZERO {
+                "change"
+            } else if !c.lines.is_empty() || c.entry.is_some() {
+                "ok"
+            } else {
+                ""
+            }
+            .into(),
+        );
         pay.set_change(if c.change() > Money::ZERO { c.change().display().into() } else { "".into() });
         let set = self.settings.borrow().quick_cash.clone();
         pay.set_quick(ModelRc::new(VecModel::from(c.quick_amounts_with(&set).into_iter().map(|m| SharedString::from(m.display())).collect::<Vec<_>>())));
@@ -292,7 +307,10 @@ impl App {
     }
 
     fn pay_pick(&self, code: &str) {
-        self.with_checkout(|c| c.pick(code));
+        // One payment: Smart POS's calculator (a typed part goes to the tapped
+        // method). A split bill keeps picking the guest's method.
+        let split = self.split.borrow().active();
+        self.with_checkout(|c| if split { c.pick(code) } else { c.tap(code) });
     }
 
     fn pay_key(&self, k: &str) {
