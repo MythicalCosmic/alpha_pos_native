@@ -32,6 +32,8 @@ pub struct Settings {
     pub motion: f32,
     /// Hide dishes that cost 0 (the Smart Coin gift products).
     pub hide_free_products: bool,
+    /// Kitchen board columns the chef picked (3–6); 0 = by screen width.
+    pub kitchen_cols: u8,
     /// "HALL", "PICKUP" or "DELIVERY": what a new ticket starts as.
     pub default_order_type: String,
     /// What this PC is: "till" (cashier) or "kitchen" (kitchen screen).
@@ -313,6 +315,7 @@ impl Default for Settings {
             font_scale: 1.0,
             motion: 1.0,
             hide_free_products: true,
+            kitchen_cols: 0,
             default_order_type: "HALL".into(),
             role: "till".into(),
             till_look: String::new(),

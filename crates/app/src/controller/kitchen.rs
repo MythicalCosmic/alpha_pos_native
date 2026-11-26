@@ -43,6 +43,8 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     on!(app, k, on_reopen, |app, order| app.kitchen_reopen(order as i64));
     on!(app, k, on_refresh, |app| app.refresh_kitchen());
     on!(app, k, on_relayout, |app| app.render_kitchen());
+    on!(app, k, on_set_cols, |app, n| app.kitchen_set_cols(n));
+    k.set_cols_choice(app.settings.borrow().kitchen_cols as i32);
     {
         let weak = Rc::downgrade(app);
         k.on_key(move |text| weak.upgrade().is_some_and(|app| app.kitchen_key(&text)));
@@ -198,6 +200,27 @@ impl App {
                 let minutes = secs / 60;
                 let ready = o.items.iter().filter(|i| i.is_ready).count();
                 let (kind, origin, cashier) = k.info.get(&o.id).cloned().unwrap_or((OrderType::Hall, Origin::Pos, String::new()));
+                // A note added after the order was sent sits in the order note
+                // as "✎ Lavash: piyozsiz": it goes under that dish here.
+                let description = o.description.clone().map(|d| d.trim_start_matches('⚡').trim().to_string()).unwrap_or_default();
+                let (mut rest, dish_notes) = alpha_pos_core::ticket::split_dish_notes(&description);
+                let mut placed = vec![false; dish_notes.len()];
+                let mut items = Vec::with_capacity(o.items.len());
+                for i in &o.items {
+                    let mut detail = i.detail.clone().map(|d| d.trim_start_matches("Smart Coin ").to_string()).unwrap_or_default();
+                    for (n, (dish, note)) in dish_notes.iter().enumerate() {
+                        if *dish == i.product_name {
+                            placed[n] = true;
+                            detail = if detail.is_empty() { note.clone() } else { format!("{detail}, {note}") };
+                        }
+                    }
+                    items.push(KitchenItem { id: i.id as i32, name: i.product_name.clone().into(), qty: i.quantity as i32, detail: detail.into(), ready: i.is_ready });
+                }
+                for (n, (dish, note)) in dish_notes.iter().enumerate() {
+                    if !placed[n] {
+                        rest.push(format!("✎ {dish}: {note}"));
+                    }
+                }
                 KitchenTicket {
                     kind: kind_index(kind),
                     kind_label: kind_label(kind),
@@ -216,19 +239,8 @@ impl App {
                         0
                     },
                     progress: if o.items.is_empty() { 0.0 } else { ready as f32 / o.items.len() as f32 },
-                    items: ModelRc::new(VecModel::from(
-                        o.items
-                            .iter()
-                            .map(|i| KitchenItem {
-                                id: i.id as i32,
-                                name: i.product_name.clone().into(),
-                                qty: i.quantity as i32,
-                                detail: i.detail.clone().map(|d| d.trim_start_matches("Smart Coin ").to_string()).unwrap_or_default().into(),
-                                ready: i.is_ready,
-                            })
-                            .collect::<Vec<_>>(),
-                    )),
-                    note: o.description.clone().map(|d| d.trim_start_matches('⚡').trim().to_string()).unwrap_or_default().into(),
+                    items: ModelRc::new(VecModel::from(items)),
+                    note: rest.join("\n").into(),
                 }
             })
             .collect();
@@ -461,6 +473,22 @@ mod tests {
         let items = [("Hot dog combo", 2), ("Micco 0.5 l", 1), ("Hot dog combo", 3), (" ", 4), ("Lavash", 0), ("Micco 0.5 l", 1)];
         assert_eq!(dish_totals(items.into_iter(), 10), vec![("Hot dog combo".to_string(), 5), ("Micco 0.5 l".to_string(), 2)]);
         assert_eq!(dish_totals(items.into_iter(), 1).len(), 1);
+    }
+}
+
+impl App {
+    /// The chef picked how many columns the board has (3–6), or 0: by width.
+    fn kitchen_set_cols(&self, n: i32) {
+        let n = if (3..=6).contains(&n) { n as u8 } else { 0 };
+        let saved = {
+            let mut s = self.settings.borrow_mut();
+            s.kitchen_cols = n;
+            s.save()
+        };
+        if !saved {
+            log::warn!("kitchen: the column choice could not be saved");
+        }
+        self.ui().global::<KitchenView>().set_cols_choice(n as i32);
     }
 }
 

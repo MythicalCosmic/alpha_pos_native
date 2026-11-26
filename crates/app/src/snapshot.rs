@@ -131,7 +131,34 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
     }
+    {
+        demo::fill(&ui, demo::Look::Day);
+        demo::state(&ui, demo::State::Busy);
+        ui.global::<crate::Nav>().set_screen(crate::Screen::Order);
+        demo::payment(&ui, 0);
+        demo::pay_parts(&ui);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/pay-parts-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+    }
     ui.global::<crate::Payment>().set_open(false);
+    {
+        demo::fill(&ui, demo::Look::Day);
+        demo::state(&ui, demo::State::Busy);
+        demo::kitchen_board(&ui);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/kitchen-board-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+        ui.global::<crate::Nav>().set_screen(crate::Screen::Order);
+    }
     // The sign-in screens.
     for (name, look, pin) in
         [("login-staff-day", demo::Look::Day, false), ("login-pin-day", demo::Look::Day, true), ("login-staff-night", demo::Look::Night, false)]

@@ -377,9 +377,32 @@ pub fn with_dish_note(order_note: &str, dish: &str, note: &str) -> String {
     lines.join("\n")
 }
 
+/// The dish notes kept in an order note ("✎ Lavash: piyozsiz") and the
+/// note's other lines, for the kitchen to put each note under its dish.
+pub fn split_dish_notes(order_note: &str) -> (Vec<String>, Vec<(String, String)>) {
+    let (mut rest, mut notes) = (Vec::new(), Vec::new());
+    for line in order_note.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        match line.strip_prefix(DISH_MARK).and_then(|body| body.split_once(": ")) {
+            Some((dish, note)) if !dish.trim().is_empty() && !note.trim().is_empty() => {
+                notes.push((dish.trim().to_string(), note.trim().to_string()))
+            }
+            _ => rest.push(line.to_string()),
+        }
+    }
+    (rest, notes)
+}
+
 #[cfg(test)]
 mod dish_note_tests {
-    use super::{dish_note_in, with_dish_note};
+    use super::{dish_note_in, split_dish_notes, with_dish_note};
+
+    #[test]
+    fn the_kitchen_takes_dish_notes_out_of_the_order_note() {
+        let (rest, notes) = split_dish_notes("Tez boʻlsin\n✎ Lavash: piyozsiz\n✎ Burger: achchiq, sousiz");
+        assert_eq!(rest, vec!["Tez boʻlsin".to_string()]);
+        assert_eq!(notes, vec![("Lavash".into(), "piyozsiz".into()), ("Burger".into(), "achchiq, sousiz".into())]);
+        assert_eq!(split_dish_notes("✎ broken"), (vec!["✎ broken".to_string()], vec![]));
+    }
 
     #[test]
     fn a_dish_note_lives_in_its_own_line_of_the_order_note() {

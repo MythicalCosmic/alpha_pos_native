@@ -6,8 +6,10 @@ import { EmptyState } from "../components/status.slint";
 
 component ItemRow inherits Pressable {
     in property <KitchenItem> data;
+    // Smart POS's tight rows, so many orders fit on the board at once.
+    in property <bool> compact: false;
     press-scale: false;
-    height: max(44px * Theme.density, col.preferred-height + 14px * Theme.density);
+    height: max((root.compact ? 34px : 44px) * Theme.density, col.preferred-height + (root.compact ? 8px : 14px) * Theme.density);
     border-radius: Theme.radius-m;
     background: root.pressed ? Theme.sunken : (root.data.ready ? Theme.success-soft : (root.hovered && root.enabled ? Theme.sunken.with-alpha(60%) : transparent));
     animate background { duration: Theme.quick; }
@@ -18,10 +20,10 @@ component ItemRow inherits Pressable {
         Text {
             text: root.data.qty + "×";
             color: root.data.ready ? Theme.text-3 : Theme.text;
-            font-size: Theme.fs-title + 2px;
+            font-size: root.compact ? Theme.fs-body + 1px : Theme.fs-title + 2px;
             font-weight: 800;
             vertical-alignment: center;
-            min-width: 32px * Theme.density;
+            min-width: (root.compact ? 26px : 32px) * Theme.density;
         }
         col := VerticalLayout {
             horizontal-stretch: 1;
@@ -30,7 +32,7 @@ component ItemRow inherits Pressable {
             Text {
                 text: root.data.name;
                 color: root.data.ready ? Theme.text-3 : Theme.text;
-                font-size: Theme.fs-body + 1px;
+                font-size: root.compact ? Theme.fs-body : Theme.fs-body + 1px;
                 font-weight: 700;
                 wrap: word-wrap;
             }
@@ -48,7 +50,7 @@ component ItemRow inherits Pressable {
                     Text {
                         text: root.data.detail;
                         color: root.data.ready ? Theme.text-3 : Theme.warning.darker(25%);
-                        font-size: Theme.fs-body;
+                        font-size: root.compact ? Theme.fs-small + 0.5px : Theme.fs-body;
                         font-weight: 750;
                         wrap: word-wrap;
                         horizontal-stretch: 1;
@@ -59,7 +61,7 @@ component ItemRow inherits Pressable {
         VerticalLayout {
             alignment: center;
             Rectangle {
-                width: 24px * Theme.density;
+                width: (root.compact ? 20px : 24px) * Theme.density;
                 height: self.width;
                 border-radius: self.width / 2;
                 border-width: root.data.ready ? 0px : 2px;
@@ -82,7 +84,7 @@ component Ticket inherits Card {
     clip: true;
     VerticalLayout {
         Rectangle {
-            height: (root.data.priority && !root.data.done ? 98px : 78px) * Theme.content-scale;
+            height: (root.data.priority && !root.data.done ? (root.natural ? 66px : 98px) : (root.natural ? 52px : 78px)) * Theme.content-scale;
             background: root.head;
             VerticalLayout {
                 padding-left: 14px * Theme.density;
@@ -94,7 +96,7 @@ component Ticket inherits Card {
                         horizontal-stretch: 1;
                         text: "#" + root.data.number;
                         color: root.on-head;
-                        font-size: Theme.fs-display;
+                        font-size: root.natural ? Theme.fs-title + 6px : Theme.fs-display;
                         font-weight: 800;
                         vertical-alignment: center;
                     }
@@ -171,6 +173,7 @@ component Ticket inherits Card {
                     spacing: 2px;
                     for it in root.data.items: ItemRow {
                         data: it;
+                        compact: root.natural;
                         enabled: !root.data.done;
                         clicked => { KitchenView.item-tap(root.data.id, it.id); }
                     }
@@ -204,14 +207,14 @@ component Ticket inherits Card {
             }
         }
         if !root.data.done: HorizontalLayout {
-            padding: 8px * Theme.density;
+            padding: (root.natural ? 6px : 8px) * Theme.density;
             Button {
                 horizontal-stretch: 1;
-                h: 50px * Theme.density;
+                h: (root.natural ? 42px : 50px) * Theme.density;
                 text: @tr("Ready");
                 icon: Icons.check-check;
                 kind: ButtonKind.primary;
-                font-size: Theme.fs-title;
+                font-size: root.natural ? Theme.fs-body + 1px : Theme.fs-title;
                 clicked => { KitchenView.bump(root.data.id); }
             }
         }
@@ -263,7 +266,10 @@ export component KitchenScreen inherits Rectangle {
     property <bool> show-totals: KitchenView.tab == 0 && KitchenView.totals.length > 0;
     property <length> totals-h: root.show-totals ? 56px * Theme.density : 0px;
     property <length> board-h: root.height - 52px - 10px - root.totals-h;
-    property <int> cols: max(1, floor((root.width - 20px + root.gap) / (root.min-ticket + root.gap)));
+    // Smart POS's columns: by screen width, or the chef's 3–6 (kept per PC;
+    // a narrow screen never gets more than fit).
+    property <int> auto-cols: root.width <= 500px ? 1 : root.width <= 800px ? 2 : root.width <= 1100px ? 3 : root.width <= 1400px ? 4 : root.width <= 1600px ? 5 : 6;
+    property <int> cols: KitchenView.cols-choice > 0 ? (root.width <= 800px ? min(KitchenView.cols-choice, root.auto-cols) : KitchenView.cols-choice) : root.auto-cols;
     property <int> rows: max(1, floor((root.board-h + root.gap) / (root.min-cell + root.gap)));
     property <length> ticket-w: (root.width - 20px - (root.cols - 1) * root.gap) / root.cols;
     property <length> ticket-h: (root.board-h - (root.rows - 1) * root.gap) / root.rows;
@@ -304,6 +310,18 @@ export component KitchenScreen inherits Rectangle {
             }
         }
         Rectangle { horizontal-stretch: 1; }
+        // How many columns: more columns, more orders in sight at once.
+        if root.width >= 900px: HorizontalLayout {
+            spacing: 6px;
+            Text { text: @tr("Columns"); color: Theme.text-3; font-size: Theme.fs-small; font-weight: 700; vertical-alignment: center; }
+            for n in [0, 3, 4, 5, 6]: Button {
+                text: n == 0 ? @tr("Auto") : ("" + n);
+                h: 40px;
+                pad-x: 12px;
+                kind: KitchenView.cols-choice == n ? ButtonKind.ink : ButtonKind.secondary;
+                clicked => { KitchenView.set-cols(n); }
+            }
+        }
         if root.pages > 1: HorizontalLayout {
             spacing: 10px;
             IconButton {

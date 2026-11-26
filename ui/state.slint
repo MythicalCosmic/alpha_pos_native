@@ -925,6 +925,9 @@ export global KitchenView {
     in-out property <[KitchenColumn]> ready-columns;
     in-out property <int> cols: 1;
     callback relayout();
+    // The chef's column choice (3–6), 0 = by screen width; kept per PC.
+    in-out property <int> cols-choice: 0;
+    callback set-cols(int);
     // The last hour's ready orders, newest first: a wrong bump is undone here.
     in-out property <[KitchenTicket]> ready;
     in-out property <int> tab: 0; // 0 cooking, 1 ready

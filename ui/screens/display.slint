@@ -162,9 +162,10 @@ component Mirror inherits HorizontalLayout {
 // gradient, date / cafe name / clock across the top, "JARAYONDA" numbers on
 // the left and "TAYYOR" on a light panel on the right.
 global Board {
-    out property <color> brand: #3a5bdb;
-    out property <color> brand-light: #5874e1;  // brand lightened 15 %
-    out property <color> ready-bg: #eef1fc;     // brand lightened 92 %
+    // Smart Food orange (the till's accent); Smart POS's default was blue.
+    out property <color> brand: #C94C00;
+    out property <color> brand-light: #D16726;  // brand lightened 15 %
+    out property <color> ready-bg: #FAF0EA;     // brand lightened 92 %
     out property <color> ready: #15935a;
     out property <color> ready-dark: #127d4c;   // ready darkened 15 %
     out property <color> header: #ffffff;

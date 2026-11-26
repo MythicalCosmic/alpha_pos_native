@@ -343,3 +343,76 @@ pub fn note_editor(ui: &AppWindow) {
     )));
     d.set_open(true);
 }
+
+/// The kitchen board: orders of every size in Smart POS's columns.
+pub fn kitchen_board(ui: &AppWindow) {
+    use crate::{KitchenColumn, KitchenItem, KitchenTicket, KitchenView};
+    let item = |id: i32, name: &str, qty: i32, detail: &str, ready: bool| KitchenItem { id, name: name.into(), qty, detail: detail.into(), ready };
+    let t = |id: i32, n: &str, items: Vec<KitchenItem>, note: &str, late: i32| KitchenTicket {
+        id,
+        number: n.into(),
+        priority: false,
+        age: "04:12".into(),
+        late,
+        progress: 0.2,
+        items: ModelRc::new(VecModel::from(items)),
+        note: note.into(),
+        kind: 0,
+        kind_label: "Zalda".into(),
+        source: "Smena 1".into(),
+        done: false,
+        can_reopen: false,
+    };
+    let list = vec![
+        t(1, "41", vec![item(1, "Lavash katta", 2, "Piyozsiz", false), item(2, "Hot dog", 1, "", true)], "", 0),
+        t(2, "42", vec![item(3, "Burger", 1, "", false)], "", 1),
+        t(
+            3,
+            "43",
+            vec![
+                item(4, "Lavash", 3, "Sousiz", false),
+                item(5, "Donar", 2, "Achchiq", false),
+                item(6, "Fri", 2, "", false),
+                item(7, "Hot dog combo", 4, "", false),
+                item(8, "Kartoshka", 1, "", false),
+                item(9, "Shaurma", 2, "", false),
+            ],
+            "",
+            2,
+        ),
+        t(4, "44", vec![item(10, "Pizza", 1, "", false), item(11, "Salat", 1, "", false), item(12, "Sok", 2, "", false)], "", 0),
+        t(5, "45", vec![item(13, "Lavash", 1, "", false)], "Tez boʻlsin", 0),
+        t(6, "46", vec![item(14, "Burger", 2, "", false), item(15, "Fri", 2, "", false)], "", 0),
+        t(7, "47", vec![item(16, "Smart strips 3ta BONUS", 1, "GIFT-U6FT3E", false), item(17, "Donar", 1, "", false)], "", 0),
+        t(8, "48", vec![item(18, "Lavash", 2, "", false), item(19, "Burger", 1, "Pomidorsiz", false), item(20, "Fri", 1, "", false)], "", 0),
+    ];
+    let k = ui.global::<KitchenView>();
+    let n = 4usize;
+    let mut cols: Vec<Vec<KitchenTicket>> = vec![Vec::new(); n];
+    for (i, x) in list.iter().enumerate() {
+        cols[i % n].push(x.clone());
+    }
+    k.set_tickets(ModelRc::new(VecModel::from(list)));
+    k.set_columns(ModelRc::new(VecModel::from(cols.into_iter().map(|c| KitchenColumn { tickets: ModelRc::new(VecModel::from(c)) }).collect::<Vec<_>>())));
+    k.set_problem("".into());
+    k.set_tab(0);
+    ui.global::<crate::Nav>().set_screen(crate::Screen::Kitchen);
+}
+
+/// A bill paid in parts: Uzcard 50 000, the rest in cash with change.
+pub fn pay_parts(ui: &AppWindow) {
+    use crate::{Payment, TenderData};
+    let p = ui.global::<Payment>();
+    p.set_split_mode(0);
+    p.set_tenders(ModelRc::new(VecModel::from(vec![TenderData {
+        label: "Uzcard".into(),
+        amount: "50 000".into(),
+        tone: slint::Color::from_rgb_u8(0x2F, 0x6B, 0xDB),
+    }])));
+    p.set_method("CASH".into());
+    p.set_entry("200 000".into());
+    p.set_entry_fresh(false);
+    p.set_change("100 000".into());
+    p.set_status("change".into());
+    p.set_left("0".into());
+}
