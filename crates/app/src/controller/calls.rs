@@ -504,6 +504,8 @@ impl App {
         let c = ui.global::<Calls>();
         c.set_banner(false);
         c.set_caller_member(Default::default());
+        // An earlier caller's lookup may have been dropped mid-way.
+        c.set_caller_loading(false);
         self.render_caller_head();
         self.render_caller_orders(&call.number);
         c.set_caller_open(true);
