@@ -34,6 +34,8 @@ pub(super) struct KitchenState {
     seen: Option<std::collections::HashSet<i64>>,
     /// The cooking tickets as shown, in order (keys 1–9 pick from the page).
     shown: Vec<i64>,
+    /// When a failed read last said so (the 3 s re-read must not toast each time).
+    failed_at: i64,
 }
 
 pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
@@ -59,11 +61,15 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
             app.render_kitchen();
         }
     });
-    // Ages tick on, and a missed event is caught up.
+    // Smart POS's kitchen re-read every 3 seconds besides its live feed, so
+    // a new order shows within moments even when an event is missed (it was
+    // 20 s here, and orders took up to 40 s to show). A slow read is not
+    // stacked: the next tick waits for it.
     let weak = Rc::downgrade(app);
-    app.kitchen_tick.start(TimerMode::Repeated, Duration::from_secs(20), move || {
+    app.kitchen_tick.start(TimerMode::Repeated, Duration::from_secs(3), move || {
         if let Some(app) = weak.upgrade()
             && app.ui().global::<Nav>().get_screen() == Screen::Kitchen
+            && !app.kitchen.borrow().loading
         {
             app.refresh_kitchen();
         }
@@ -106,7 +112,8 @@ impl App {
             k.loading = true;
         }
         let ui = self.ui();
-        ui.global::<KitchenView>().set_loading(self.kitchen.borrow().orders.is_empty());
+        // The spinner only before the first read: an empty kitchen must not flash every 3 s.
+        ui.global::<KitchenView>().set_loading(self.kitchen.borrow().seen.is_none());
         let till = self.till();
         let weak = Rc::downgrade(self);
         spawn(
@@ -169,7 +176,22 @@ impl App {
                         "This till server does not give chefs the kitchen queue yet. Update the till server, or sign in as a manager for now.",
                     )),
                     Err(e) if app.kitchen.borrow().orders.is_empty() => view.set_problem(e.say().into()),
-                    Err(e) => app.fail(&e),
+                    Err(e) => {
+                        let now = time::now();
+                        let quiet = !matches!(e, ApiError::Licence { .. } | ApiError::LoggedOut(_)) && {
+                            let mut k = app.kitchen.borrow_mut();
+                            let recent = now - k.failed_at < 30;
+                            if !recent {
+                                k.failed_at = now;
+                            }
+                            recent
+                        };
+                        if quiet {
+                            log::info!("kitchen read failed: {}", e.say());
+                        } else {
+                            app.fail(&e);
+                        }
+                    }
                 }
                 if again {
                     app.refresh_kitchen();

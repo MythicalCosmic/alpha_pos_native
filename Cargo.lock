@@ -72,7 +72,7 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
 name = "alpha-pos"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "alpha-pos-api",
  "alpha-pos-core",
@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "alpha-pos-api"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "alpha-pos-core",
  "log",
@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "alpha-pos-core"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "serde",
  "serde_json",
@@ -140,7 +140,7 @@ dependencies = [
 
 [[package]]
 name = "alpha-pos-reports"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "alpha-pos-api",
  "alpha-pos-core",

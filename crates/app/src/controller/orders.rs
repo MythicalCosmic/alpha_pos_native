@@ -166,7 +166,9 @@ impl App {
                     }
                 }
                 self.refresh_board_soon();
-                if self.is_kitchen() {
+                // Any PC showing the kitchen (a chef signed in on a till PC
+                // too, not only a PC set up as the kitchen) re-reads at once.
+                if self.is_kitchen() || ui.global::<Nav>().get_screen() == Screen::Kitchen {
                     self.refresh_kitchen_soon();
                 }
                 self.refresh_queue_board();
