@@ -590,6 +590,8 @@ impl App {
             log::info!("signed out: user {}", u.id);
         }
         self.clear_queue_board();
+        // Call windows close; the phones stay connected for the next cashier.
+        self.close_call_windows();
         {
             let mut s = self.s.borrow_mut();
             s.user = None;

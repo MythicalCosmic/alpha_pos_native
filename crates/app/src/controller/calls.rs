@@ -21,7 +21,7 @@ use super::{App, member::member_card};
 use crate::config;
 use crate::i18n::tr;
 use crate::worker::{Lane, spawn};
-use crate::{AppWindow, CallRow, CallerOrder, Calls, Nav, Payment, Screen, Session};
+use crate::{AppWindow, CallRow, CallerOrder, Calls, Details, Keyboard, MapView, Member, Nav, OrderState, Payment, Screen, Session};
 
 /// Ended calls stay in "Recently" this long (the phones keep ten minutes).
 const RECENT_MS: u64 = 10 * 60 * 1000;
@@ -40,9 +40,17 @@ pub(super) struct CallsState {
     lookup: Option<MemberLookup>,
     /// Callers' names found this session, by their digits.
     names: std::collections::HashMap<String, String>,
-    /// Numbers already looked up this session (once each).
-    asked: std::collections::HashSet<String>,
+    /// When each number was last looked up. As on the old till, a name is
+    /// asked again after five minutes, and a failed lookup is retried on the
+    /// next call.
+    asked: std::collections::HashMap<String, u64>,
+    /// Calls that already popped up or showed the banner: a call alerts once,
+    /// even when its phone drops off the Wi-Fi and lists it again.
+    announced: std::collections::HashSet<String>,
 }
+
+/// A caller's name is looked up again after this long (the old till's cache).
+const LOOKUP_MS: u64 = 5 * 60 * 1000;
 
 pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     let c = ui.global::<Calls>();
@@ -179,7 +187,7 @@ impl App {
                 settings.enabled = false;
                 let _ = settings.save(&dir);
             }
-            self.ui().global::<Calls>().set_banner(false);
+            self.close_call_windows();
         }
         self.render_calls();
     }
@@ -215,23 +223,69 @@ impl App {
         if self.ui().global::<Calls>().get_caller_open() && self.calls.borrow().caller.as_deref() == Some(id.as_str()) {
             self.render_caller_head();
         }
+        // The old till's rules. A phone set to "cashier" for this till only
+        // lists its calls: no popup, no banner, no customer lookup.
+        let cashier = call.role == Role::Cashier && !call.legacy;
         // Who it is, for the top bar: a saved customer is shown by name.
-        if change != CallChange::Ended && self.caller_name(&call).is_none() {
+        if change != CallChange::Ended && !cashier && self.caller_name(&call).is_none() {
             self.lookup_caller(&call.number);
         }
-        if change != CallChange::Started || self.s.borrow().user.is_none() || call.number.is_empty() {
+        // Alerts only for a new call with a number, with someone signed in.
+        if change != CallChange::Started || cashier || self.s.borrow().user.is_none() || call.number.is_empty() {
             return;
         }
-        if call.role == Role::Cashier && !call.legacy {
+        let action = alert(&call.number, call.direction, call.state, call.role, call.legacy, self.taking_order());
+        if action == Alert::Nothing {
             return;
         }
-        let busy = !self.s.borrow().ticket.is_empty() || self.ui().global::<Payment>().get_open();
-        let pops = call.legacy || (call.direction == Direction::Incoming && call.state == CallState::Ringing) || call.direction == Direction::Outgoing;
-        if call.state == CallState::Waiting || (pops && busy && !call.legacy) {
-            self.show_banner(&call);
-        } else if pops {
-            self.open_caller(&id);
+        {
+            let mut st = self.calls.borrow_mut();
+            if !st.announced.insert(id.clone()) {
+                return; // already shown once: the phone only came back on the Wi-Fi
+            }
+            if st.announced.len() > 300 {
+                let keep: std::collections::HashSet<String> = st.calls.iter().map(|c| c.id.clone()).collect();
+                st.announced.retain(|x| keep.contains(x));
+            }
         }
+        match action {
+            Alert::Banner => self.show_banner(&call),
+            Alert::Popup => self.open_caller(&id),
+            Alert::Nothing => {}
+        }
+    }
+
+    /// An order is being entered or a sheet is open: a new call must not
+    /// cover it (the old till's create-order page and customer panel). The
+    /// order screen with an empty ticket is the till's idle home.
+    fn taking_order(&self) -> bool {
+        let ui = self.ui();
+        !self.s.borrow().ticket.is_empty()
+            || ui.global::<Payment>().get_open()
+            || ui.global::<Member>().get_open()
+            || ui.global::<Details>().get_open()
+            || ui.global::<MapView>().get_open()
+            || ui.global::<OrderState>().get_sizes_open()
+            || ui.global::<Keyboard>().get_up()
+            || ui.global::<Calls>().get_qr_open()
+            || ui.global::<Nav>().get_screen() == Screen::Kitchen
+    }
+
+    /// Signing out or switching the phones off closes the call windows; the
+    /// phones stay connected (the old till: logout only closes the dialogs).
+    pub(super) fn close_call_windows(&self) {
+        {
+            let mut st = self.calls.borrow_mut();
+            st.caller = None;
+            st.banner = None;
+            st.lookup = None;
+        }
+        let ui = self.ui();
+        let c = ui.global::<Calls>();
+        c.set_caller_open(false);
+        c.set_banner(false);
+        c.set_panel_open(false);
+        c.set_qr_open(false);
     }
 
     fn show_banner(&self, call: &Call) {
@@ -269,9 +323,21 @@ impl App {
     /// phones and the till's names file too.
     fn lookup_caller(self: &Rc<Self>, number: &str) {
         let key = digits(number);
-        if key.len() < 9 || self.s.borrow().user.is_none() || !self.calls.borrow_mut().asked.insert(key.clone()) {
+        if key.len() < 9 || self.s.borrow().user.is_none() {
             return;
         }
+        {
+            let now = now_ms();
+            let mut st = self.calls.borrow_mut();
+            if st.asked.get(&key).is_some_and(|at| now.saturating_sub(*at) < LOOKUP_MS) {
+                return;
+            }
+            if st.asked.len() > 200 {
+                st.asked.retain(|_, at| now.saturating_sub(*at) < LOOKUP_MS);
+            }
+            st.asked.insert(key.clone(), now);
+        }
+        let failed_key = key.clone();
         let till = self.till();
         let weak = Rc::downgrade(self);
         let number = number.to_string();
@@ -287,6 +353,11 @@ impl App {
             },
             move |res| {
                 let Some(app) = weak.upgrade() else { return };
+                if res.is_err() {
+                    // Not remembered: the next call asks again.
+                    app.calls.borrow_mut().asked.remove(&failed_key);
+                    return;
+                }
                 let Ok((key, Some(name))) = res else { return };
                 // The banner shows this caller: put the name under the number.
                 let on_banner = {
@@ -330,8 +401,15 @@ impl App {
         c.set_status(key.into());
         c.set_status_label(label.into());
         c.set_phones(st.phones as i32);
-        let live: Vec<CallRow> = st.calls.iter().filter(|x| x.state != CallState::Ended).map(call_row).collect();
-        let recent: Vec<CallRow> = st.calls.iter().filter(|x| x.state == CallState::Ended).take(5).map(call_row).collect();
+        let live: Vec<CallRow> = st.calls.iter().filter(|x| x.state != CallState::Ended).map(|x| call_row(x, self.caller_name(x))).collect();
+        // Recently: one line per number (newest first, at most five), none
+        // for a number still on the line or a hidden one, as on the old till.
+        let mut seen: std::collections::HashSet<String> =
+            st.calls.iter().filter(|x| x.state != CallState::Ended).map(|x| digits(&x.number)).collect();
+        let mut ended: Vec<&Call> = st.calls.iter().filter(|x| x.state == CallState::Ended && !digits(&x.number).is_empty()).collect();
+        ended.sort_by_key(|x| std::cmp::Reverse(x.ended_at_ms.unwrap_or(x.first_seen_ms)));
+        let recent: Vec<CallRow> =
+            ended.into_iter().filter(|x| seen.insert(digits(&x.number))).take(5).map(|x| call_row(x, self.caller_name(x))).collect();
         ui.global::<Session>().set_calls(live.len() as i32);
         // The top bar: the call that matters most now, by name when known.
         let top = st
@@ -441,11 +519,18 @@ impl App {
         let weak = Rc::downgrade(self);
         let number = call.number.clone();
         let known_name = call.customer_name.clone();
+        let asked_for = id.to_string();
         spawn(
             Lane::Side,
             move || till.member_by_phone(&digits),
             move |res| {
                 let Some(app) = weak.upgrade() else { return };
+                // Another caller's window opened (or it closed) while this
+                // lookup ran: their name and Smart Coin card must not land
+                // on it, or "New order" credits the wrong customer.
+                if app.calls.borrow().caller.as_deref() != Some(asked_for.as_str()) || !app.ui().global::<Calls>().get_caller_open() {
+                    return;
+                }
                 let ui = app.ui();
                 let c = ui.global::<Calls>();
                 c.set_caller_loading(false);
@@ -578,6 +663,8 @@ impl App {
 
     /// Tells the phones an order was made for their caller.
     pub(super) fn tell_phones_order(&self, phone: &str, order_id: i64) {
+        let key = digits(phone);
+        self.calls.borrow_mut().asked.retain(|k, _| !(k.ends_with(&key) || key.ends_with(k.as_str())));
         if let Some(link) = self.calls.borrow().link.as_ref() {
             let number = if phone.len() == 12 { format!("+{phone}") } else { phone.to_string() };
             link.send_order_created(&number, order_id.max(0) as u64);
@@ -594,16 +681,77 @@ fn link_dir() -> PathBuf {
     }
 }
 
-fn call_row(call: &Call) -> CallRow {
+fn call_row(call: &Call, name: Option<String>) -> CallRow {
     let when = if call.state == CallState::Ended { call.ended_at_ms.unwrap_or(call.first_seen_ms) } else { call.first_seen_ms };
     CallRow {
         id: call.id.clone().into(),
         number: pretty_number(&call.number).into(),
-        name: call.customer_name.clone().unwrap_or_default().into(),
+        name: name.unwrap_or_default().into(),
         state: call.state.as_str().into(),
         state_label: state_label(call.state),
         incoming: call.direction == Direction::Incoming,
         time: time::hm((when / 1000) as i64).into(),
+    }
+}
+
+/// What a new call shows (the old till's `callAlert`): an operator-phone
+/// call pops up when it starts ringing (incoming) or is dialled (outgoing);
+/// a call waiting behind another, or one that comes while an order is being
+/// entered, gets the banner; an incoming call first seen already answered
+/// shows nothing. A protocol 2 phone's call always pops up, as before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Alert {
+    Nothing,
+    Banner,
+    Popup,
+}
+
+fn alert(number: &str, direction: Direction, state: CallState, role: Role, legacy: bool, taking_order: bool) -> Alert {
+    if number.is_empty() || state == CallState::Ended {
+        return Alert::Nothing;
+    }
+    if legacy {
+        return Alert::Popup;
+    }
+    if role == Role::Cashier {
+        return Alert::Nothing;
+    }
+    if state == CallState::Waiting {
+        return Alert::Banner;
+    }
+    let started = match direction {
+        Direction::Incoming => state == CallState::Ringing,
+        Direction::Outgoing => matches!(state, CallState::Ringing | CallState::Active),
+    };
+    match (started, taking_order) {
+        (false, _) => Alert::Nothing,
+        (true, true) => Alert::Banner,
+        (true, false) => Alert::Popup,
+    }
+}
+
+#[cfg(test)]
+mod alert_tests {
+    use super::*;
+
+    const N: &str = "+998901234567";
+
+    #[test]
+    fn the_old_tills_rules() {
+        use CallState::*;
+        use Direction::*;
+        let op = |d, s, busy| alert(N, d, s, Role::Operator, false, busy);
+        assert_eq!(op(Incoming, Ringing, false), Alert::Popup);
+        assert_eq!(op(Incoming, Ringing, true), Alert::Banner);
+        assert_eq!(op(Incoming, Active, false), Alert::Nothing);
+        assert_eq!(op(Incoming, Waiting, false), Alert::Banner);
+        assert_eq!(op(Outgoing, Active, false), Alert::Popup);
+        assert_eq!(op(Outgoing, Ringing, true), Alert::Banner);
+        assert_eq!(alert(N, Incoming, Ringing, Role::Cashier, false, false), Alert::Nothing);
+        assert_eq!(alert(N, Incoming, Waiting, Role::Cashier, false, false), Alert::Nothing);
+        // Protocol 2 phones: every start pops up, as on the old till.
+        assert_eq!(alert(N, Incoming, Active, Role::Operator, true, true), Alert::Popup);
+        assert_eq!(alert("", Incoming, Ringing, Role::Operator, false, false), Alert::Nothing);
     }
 }
 
