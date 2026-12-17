@@ -302,7 +302,11 @@ impl Default for Settings {
         Settings {
             server: "http://127.0.0.1:8000".into(),
             device_id: random_id(),
-            look: "day".into(),
+            look: match crate::brand::KIT {
+                crate::brand::Kit::Shehir => "saffron",
+                _ => "day",
+            }
+            .into(),
             accent: String::new(),
             language: "uz".into(),
             pin_length: 4,
