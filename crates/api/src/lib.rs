@@ -442,27 +442,35 @@ impl Till {
     }
 
     // --- Smart Coin ---------------------------------------------------------
+    //
+    // A cafe without Smart Coin (`set_smart_coin(false)`) never asks: these
+    // answer at once, as a till server without the routes would.
 
     /// Member by QR code or phone. Never fails because the cloud is down:
     /// then `online` is false and `coins` is empty.
     pub fn member_by_code(&self, code: &str) -> Result<MemberLookup> {
+        smart_coin_on()?;
         self.get_quick(&format!("/coins/member?code={}", enc(code)), Duration::from_secs(5))
     }
 
     pub fn member_by_phone(&self, phone: &str) -> Result<MemberLookup> {
+        smart_coin_on()?;
         self.get_quick(&format!("/coins/member?phone={}", enc(phone)), Duration::from_secs(5))
     }
 
     pub fn add_gift(&self, order: i64, code: &str) -> Result<GiftAdded> {
+        smart_coin_on()?;
         self.send("POST", &format!("/orders/{order}/gift"), &json!({"code": code}), None)
     }
 
     /// After the gift's line was removed: give the gift back to the member.
     pub fn release_gift(&self, order: i64, code: &str) -> Result<()> {
+        smart_coin_on()?;
         self.send::<Value>("POST", &format!("/orders/{order}/gift/release"), &json!({"code": code}), None).map(|_| ())
     }
 
     pub fn add_perk(&self, order: i64, perk: &str, product: i64) -> Result<PerkAdded> {
+        smart_coin_on()?;
         self.send("POST", &format!("/orders/{order}/perk"), &json!({"perk": perk, "product_id": product}), None)
     }
 
@@ -655,13 +663,47 @@ pub fn fetch_bytes(url: &str, timeout: Duration) -> Result<Vec<u8>> {
     resp.body_mut().with_config().limit(4 * 1024 * 1024).read_to_vec().map_err(|e| ApiError::Network(e.to_string()))
 }
 
+static SMART_COIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Whether this cafe runs Smart Coin. Off, the Smart Coin calls never reach
+/// the till (a till server without them, like Şehir Cafe's 1.0.47, would only
+/// answer 404).
+pub fn set_smart_coin(on: bool) {
+    SMART_COIN.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn smart_coin_on() -> Result<()> {
+    if SMART_COIN.load(std::sync::atomic::Ordering::Relaxed) {
+        Ok(())
+    } else {
+        Err(ApiError::Refused { status: 404, message: "Not Found".into(), code: Some("smart_coin_off".into()), errors: None, details: None })
+    }
+}
+
 /// A fresh idempotency key for one logical action. Keep it for retries.
 pub fn new_key() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
+/// The payment's main method, worked out as the till checks it (it refuses a
+/// `payment_method` that differs): the totals per method in the order they
+/// first appear, and the first of equal totals wins (half by card, half in
+/// cash names the card when the card came first).
 fn dominant(tenders: &[Tender]) -> Option<&str> {
-    tenders.iter().max_by_key(|t| t.amount).map(|t| t.method.as_str())
+    let mut totals: Vec<(&str, Money)> = Vec::new();
+    for t in tenders {
+        match totals.iter_mut().find(|(method, _)| *method == t.method) {
+            Some((_, sum)) => *sum += t.amount,
+            None => totals.push((t.method.as_str(), t.amount)),
+        }
+    }
+    let mut best: Option<(&str, Money)> = None;
+    for (method, sum) in totals {
+        if best.is_none_or(|(_, top)| sum > top) {
+            best = Some((method, sum));
+        }
+    }
+    best.map(|(method, _)| method)
 }
 
 fn enc(s: &str) -> String {
@@ -758,6 +800,18 @@ mod tests {
         let t = [Tender { method: "CASH".into(), amount: Money::from_sum(20_000) }, Tender { method: "UZCARD".into(), amount: Money::from_sum(48_000) }];
         assert_eq!(dominant(&t), Some("UZCARD"));
         assert_eq!(serde_json::to_value(&t[0]).unwrap(), json!({"method": "CASH", "amount": "20000.00"}));
+        // Half and half: the first one names it, as the till decides.
+        let half = |a: &str, b: &str| [Tender { method: a.into(), amount: Money::from_sum(50_000) }, Tender { method: b.into(), amount: Money::from_sum(50_000) }];
+        assert_eq!(dominant(&half("UZCARD", "CASH")), Some("UZCARD"));
+        assert_eq!(dominant(&half("CASH", "UZCARD")), Some("CASH"));
+        // Two guests in cash outweigh one card bigger than each of them.
+        let split = [
+            Tender { method: "CASH".into(), amount: Money::from_sum(30_000) },
+            Tender { method: "UZCARD".into(), amount: Money::from_sum(50_000) },
+            Tender { method: "CASH".into(), amount: Money::from_sum(30_000) },
+        ];
+        assert_eq!(dominant(&split), Some("CASH"));
+        assert_eq!(dominant(&[]), None);
     }
 
     #[test]

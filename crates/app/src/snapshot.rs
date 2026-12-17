@@ -67,6 +67,43 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     set_screen(&window, size, scale);
     ui.show()?;
 
+    // The brand kit's start-up splash, frame by frame, over the sign-in it
+    // hands over to; then its still version (animations off, software drawing).
+    if ui.global::<crate::Brand>().get_splash() {
+        demo::fill(&ui, demo::Look::Day);
+        demo::login(&ui, false);
+        let splash = ui.global::<crate::Splash>();
+        splash.set_lite(false);
+        splash.set_shown(true);
+        settle();
+        // The first frame creates the splash: its clock starts here.
+        let _ = ui.window().take_snapshot()?;
+        let t0 = CLOCK_MS.load(Ordering::Relaxed);
+        for ms in [150, 450, 750, 950, 1150, 1450, 1900, 2150, 2300, 2500] {
+            CLOCK_MS.store(t0 + ms, Ordering::Relaxed);
+            slint::platform::update_timers_and_animations();
+            let shot = ui.window().take_snapshot()?;
+            let path = format!("{dir}/splash-{ms:04}ms-{tag}.png");
+            save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+            println!("{path}");
+        }
+        splash.set_shown(false);
+        settle();
+        splash.set_lite(true);
+        splash.set_shown(true);
+        let _ = ui.window().take_snapshot()?;
+        CLOCK_MS.fetch_add(100, Ordering::Relaxed);
+        slint::platform::update_timers_and_animations();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/splash-still-{tag}.png");
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+        splash.set_shown(false);
+        splash.set_lite(false);
+        settle();
+        ui.global::<crate::Nav>().set_screen(crate::Screen::Order);
+    }
+
     for (name, look, state) in [
         ("order-day", demo::Look::Day, demo::State::Busy),
         ("order-night", demo::Look::Night, demo::State::Busy),
@@ -173,8 +210,8 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
     }
-    // The member sheet with the gift shop.
-    {
+    // The member sheet with the gift shop (Smart Coin only).
+    if crate::brand::LOYALTY {
         demo::fill(&ui, demo::Look::Day);
         demo::state(&ui, demo::State::Busy);
         demo::member_sheet(&ui);
@@ -205,12 +242,68 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         kb.set_focused(false);
         ui.global::<crate::Details>().set_open(false);
     }
+    // The orders board: a new Telegram delivery waiting for Accept.
+    for (name, look, status) in [
+        ("orders-telegram-open-day", demo::Look::Day, "OPEN"),
+        ("orders-telegram-preparing-day", demo::Look::Day, "PREPARING"),
+        ("orders-telegram-open-night", demo::Look::Night, "OPEN"),
+    ] {
+        demo::fill(&ui, look);
+        demo::state(&ui, demo::State::Busy);
+        demo::orders_board(&ui, status);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/{name}-{tag}.png");
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+    }
+    // Settings → Appearance: this kit's looks.
+    {
+        demo::fill(&ui, demo::Look::Day);
+        demo::settings_looks(&ui, demo::Look::Day);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/settings-looks-day-{tag}.png");
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+        ui.global::<crate::Nav>().set_screen(crate::Screen::Order);
+    }
+    // The licence gate.
+    {
+        demo::fill(&ui, demo::Look::Day);
+        demo::state(&ui, demo::State::Busy);
+        demo::licence_gate(&ui, true);
+        settle();
+        let _ = ui.window().take_snapshot()?;
+        settle();
+        let shot = ui.window().take_snapshot()?;
+        let path = format!("{dir}/licence-day-{tag}.png");
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+        demo::licence_gate(&ui, false);
+    }
     // The hall board on the second monitor, as Smart POS drew it.
     ui.hide()?;
     let board = crate::CustomerWindow::new()?;
     board.show()?;
     for (name, standby, takeover) in [("board-standby", true, ""), ("board", false, ""), ("board-ready", false, "27")] {
         demo::board(&board, standby, takeover);
+        settle();
+        let _ = board.window().take_snapshot()?;
+        settle();
+        let shot = board.window().take_snapshot()?;
+        let path = format!("{dir}/{name}-{}x{}.png", size.0, size.1);
+        save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+        println!("{path}");
+    }
+    // The mirror: welcome, the order as it is built, thanks.
+    crate::theme::set_palette(&board.global::<crate::Theme>(), &crate::theme::palette(demo::Look::Day));
+    for (name, state, qr) in [("display-welcome", "idle", true), ("display-order", "order", true), ("display-paid", "paid", false)] {
+        demo::mirror(&board, state, qr);
         settle();
         let _ = board.window().take_snapshot()?;
         settle();

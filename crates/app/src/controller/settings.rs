@@ -402,6 +402,8 @@ fn look_name(look: Look) -> SharedString {
     match look {
         Look::Day => tr("Kunduzgi", "Дневная", "Day"),
         Look::Night => tr("Tungi", "Ночная", "Night"),
+        // Şehir Cafe's third look is a light frame, Smart Food's a charcoal one.
+        Look::Saffron if crate::brand::KIT == crate::brand::Kit::Shehir => tr("Yorugʻ", "Светлая", "Light"),
         Look::Saffron => tr("Koʻmir", "Уголь", "Charcoal"),
         Look::Auto => tr("Avto", "Авто", "Auto"),
     }

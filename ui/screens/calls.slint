@@ -4,6 +4,7 @@ import { Calls, CallRow, CallerOrder } from "../state.slint";
 import { Button, ButtonKind, IconButton, Tag, Divider, Pressable, Card, Switch } from "../components/basics.slint";
 import { EmptyState, StatusPill } from "../components/status.slint";
 import { HistoryBlock } from "../components/history.slint";
+import { Brand } from "@brand";
 
 global CallLook {
     public pure function tone(state: string) -> color {
@@ -223,7 +224,7 @@ component CallerPopup inherits Rectangle {
                     }
                 }
             }
-            if Calls.caller-member.attached: Rectangle {
+            if Brand.loyalty && Calls.caller-member.attached: Rectangle {
                 height: 58px;
                 border-radius: Theme.radius-l;
                 background: @linear-gradient(120deg, Theme.ink 0%, Theme.ink-2 100%);

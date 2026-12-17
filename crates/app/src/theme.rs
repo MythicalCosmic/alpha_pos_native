@@ -48,7 +48,11 @@ impl Look {
 }
 
 /// Accent colours offered in Settings (the look's own comes first).
-pub const ACCENTS: [u32; 8] = [0x0E8655, 0xC94C00, 0x2F6BDB, 0x7A5AC8, 0xD23B3B, 0x1F9AA0, 0xC08A00, 0x3C4655];
+pub const ACCENTS: [u32; 8] = match crate::brand::KIT {
+    // Şehir Cafe: their green first; never Smart Food's orange.
+    crate::brand::Kit::Shehir => [0x1E7B4F, 0x1F7A8C, 0x2F6BDB, 0x7A5AC8, 0xB23A48, 0x8A5A3C, 0xB7791F, 0x3C4655],
+    crate::brand::Kit::SmartFood => [0x0E8655, 0xC94C00, 0x2F6BDB, 0x7A5AC8, 0xD23B3B, 0x1F9AA0, 0xC08A00, 0x3C4655],
+};
 
 /// Every colour token, as 0xRRGGBB (or 0xRRGGBBAA when it has alpha).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,6 +81,11 @@ pub struct Palette {
     pub accent_soft: u32,
     pub accent_text: u32,
     pub text_on_accent: u32,
+    /// What is chosen or waiting on the frame (the accent, unless the frame
+    /// is the accent's own colour).
+    pub highlight: u32,
+    pub highlight_soft: u32,
+    pub text_on_highlight: u32,
     pub success: u32,
     pub success_soft: u32,
     pub warning: u32,
@@ -117,6 +126,9 @@ const DAY: Palette = Palette {
     accent_soft: 0xFFEADB,
     accent_text: 0xB34300,
     text_on_accent: 0xFFFFFF,
+    highlight: 0xC94C00,
+    highlight_soft: 0xFFEADB,
+    text_on_highlight: 0xFFFFFF,
     success: 0x0E8655,
     success_soft: 0xDCF2E7,
     warning: 0xB86E00,
@@ -154,6 +166,9 @@ const NIGHT: Palette = Palette {
     accent_soft: 0x3A2112,
     accent_text: 0xFF9A5C,
     text_on_accent: 0x1A0B00,
+    highlight: 0xFF7A2E,
+    highlight_soft: 0x3A2112,
+    text_on_highlight: 0x1A0B00,
     success: 0x22B47A,
     success_soft: 0x133628,
     warning: 0xE5A23A,
@@ -171,12 +186,108 @@ const NIGHT: Palette = Palette {
 // same warm paper. Kept under the old "saffron" key, so saved settings stay.
 const SAFFRON: Palette = Palette { chrome: 0x16181D, chrome_2: 0x262A33, on_chrome: 0xFFFFFF, on_chrome_2: 0x9BA2AE, ..DAY };
 
-/// The palette of a look (Auto must be resolved first with `Look::at`).
+// Şehir Cafe (ALPHA_POS_BRAND_KIT=shehir): their green frame around warm
+// ivory paper, the green for the one main action (white on it is 9.9:1) and
+// their gold for what is chosen on the frame. Colours from their artboards:
+// green #00493B, gold #FFCF78.
+const SHEHIR_DAY: Palette = Palette {
+    dark: false,
+    canvas: 0xF5F1E8,
+    sunken: 0xECE6D8,
+    surface: 0xFFFFFF,
+    raised: 0xFFFFFF,
+    scrim: 0x0A1F1A99,
+    line: 0xE4DCCB,
+    line_strong: 0xD2C8B3,
+    text: 0x13241F,
+    text_2: 0x4F5E58,
+    text_3: 0x85908A,
+    ink: 0x0B3A30,
+    ink_2: 0x125043,
+    text_on_ink: 0xFFFFFF,
+    chrome: 0x00493B,
+    chrome_2: 0x0F5B4B,
+    on_chrome: 0xFFFFFF,
+    on_chrome_2: 0xAFCBC1,
+    accent: 0x00493B,
+    accent_pressed: 0x00382D,
+    accent_soft: 0xDDEBE4,
+    accent_text: 0x00614D,
+    text_on_accent: 0xFFFFFF,
+    highlight: 0xFFCF78,
+    highlight_soft: 0xFFF1D6,
+    text_on_highlight: 0x00382D,
+    success: 0x1A8752,
+    success_soft: 0xDBF0E3,
+    warning: 0xB06A00,
+    warning_soft: 0xFBEFD6,
+    danger: 0xC8372F,
+    danger_soft: 0xF9E2DF,
+    info: 0x2F6BDB,
+    info_soft: 0xE2EBFC,
+    // No Smart Coin here: these mark priority orders, in Şehir's gold.
+    coin: 0xD9A23A,
+    coin_soft: 0xFFF1D6,
+    shadow: 0x0B2A2214,
+};
+
+// Night: the frame goes deep green, the paper near-black green, and the main
+// action turns gold (green on near-black would not read).
+const SHEHIR_NIGHT: Palette = Palette {
+    dark: true,
+    canvas: 0x0A1613,
+    sunken: 0x06100D,
+    surface: 0x11201B,
+    raised: 0x172923,
+    scrim: 0x000000A6,
+    line: 0x20352D,
+    line_strong: 0x2D463C,
+    text: 0xEEF3EF,
+    text_2: 0xA8BAB1,
+    text_3: 0x6F857B,
+    ink: 0x1A3B31,
+    ink_2: 0x23493E,
+    text_on_ink: 0xFFFFFF,
+    chrome: 0x05241D,
+    chrome_2: 0x0F372D,
+    on_chrome: 0xFFFFFF,
+    on_chrome_2: 0x8DB0A3,
+    accent: 0xFFCF78,
+    accent_pressed: 0xF0BC5C,
+    accent_soft: 0x33301F,
+    accent_text: 0xFFD88E,
+    text_on_accent: 0x00382D,
+    highlight: 0xFFCF78,
+    highlight_soft: 0x33301F,
+    text_on_highlight: 0x00382D,
+    success: 0x2DB67A,
+    success_soft: 0x123528,
+    warning: 0xE5A23A,
+    warning_soft: 0x3A2C14,
+    danger: 0xF26464,
+    danger_soft: 0x3A1A1C,
+    info: 0x6EA2FF,
+    info_soft: 0x17243D,
+    coin: 0xF0B84A,
+    coin_soft: 0x3A2E0A,
+    shadow: 0x00000066,
+};
+
+// Light: the same paper in a light frame (the look kept under the old
+// "saffron" key, as Smart Food's Charcoal is).
+const SHEHIR_LIGHT: Palette =
+    Palette { chrome: 0xFFFDF8, chrome_2: 0xF2ECDF, on_chrome: 0x13241F, on_chrome_2: 0x5A6962, ..SHEHIR_DAY };
+
+/// The palette of a look (Auto must be resolved first with `Look::at`), in
+/// this build's brand kit.
 pub fn palette(look: Look) -> Palette {
-    match look {
-        Look::Night => NIGHT,
-        Look::Saffron => SAFFRON,
-        Look::Day | Look::Auto => DAY,
+    match (crate::brand::KIT, look) {
+        (crate::brand::Kit::Shehir, Look::Night) => SHEHIR_NIGHT,
+        (crate::brand::Kit::Shehir, Look::Saffron) => SHEHIR_LIGHT,
+        (crate::brand::Kit::Shehir, Look::Day | Look::Auto) => SHEHIR_DAY,
+        (crate::brand::Kit::SmartFood, Look::Night) => NIGHT,
+        (crate::brand::Kit::SmartFood, Look::Saffron) => SAFFRON,
+        (crate::brand::Kit::SmartFood, Look::Day | Look::Auto) => DAY,
     }
 }
 
@@ -193,6 +304,13 @@ pub fn tinted(mut p: Palette, accent: u32) -> Palette {
     } else {
         p.accent_soft = mix(accent, 0xFFFFFF, 0.86);
         p.accent_text = mix(accent, 0x000000, 0.25);
+    }
+    // The frame's highlight is the accent in Smart Food's kit; Şehir keeps
+    // its gold whatever the buttons are.
+    if crate::brand::KIT == crate::brand::Kit::SmartFood {
+        p.highlight = p.accent;
+        p.highlight_soft = p.accent_soft;
+        p.text_on_highlight = p.text_on_accent;
     }
     p
 }
@@ -233,6 +351,9 @@ pub fn set_palette(t: &Theme<'_>, p: &Palette) {
     t.set_accent_soft(hex(p.accent_soft));
     t.set_accent_text(hex(p.accent_text));
     t.set_text_on_accent(hex(p.text_on_accent));
+    t.set_highlight(hex(p.highlight));
+    t.set_highlight_soft(hex(p.highlight_soft));
+    t.set_text_on_highlight(hex(p.text_on_highlight));
     t.set_success(hex(p.success));
     t.set_success_soft(hex(p.success_soft));
     t.set_warning(hex(p.warning));
@@ -339,8 +460,25 @@ mod tests {
         let scrim = rgba(NIGHT.scrim);
         assert_eq!((scrim.red(), scrim.green(), scrim.blue(), scrim.alpha()), (0, 0, 0, 0xA6));
         let day = rgba(DAY.scrim);
-        // The day look's warm charcoal dim, as it is written.
-        assert_eq!((day.red(), day.green(), day.blue(), day.alpha()), (0x11, 0x0D, 0x0A, 0x99));
+        // The day look's dim, as it is written.
+        assert_eq!((day.red(), day.green(), day.blue(), day.alpha()), (0x0F, 0x17, 0x22, 0x99));
+        let shehir = rgba(SHEHIR_DAY.scrim);
+        assert_eq!((shehir.red(), shehir.green(), shehir.blue(), shehir.alpha()), (0x0A, 0x1F, 0x1A, 0x99));
+    }
+
+    #[test]
+    fn every_look_reads_well() {
+        for p in [DAY, NIGHT, SAFFRON, SHEHIR_DAY, SHEHIR_NIGHT, SHEHIR_LIGHT] {
+            assert!(contrast(p.text, p.surface) >= 7.0, "text on a card");
+            assert!(contrast(p.text_2, p.surface) >= 4.5, "secondary text on a card");
+            assert!(contrast(p.text_on_accent, p.accent) >= 4.5, "the main button");
+            assert!(contrast(p.on_chrome, p.chrome) >= 7.0, "the frame's text");
+            assert!(contrast(p.text_on_highlight, p.highlight) >= 4.5, "what is chosen on the frame");
+            assert!(contrast(p.text_on_ink, p.ink) >= 7.0, "strong buttons");
+        }
+        // Şehir's gold stands out on its green frame, by day and by night.
+        assert!(contrast(SHEHIR_DAY.highlight, SHEHIR_DAY.chrome) >= 7.0);
+        assert!(contrast(SHEHIR_NIGHT.highlight, SHEHIR_NIGHT.chrome) >= 7.0);
     }
 
     #[test]

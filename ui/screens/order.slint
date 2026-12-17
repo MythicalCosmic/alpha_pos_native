@@ -3,6 +3,7 @@ import { Icons } from "../icons.slint";
 import { Nav, Screen, Session, OrderState, Calls, Keyboard } from "../state.slint";
 import { Button, ButtonKind, IconButton, Tag, Divider, Avatar, Segmented, Pressable } from "../components/basics.slint";
 import { CategoryItem, ProductTile, TicketLine, MemberSlot } from "../components/pos.slint";
+import { Brand, TopBarBrand } from "@brand";
 
 component NavTab inherits Pressable {
     in property <string> label;
@@ -12,10 +13,13 @@ component NavTab inherits Pressable {
     height: 44px * Theme.density;
     width: row.preferred-width;
     border-radius: Theme.radius-m;
-    // On the light frame the chosen screen is a soft orange pill; on a dark
-    // frame a solid one.
-    property <color> on-bg: Theme.chrome-dark ? Theme.accent : Theme.accent-soft;
-    property <color> on-fg: Theme.chrome-dark ? Theme.text-on-accent : Theme.accent-text;
+    // On the light frame the chosen screen is a soft accent pill; on a dark
+    // frame a solid one in the frame's highlight (the accent itself, or a
+    // kit's second colour when its frame is the accent's: Şehir's gold).
+    property <color> on-bg: Theme.chrome-dark ? Theme.highlight : Theme.accent-soft;
+    property <color> on-fg: Theme.chrome-dark ? Theme.text-on-highlight : Theme.accent-text;
+    // The count's bubble: on a chosen gold pill it turns the frame's green.
+    property <bool> deep-badge: root.active && Theme.chrome-dark && Brand.kit == "shehir";
     background: root.active ? root.on-bg : (root.pressed ? Theme.chrome-2 : (root.hovered ? Theme.chrome-2.with-alpha(70%) : transparent));
     animate background { duration: Theme.quick; }
     row := HorizontalLayout {
@@ -36,8 +40,13 @@ component NavTab inherits Pressable {
                 height: 21px * Theme.density;
                 width: max(self.height, n.preferred-width + 12px);
                 border-radius: self.height / 2;
-                background: root.active ? #FFFFFF : Theme.accent;
-                n := Text { text: root.count; color: root.active ? Theme.accent : Theme.text-on-accent; font-size: Theme.fs-caption; font-weight: 800; }
+                background: root.deep-badge ? Theme.chrome : root.active ? #FFFFFF : (Theme.chrome-dark ? Theme.highlight : Theme.accent);
+                n := Text {
+                    text: root.count;
+                    color: root.deep-badge ? Theme.highlight : root.active ? Theme.accent : (Theme.chrome-dark ? Theme.text-on-highlight : Theme.text-on-accent);
+                    font-size: Theme.fs-caption;
+                    font-weight: 800;
+                }
             }
         }
     }
@@ -51,19 +60,23 @@ component ChromeButton inherits Pressable {
     width: 42px * Theme.density;
     height: 42px * Theme.density;
     border-radius: Theme.radius-m;
-    background: root.active ? Theme.accent : (root.pressed ? Theme.chrome-2.darker(8%) : (root.hovered ? Theme.chrome-2.darker(4%) : Theme.chrome-2));
+    // The frame's highlight: the accent, or a kit's second colour on a frame
+    // of the accent's own colour.
+    property <color> hi: Theme.chrome-dark ? Theme.highlight : Theme.accent;
+    property <color> on-hi: Theme.chrome-dark ? Theme.text-on-highlight : Theme.text-on-accent;
+    background: root.active ? root.hi : (root.pressed ? Theme.chrome-2.darker(8%) : (root.hovered ? Theme.chrome-2.darker(4%) : Theme.chrome-2));
     animate background { duration: Theme.quick; }
-    Image { source: root.icon; colorize: root.active ? Theme.text-on-accent : Theme.on-chrome; width: 20px * Theme.density; height: 20px * Theme.density; image-fit: contain; }
+    Image { source: root.icon; colorize: root.active ? root.on-hi : Theme.on-chrome; width: 20px * Theme.density; height: 20px * Theme.density; image-fit: contain; }
     if root.badge > 0: Rectangle {
         x: parent.width - self.width + 4px;
         y: -4px;
         height: 20px;
         width: max(20px, bt.preferred-width + 10px);
         border-radius: 10px;
-        background: Theme.accent;
+        background: root.hi;
         border-width: 2px;
         border-color: Theme.chrome;
-        bt := Text { text: root.badge > 99 ? "99+" : root.badge; color: Theme.text-on-accent; font-size: 11px; font-weight: 800; }
+        bt := Text { text: root.badge > 99 ? "99+" : root.badge; color: root.on-hi; font-size: 11px; font-weight: 800; }
     }
 }
 
@@ -108,26 +121,10 @@ export component TopBar inherits Rectangle {
         padding-left: 12px * Theme.density;
         padding-right: 10px * Theme.density;
         spacing: 10px * Theme.density;
-        // Brand mark.
-        HorizontalLayout {
-            // Only the gap in the middle takes the spare width.
-            horizontal-stretch: 0;
-            spacing: 10px;
-            Rectangle {
-                width: 38px * Theme.density;
-                height: self.width;
-                y: (parent.height - self.height) / 2;
-                border-radius: 12px * Theme.density;
-                background: Theme.accent;
-                Text { text: "α"; color: Theme.text-on-accent; font-size: 24px * Theme.density; font-weight: 800; y: 2.5px * Theme.density; }
-            }
-            // Narrower screens keep only the mark (the buttons need the room).
-            if root.width >= 1660px * root.cs: VerticalLayout {
-                alignment: center;
-                spacing: 0px;
-                Text { text: Session.tenant; color: Theme.on-chrome; font-size: Theme.fs-body + 1px; font-weight: 800; }
-                Text { text: "Alpha POS"; color: Theme.on-chrome-2; font-size: Theme.fs-caption; font-weight: 600; }
-            }
+        // Brand mark (the brand kit's).
+        TopBarBrand {
+            bar-width: root.width;
+            cs: root.cs;
         }
         Rectangle { width: 2px; }
         if Session.kitchen-mode: HorizontalLayout {
@@ -224,14 +221,14 @@ export component TopBar inherits Rectangle {
                 width: up.preferred-width;
                 height: 30px * Theme.density;
                 border-radius: self.height / 2;
-                background: Theme.accent;
+                background: Theme.chrome-dark ? Theme.highlight : Theme.accent;
                 clicked => { Nav.go(Screen.settings); }
                 up := HorizontalLayout {
                     padding-left: 12px;
                     padding-right: 14px;
                     spacing: 6px;
-                    Image { source: Icons.arrow-down; colorize: Theme.text-on-accent; width: 15px; image-fit: contain; }
-                    Text { text: Session.update; color: Theme.text-on-accent; font-size: Theme.fs-small; font-weight: 750; vertical-alignment: center; }
+                    Image { source: Icons.arrow-down; colorize: Theme.chrome-dark ? Theme.text-on-highlight : Theme.text-on-accent; width: 15px; image-fit: contain; }
+                    Text { text: Session.update; color: Theme.chrome-dark ? Theme.text-on-highlight : Theme.text-on-accent; font-size: Theme.fs-small; font-weight: 750; vertical-alignment: center; }
                 }
             }
         }
@@ -291,7 +288,7 @@ export component TopBar inherits Rectangle {
                     Avatar {
                         y: (parent.height - self.height) / 2;
                         name: Session.staff-initials;
-                        tone: Theme.accent;
+                        tone: Theme.chrome-dark ? Theme.highlight : Theme.accent;
                         size: 36px * Theme.density;
                     }
                     // The name where it fits (long ones are cut); the menu says it in full.
@@ -671,7 +668,7 @@ component Ticket inherits Rectangle {
         }
         // While the on-screen keyboard is up the ticket keeps only what
         // matters: the lines, the total and Pay.
-        if !Keyboard.up && OrderState.coins-available: MemberSlot {
+        if Brand.loyalty && !Keyboard.up && OrderState.coins-available: MemberSlot {
             vertical-stretch: 0;
             member: OrderState.member;
             listening: OrderState.scanner-ready;
@@ -765,7 +762,7 @@ component Ticket inherits Rectangle {
                 tone: Theme.danger;
                 icon: Icons.badge-percent;
             }
-            if OrderState.coins-earn != "": TotalRow {
+            if Brand.loyalty && OrderState.coins-earn != "": TotalRow {
                 label: @tr("Smart Coin earned");
                 value: "+" + OrderState.coins-earn;
                 tone: Theme.coin.darker(32%);

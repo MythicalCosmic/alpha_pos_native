@@ -22,9 +22,10 @@ use crate::receipts::{self, Context};
 use crate::worker::{Lane, spawn};
 use crate::{AppWindow, OrderState, Payment};
 
-/// Smart Food's logo, as the old till printed it on every receipt; a
-/// logo.png in the settings folder replaces it.
-const BUILT_IN_LOGO: &[u8] = include_bytes!("../../../../assets/brand/receipt-logo.png");
+/// The cafe's logo, as the old till printed it on every receipt (the brand
+/// kit's, crates/app/src/brand.rs); a logo.png in the settings folder
+/// replaces it.
+const BUILT_IN_LOGO: &[u8] = crate::brand::RECEIPT_LOGO;
 
 /// What printing keeps between jobs.
 #[derive(Default)]
@@ -48,6 +49,10 @@ pub(super) struct PrintState {
     receipts_done: HashMap<i64, Money>,
     /// The last receipt printed by hand, and when (double taps).
     last_by_hand: Option<(i64, std::time::Instant)>,
+    /// Telegram orders whose receipt printed while they still waited for
+    /// Accept (a till server before 1.0.50 queues them at once): the kitchen
+    /// gets them when they are accepted, never before.
+    pub(super) kitchen_on_accept: HashSet<i64>,
 }
 
 /// One step of draining the online print queue.
@@ -359,6 +364,37 @@ impl App {
         self.print_kitchen_doc(order, false);
     }
 
+    /// A Telegram order held back from the kitchen until Accept (see
+    /// `kitchen_on_accept`) moved on, maybe accepted at another till: its
+    /// kitchen ticket prints here, where its receipt printed. Cancelled, it
+    /// never goes to the kitchen.
+    pub(super) fn kitchen_after_accept(self: &Rc<Self>, id: i64, status: &str) {
+        if !self.print.borrow().kitchen_on_accept.contains(&id) {
+            return;
+        }
+        let status = status.to_ascii_uppercase();
+        if status.is_empty() || status == "OPEN" {
+            return;
+        }
+        self.print.borrow_mut().kitchen_on_accept.remove(&id);
+        if status == "CANCELLED" || status == "CANCELED" {
+            return;
+        }
+        let till = self.till();
+        let weak = Rc::downgrade(self);
+        spawn(
+            Lane::Side,
+            move || till.order(id),
+            move |res| {
+                let Some(app) = weak.upgrade() else { return };
+                match res {
+                    Ok(order) => app.print_kitchen(&order),
+                    Err(e) => log::warn!("the kitchen ticket of accepted Telegram order id {id} could not be read: {e}"),
+                }
+            },
+        );
+    }
+
     /// A kitchen ticket for `qty` of `product` added to an order the kitchen
     /// already has.
     pub(super) fn print_kitchen_added(self: &Rc<Self>, order: &Order, product: i64, qty: i64) {
@@ -534,8 +570,17 @@ impl App {
                             }
                             st.online_round += 1;
                         }
-                        // The kitchen cooks it too.
-                        app.print_kitchen(&order);
+                        // The kitchen cooks it too, once it is confirmed.
+                        if order.status == OrderStatus::Open {
+                            log::info!("online order #{} waits for Accept: its kitchen ticket prints then", order.number());
+                            let mut st = app.print.borrow_mut();
+                            if st.kitchen_on_accept.len() > 500 {
+                                st.kitchen_on_accept.clear();
+                            }
+                            st.kitchen_on_accept.insert(order.id);
+                        } else {
+                            app.print_kitchen(&order);
+                        }
                         if acked {
                             app.print_next_online(step + 1);
                         } else {

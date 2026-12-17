@@ -22,7 +22,7 @@ Windows PCs.
   - split tenders, cash change, discount codes;
   - a retry after a lost answer never charges twice;
   - only cash may be more than what is due.
-- **Smart Coin loyalty**:
+- **Smart Coin loyalty** (Smart Food's build only):
   - the member QR is scanned on any screen, even with a Russian keyboard
     layout; a member can also be found by phone or by the 11 digits under
     their QR;
@@ -114,6 +114,33 @@ toolchain in `~/.local/share/alpha-pos-toolchain`:
 tools/build-windows.sh       # dist/windows/alpha-pos.exe
 tools/build-installer.sh     # dist/windows/AlphaPOS-Setup-<version>.exe
 ```
+
+### One build per cafe: brand kits
+
+Each cafe gets its own build, picked at build time with
+`ALPHA_POS_BRAND_KIT` (`crates/app/src/brand.rs`). Without it the build is
+Smart Food's, exactly as before.
+
+```sh
+tools/build-installer.sh                              # Smart Food: dist/windows/AlphaPOS-Setup-<version>.exe
+ALPHA_POS_BRAND_KIT=shehir tools/build-installer.sh   # Şehir Cafe: dist/windows/SehirCafe-AlphaPOS-Setup-<version>.exe
+ALPHA_POS_BRAND_KIT=shehir CARGO_TARGET_DIR=target/shehir cargo build -p alpha-pos   # Şehir, for development
+```
+
+A kit is everything that makes the till that cafe's:
+- its screens: `ui/brand/<kit>.slint` (build.rs gives it to the UI as
+  `@brand`): the logo on the sign-in panel, the top bar, the customer display
+  and the hall board, the licence gate and Settings → About, and a start-up
+  splash (Şehir: their logo builds itself, then hands over to the sign-in);
+- its pictures: `assets/brand/<kit>/` (Şehir's from their brand kit with
+  `tools/make-shehir-kit.py`), the receipt logo and the exe icon among them;
+- its colours and looks (`theme::palette`), its name, its update channel
+  (Şehir: none) and whether it runs Smart Coin (only Smart Food: elsewhere no
+  member, coin or gift appears and the till is never asked about them);
+- its installer (`crates/setup/ui/kit-<kit>.slint`): name, colours, icon.
+
+`tools/fake-till.py 18100 shehir` serves Şehir Cafe's menu for `--drive`
+runs of their build.
 
 Natively on Windows, with no Visual Studio: Rust for the
 `x86_64-pc-windows-gnullvm` host plus llvm-mingw (its clang links and builds

@@ -3,10 +3,12 @@ import { Icons } from "../icons.slint";
 import { Login, Session, StaffData, Keyboard } from "../state.slint";
 import { Button, ButtonKind, IconButton, Tag, Avatar, Pressable } from "../components/basics.slint";
 import { PadKey } from "../components/keypad.slint";
+import { LoginBrandPanel } from "@brand";
 
-// Every login step sits in this frame: on the left the dark brand panel (the
-// cafe, a big clock and the date, the till it talks to), on the right the
-// step itself. As POS sign-in screens do: big, calm, readable from afar.
+// Every login step sits in this frame: on the left the brand panel (the
+// cafe, a big clock and the date, the till it talks to: the brand kit's),
+// on the right the step itself. As POS sign-in screens do: big, calm,
+// readable from afar.
 component LoginFrame inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;
@@ -16,71 +18,10 @@ component LoginFrame inherits Rectangle {
     background: Theme.canvas;
 
     HorizontalLayout {
-        Rectangle {
+        LoginBrandPanel {
             horizontal-stretch: 37;
             min-width: 300px * Theme.density;
             max-width: 460px * Theme.density;
-            background: Theme.chrome;
-            clip: true;
-            // A warm glow rising from the corner.
-            Rectangle {
-                x: -160px;
-                y: parent.height - 300px;
-                width: 520px;
-                height: 520px;
-                border-radius: 260px;
-                background: @radial-gradient(circle, Theme.accent.with-alpha(32%) 0%, Theme.accent.with-alpha(0%) 70%);
-            }
-            VerticalLayout {
-                padding: 32px * Theme.density;
-                padding-bottom: 24px * Theme.density;
-                spacing: 10px * Theme.density;
-                HorizontalLayout {
-                    spacing: 14px;
-                    Rectangle {
-                        width: 52px * Theme.density;
-                        height: self.width;
-                        border-radius: 16px * Theme.density;
-                        background: Theme.accent;
-                        Text { text: "α"; color: Theme.text-on-accent; font-size: 34px * Theme.density; font-weight: 800; y: 3.5px * Theme.density; }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text { text: Session.tenant != "" ? Session.tenant : "Alpha POS"; color: Theme.on-chrome; font-size: Theme.fs-headline + 1px; font-weight: 800; overflow: elide; }
-                        Text { text: "Alpha POS"; color: Theme.on-chrome-2; font-size: Theme.fs-small; font-weight: 600; }
-                    }
-                }
-                Rectangle { vertical-stretch: 1; }
-                Text { text: Session.clock; color: Theme.on-chrome; font-size: Theme.fs-hero * 1.75; font-weight: 800; }
-                Text { text: Session.date; color: Theme.on-chrome-2; font-size: Theme.fs-title + 1px; font-weight: 600; }
-                Rectangle { vertical-stretch: 1; }
-                // The till this PC talks to; a tap changes it.
-                HorizontalLayout {
-                    Pressable {
-                        height: 40px * Theme.density;
-                        width: addr.preferred-width + 28px;
-                        border-radius: self.height / 2;
-                        background: self.pressed ? Theme.chrome-2.darker(8%) : (self.hovered ? Theme.chrome-2.darker(4%) : Theme.chrome-2);
-                        clicked => { Login.open-connect(); }
-                        addr := HorizontalLayout {
-                            padding-left: 14px;
-                            padding-right: 14px;
-                            spacing: 9px;
-                            Rectangle {
-                                width: 10px;
-                                height: 10px;
-                                y: (parent.height - self.height) / 2;
-                                border-radius: 5px;
-                                background: Login.server-state == "fail" ? Theme.danger : (Login.server-state == "ok" ? #2FD27E : Theme.on-chrome-2);
-                            }
-                            Text { text: Login.server; color: Theme.on-chrome; font-size: Theme.fs-small; font-weight: 600; vertical-alignment: center; }
-                        }
-                    }
-                    Rectangle { horizontal-stretch: 1; }
-                }
-                Text { text: Login.version; color: Theme.on-chrome-2; font-size: Theme.fs-caption; }
-            }
         }
         VerticalLayout {
             horizontal-stretch: 63;

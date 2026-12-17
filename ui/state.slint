@@ -1063,6 +1063,21 @@ export global Details {
     callback close();
 }
 
+// --- Start-up splash ------------------------------------------------------------
+
+// The brand kit's splash (Brand.splash) over the first seconds. It never
+// holds anything up: the till connects behind it.
+export global Splash {
+    // On screen (Rust turns it on just before the first frame).
+    in-out property <bool> shown: false;
+    // The short still version: animations off, or drawing without the
+    // graphics card (weak PCs).
+    in-out property <bool> lite: false;
+    // The sign-in's brand panel says how wide it is, so the splash can
+    // hand over to it (0 = not on screen).
+    in-out property <length> panel-w: 0px;
+}
+
 // --- Licence --------------------------------------------------------------------
 
 // The till refuses everything while its licence is blocked; the whole app

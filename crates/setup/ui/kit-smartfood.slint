@@ -1,0 +1,33 @@
+// The installer as Smart Food's (and every Alpha POS) build has it:
+// white, the app icon, green buttons. The default kit.
+
+export global Product {
+    out property <string> name: "Alpha POS";
+    // A brand band across the top (Band); this kit has the plain header.
+    out property <bool> band: false;
+}
+
+export global Ink {
+    out property <color> bg: #FFFFFF;
+    out property <color> text: #14171A;
+    out property <color> text-2: #565E66;
+    out property <color> text-3: #858C94;
+    out property <color> line: #E4E7E5;
+    out property <color> field: #F6F7F6;
+    out property <color> footer: #F8F9F8;
+    out property <color> accent: #0E8655;
+    out property <color> accent-hover: #0C784C;
+    out property <color> accent-pressed: #0A6A43;
+    out property <color> accent-soft: #E4F3EB;
+    out property <color> warn: #B26A00;
+    out property <color> warn-soft: #FDF1DD;
+    out property <color> danger: #C6362E;
+    out property <color> danger-hover: #B2302A;
+    out property <color> danger-pressed: #9D2A24;
+    out property <color> danger-soft: #FCEAE8;
+    out property <color> track: #E5E9E6;
+}
+
+export component Band inherits Rectangle {
+    in property <string> version;
+}

@@ -344,7 +344,12 @@ impl App {
         spawn(
             Lane::Side,
             move || {
-                let coins = till.member_by_phone(&key).ok().and_then(|m| m.coins.and_then(|c| c.name).or(m.client.and_then(|c| c.name)));
+                // Smart Coin only where the cafe runs it.
+                let coins = if crate::brand::LOYALTY {
+                    till.member_by_phone(&key).ok().and_then(|m| m.coins.and_then(|c| c.name).or(m.client.and_then(|c| c.name)))
+                } else {
+                    None
+                };
                 let name = match coins.filter(|n| !n.trim().is_empty()) {
                     Some(n) => Some(n),
                     None => till.client_by_phone(&key).ok().flatten().and_then(|h| h.client).and_then(|c| c.name),
@@ -522,6 +527,30 @@ impl App {
         let number = call.number.clone();
         let known_name = call.customer_name.clone();
         let asked_for = id.to_string();
+        if !crate::brand::LOYALTY {
+            // No Smart Coin here: the name comes from the till's own customers.
+            spawn(
+                Lane::Side,
+                move || Ok::<_, alpha_pos_api::ApiError>(till.client_by_phone(&digits).ok().flatten().and_then(|h| h.client).and_then(|c| c.name)),
+                move |res| {
+                    let Some(app) = weak.upgrade() else { return };
+                    if app.calls.borrow().caller.as_deref() != Some(asked_for.as_str()) || !app.ui().global::<Calls>().get_caller_open() {
+                        return;
+                    }
+                    let ui = app.ui();
+                    let c = ui.global::<Calls>();
+                    c.set_caller_loading(false);
+                    let Ok(Some(name)) = res.map(|n| n.map(|n| n.trim().to_string()).filter(|n| !n.is_empty())) else { return };
+                    if known_name.as_deref() != Some(name.as_str())
+                        && let Some(link) = app.calls.borrow().link.as_ref()
+                    {
+                        let _ = link.send_customer_name(&number, &name);
+                    }
+                    c.set_caller_name(name.into());
+                },
+            );
+            return;
+        }
         spawn(
             Lane::Side,
             move || till.member_by_phone(&digits),

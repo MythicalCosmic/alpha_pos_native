@@ -5,8 +5,12 @@
 //   ALPHA_POS_VERSION  optional: the version shown and registered; defaults to
 //                      [workspace.package] version in the repo's Cargo.toml.
 //
-// Also takes the 256 px logo out of assets/brand/alpha-pos.ico and, for
-// Windows targets, embeds the icon, version info and manifest.
+//   ALPHA_POS_BRAND_KIT optional: the cafe's kit, as for the app ("shehir" =
+//                      Şehir Cafe: its icon, name and colours); default
+//                      Smart Food's (every Alpha POS build's own look).
+//
+// Also takes the 256 px logo out of the kit's .ico and, for Windows targets,
+// embeds the icon, version info and manifest.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -40,18 +44,38 @@ fn main() {
     };
     println!("cargo:rustc-env=ALPHA_POS_VERSION={version}");
 
-    // The logo: the 256 px PNG inside the app icon (scaled to the screen at run time).
-    let ico_path = root.join("assets/brand/alpha-pos.ico");
+    // The cafe's kit (crates/app/src/brand.rs).
+    println!("cargo:rerun-if-env-changed=ALPHA_POS_BRAND_KIT");
+    let kit = std::env::var("ALPHA_POS_BRAND_KIT").map(|k| k.trim().to_lowercase()).unwrap_or_default();
+    let kit = if kit.is_empty() { "smartfood".to_string() } else { kit };
+    let brand = match kit.as_str() {
+        "smartfood" => Brand { ico: "assets/brand/alpha-pos.ico", product: "Alpha POS", setup: "AlphaPOS-Setup" },
+        "shehir" => Brand { ico: "assets/brand/shehir/shehir.ico", product: "Sehir Cafe", setup: "SehirCafe-AlphaPOS-Setup" },
+        other => fail(&format!("ALPHA_POS_BRAND_KIT={other} is not a brand kit (smartfood, shehir)")),
+    };
+    println!("cargo:rustc-env=ALPHA_POS_KIT={kit}");
+
+    // The logo: the 256 px PNG inside the kit's app icon (scaled to the screen at run time).
+    let ico_path = root.join(brand.ico);
     println!("cargo:rerun-if-changed={}", ico_path.display());
     let ico = std::fs::read(&ico_path).unwrap_or_else(|e| fail(&format!("{}: {e}", ico_path.display())));
-    let logo = ico_png(&ico, 256).unwrap_or_else(|| fail("assets/brand/alpha-pos.ico has no 256 px PNG image (tools/make-ico.py makes one)"));
+    let logo = ico_png(&ico, 256).unwrap_or_else(|| fail(&format!("{} has no 256 px PNG image (tools/make-ico.py makes one)", brand.ico)));
     write(&out.join("logo.png"), logo);
 
-    slint_build::compile("ui/setup.slint").expect("Slint UI failed to compile");
+    let config = slint_build::CompilerConfiguration::new()
+        .with_library_paths(std::collections::HashMap::from([("kit".to_string(), root.join(format!("crates/setup/ui/kit-{kit}.slint")))]));
+    slint_build::compile_with_config("ui/setup.slint", config).expect("Slint UI failed to compile");
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        windows_resources(&ico_path, &version, &out);
+        windows_resources(&ico_path, &version, &out, &brand);
     }
+}
+
+/// What a kit's installer is called (ASCII: llvm-windres reads code page 1252).
+struct Brand {
+    ico: &'static str,
+    product: &'static str,
+    setup: &'static str,
 }
 
 /// One zstd frame with content size and checksum. The window covers the
@@ -68,7 +92,7 @@ fn compress(data: &[u8]) -> std::io::Result<Vec<u8>> {
     encoder.finish()
 }
 
-fn windows_resources(icon: &Path, version: &str, out: &Path) {
+fn windows_resources(icon: &Path, version: &str, out: &Path, brand: &Brand) {
     let manifest = out.join("setup.manifest");
     write(&manifest, WINDOWS_MANIFEST.as_bytes());
     let mut parts = version.split(['.', '-', '+']).map(|p| p.parse::<u16>().unwrap_or(0));
@@ -83,13 +107,13 @@ fn windows_resources(icon: &Path, version: &str, out: &Path) {
         .set_version_info(winresource::VersionInfo::PRODUCTVERSION, packed)
         .set("FileVersion", version)
         .set("ProductVersion", version)
-        .set("ProductName", "Alpha POS")
-        .set("FileDescription", "Alpha POS Setup")
+        .set("ProductName", brand.product)
+        .set("FileDescription", &format!("{} Setup", brand.product))
         .set("CompanyName", "Alpha POS")
         // ASCII only: llvm-windres reads these strings as code page 1252.
         .set("LegalCopyright", "Copyright (C) Alpha POS")
-        .set("OriginalFilename", "AlphaPOS-Setup.exe")
-        .set("InternalName", "AlphaPOS-Setup");
+        .set("OriginalFilename", &format!("{}.exe", brand.setup))
+        .set("InternalName", brand.setup);
     res.compile().expect("Windows resources failed to compile");
 }
 

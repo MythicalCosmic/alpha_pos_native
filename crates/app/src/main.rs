@@ -107,7 +107,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         log::info!("closed by the cashier");
         let _ = slint::quit_event_loop();
     });
+    // The brand kit's splash (if it has one) over the first seconds: still
+    // on a PC with animations off or drawing without the graphics card, and
+    // never on a restart (the cashier wants the till back at once).
+    let splash_lite = settings.motion <= 0.0 || settings.renderer == "software";
     let _app = controller::App::start(&ui, settings);
+    if !relaunch {
+        let splash = ui.global::<Splash>();
+        splash.set_lite(splash_lite);
+        splash.set_shown(true);
+    }
     let run = slint::run_event_loop();
     match &run {
         Ok(()) => log::info!("Alpha POS closed"),

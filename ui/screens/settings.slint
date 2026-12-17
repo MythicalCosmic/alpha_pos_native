@@ -4,6 +4,7 @@ import { Prefs, LookData, Keyboard, Reports, Diag, DiagRow } from "../state.slin
 import { Button, ButtonKind, IconButton, Tag, Divider, Segmented, SegmentItem, Pressable, Card, Switch } from "../components/basics.slint";
 import { EmptyState } from "../components/status.slint";
 import { PrinterSection, ReceiptSection } from "printers.slint";
+import { Brand, AboutBrand, StatusMark } from "@brand";
 
 component SectionItem inherits Pressable {
     in property <string> label;
@@ -334,7 +335,7 @@ component MenuLayout inherits VerticalLayout {
         Divider { }
         Row {
             label: @tr("Hide free dishes");
-            note: @tr("Smart Coin gift dishes cost 0 and are added by scanning");
+            note: Brand.loyalty ? @tr("Smart Coin gift dishes cost 0 and are added by scanning") : @tr("Dishes priced at 0 stay off the menu");
             VerticalLayout {
                 alignment: center;
                 Switch {
@@ -745,6 +746,7 @@ component DiagLine inherits HorizontalLayout {
 component StatusSection inherits VerticalLayout {
     spacing: 2px;
     HorizontalLayout {
+        if Brand.status-mark: StatusMark { }
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: 3px;
@@ -765,22 +767,7 @@ component StatusSection inherits VerticalLayout {
 
 component About inherits VerticalLayout {
     spacing: 22px;
-    HorizontalLayout {
-        spacing: 16px;
-        Rectangle {
-            width: 64px;
-            height: 64px;
-            border-radius: 18px;
-            background: Theme.ink;
-            Text { text: "α"; color: Theme.accent; font-size: 40px; font-weight: 800; y: 6px; }
-        }
-        VerticalLayout {
-            alignment: center;
-            spacing: 2px;
-            Text { text: "Alpha POS"; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; }
-            Text { text: @tr("Cashier till") + " · " + Prefs.version; color: Theme.text-3; font-size: Theme.fs-body; }
-        }
-    }
+    AboutBrand { }
     VerticalLayout {
         spacing: 8px;
         Row {

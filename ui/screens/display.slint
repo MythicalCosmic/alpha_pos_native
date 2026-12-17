@@ -1,28 +1,9 @@
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Display, DisplayLine } from "../state.slint";
+import { Brand, Board, DisplayBrand, DisplayIdle, DisplayThanks, DisplayJoin, MirrorCover, BoardTitle, BoardWelcome, BoardTakeover } from "@brand";
 
 // The customer's side: big type, calm colours, nothing to tap.
-
-component Brand inherits HorizontalLayout {
-    spacing: 14px;
-    Rectangle {
-        width: 52px;
-        height: 52px;
-        border-radius: 16px;
-        background: Theme.accent;
-        Text { text: "α"; color: Theme.text-on-accent; font-size: 34px; font-weight: 800; y: 3px; }
-    }
-    VerticalLayout {
-        alignment: center;
-        Text { text: Display.brand; color: Theme.text; font-size: 30px; font-weight: 800; }
-    }
-    Rectangle { horizontal-stretch: 1; }
-    VerticalLayout {
-        alignment: center;
-        Text { text: Display.clock; color: Theme.text-3; font-size: 24px; font-weight: 700; }
-    }
-}
 
 component LineRow inherits HorizontalLayout {
     in property <DisplayLine> data;
@@ -41,14 +22,8 @@ component Mirror inherits HorizontalLayout {
     VerticalLayout {
         width: (root.width - 120px) * 0.56;
         spacing: 24px;
-        Brand { }
-        if Display.state == "idle": VerticalLayout {
-            vertical-stretch: 1;
-            alignment: center;
-            spacing: 18px;
-            Text { text: @tr("Welcome!"); color: Theme.text; font-size: 64px; font-weight: 800; }
-            Text { text: @tr("Your order will show up here"); color: Theme.text-2; font-size: 28px; }
-        }
+        DisplayBrand { }
+        if Display.state == "idle": DisplayIdle { vertical-stretch: 1; }
         if Display.state == "order": list := Flickable {
             vertical-stretch: 1;
             content-height: rows.preferred-height;
@@ -60,26 +35,12 @@ component Mirror inherits HorizontalLayout {
                 for l in Display.lines: LineRow { data: l; }
             }
         }
-        if Display.state == "paid": VerticalLayout {
-            vertical-stretch: 1;
-            alignment: center;
-            spacing: 18px;
-            Rectangle {
-                width: 110px;
-                height: 110px;
-                border-radius: 55px;
-                background: Theme.success-soft;
-                Image { source: Icons.circle-check; colorize: Theme.success; width: 60px; height: 60px; }
-            }
-            Text { text: @tr("Thank you!"); color: Theme.text; font-size: 64px; font-weight: 800; }
-            Text { text: @tr("Your order number") + " " + Display.paid-number; color: Theme.text-2; font-size: 34px; font-weight: 700; }
-            if Display.paid-change != "": Text { text: @tr("Change") + ": " + Display.paid-change; color: Theme.accent-text; font-size: 34px; font-weight: 800; }
-        }
+        if Display.state == "paid": DisplayThanks { vertical-stretch: 1; }
     }
     VerticalLayout {
         horizontal-stretch: 1;
         spacing: 22px;
-        if Display.member: Rectangle {
+        if Brand.loyalty && Display.member: Rectangle {
             height: 170px;
             border-radius: 26px;
             background: @linear-gradient(125deg, Theme.ink 0%, Theme.ink-2 100%);
@@ -112,27 +73,7 @@ component Mirror inherits HorizontalLayout {
                 }
             }
         }
-        if !Display.member && Display.join-text != "": Rectangle {
-            border-radius: 26px;
-            background: Theme.coin-soft;
-            height: 220px;
-            HorizontalLayout {
-                padding: 22px;
-                spacing: 20px;
-                Rectangle {
-                    width: 176px;
-                    border-radius: 16px;
-                    background: #FFFFFF;
-                    Image { source: Display.join-qr; width: 156px; height: 156px; image-rendering: pixelated; }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    spacing: 8px;
-                    Text { text: "Smart Coin"; color: #8A5A00; font-size: 20px; font-weight: 800; }
-                    Text { text: Display.join-text; color: #3A2A00; font-size: 22px; font-weight: 650; wrap: word-wrap; }
-                }
-            }
-        }
+        if !Display.member && Display.join-text != "": DisplayJoin { }
         Rectangle { vertical-stretch: 1; }
         if Display.state == "order": VerticalLayout {
             spacing: 10px;
@@ -160,16 +101,8 @@ component Mirror inherits HorizontalLayout {
 
 // The hall board ("queue") follows Smart POS's client display: the brand
 // gradient, date / cafe name / clock across the top, "JARAYONDA" numbers on
-// the left and "TAYYOR" on a light panel on the right.
-global Board {
-    // Smart Food orange (the till's accent); Smart POS's default was blue.
-    out property <color> brand: #C94C00;
-    out property <color> brand-light: #D16726;  // brand lightened 15 %
-    out property <color> ready-bg: #FAF0EA;     // brand lightened 92 %
-    out property <color> ready: #15935a;
-    out property <color> ready-dark: #127d4c;   // ready darkened 15 %
-    out property <color> header: #ffffff;
-}
+// the left and "TAYYOR" on a light panel on the right. Its colours, title and
+// welcome come from the brand kit (Board, BoardTitle, BoardWelcome).
 
 component NumberBox inherits Rectangle {
     in property <string> number;
@@ -180,13 +113,13 @@ component NumberBox inherits Rectangle {
     border-radius: 20px;
     background: #ffffff;
     border-width: root.ready ? 4px : 0px;
-    border-color: Board.ready;
+    border-color: Board.ready-ring;
     drop-shadow-blur: 40px;
     drop-shadow-offset-y: 10px;
-    drop-shadow-color: root.ready ? Board.ready.with-alpha(35%) : #00000026;
+    drop-shadow-color: root.ready ? Board.ready-ring.with-alpha(35%) : #00000026;
     label := Text {
         text: root.number;
-        color: root.ready ? Board.ready : Board.brand;
+        color: root.ready ? Board.ready : Board.number;
         font-size: root.size * 0.42;
         font-weight: 900;
     }
@@ -248,17 +181,7 @@ component Queue inherits Rectangle {
                 Text { text: Display.date; color: Board.header; font-size: 21px; font-weight: 600; }
                 Text { text: Display.weekday; color: Board.header.with-alpha(90%); font-size: 19px; font-weight: 500; letter-spacing: 1px; }
             }
-            Text {
-                horizontal-stretch: 1;
-                text: Display.brand-upper;
-                color: Board.header;
-                font-size: 40px;
-                font-weight: 900;
-                letter-spacing: 6px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                overflow: elide;
-            }
+            BoardTitle { horizontal-stretch: 1; }
             HorizontalLayout {
                 alignment: end;
                 spacing: 4px;
@@ -269,24 +192,7 @@ component Queue inherits Rectangle {
                 ClockPart { value: Display.ss; }
             }
         }
-        if Display.standby: VerticalLayout {
-            vertical-stretch: 1;
-            alignment: center;
-            spacing: 18px;
-            HorizontalLayout {
-                alignment: center;
-                Rectangle {
-                    width: 140px;
-                    height: 140px;
-                    border-radius: 36px;
-                    background: #ffffff;
-                    Text { text: "α"; color: Board.brand; font-size: 96px; font-weight: 800; y: 8px; }
-                }
-            }
-            Text { text: Display.brand-upper; color: Board.header; font-size: 48px; font-weight: 900; letter-spacing: 4px; horizontal-alignment: center; }
-            Text { text: @tr("Welcome"); color: Board.header.with-alpha(90%); font-size: 32px; font-weight: 600; horizontal-alignment: center; }
-            Text { text: @tr("Getting ready…"); color: Board.header.with-alpha(60%); font-size: 19px; horizontal-alignment: center; }
-        }
+        if Display.standby: BoardWelcome { vertical-stretch: 1; }
         if !Display.standby: HorizontalLayout {
             vertical-stretch: 1;
             VerticalLayout {
@@ -339,28 +245,15 @@ export component CustomerWindow inherits Window {
     // Nothing to drag on a touch screen: the till places it on the second
     // monitor, edge to edge (full screen when Windows allows it).
     no-frame: true;
-    icon: @image-url("../../assets/brand/alpha-pos.png");
+    icon: Brand.app-icon;
     default-font-family: Theme.font;
     background: Theme.canvas;
     preferred-width: 1280px;
     preferred-height: 800px;
     if Display.mode == "queue": Queue { }
     if Display.mode != "queue": Mirror { }
+    // A kit's own full-screen welcome and thanks over the mirror.
+    if Brand.mirror-cover && Display.mode != "queue" && Display.state != "order": MirrorCover { }
     // A number that just became ready, for everyone in the hall to see.
-    if Display.mode == "queue" && Display.takeover != "": Rectangle {
-        background: @linear-gradient(135deg, Board.ready 0%, Board.ready-dark 100%);
-        VerticalLayout {
-            alignment: center;
-            spacing: 30px;
-            Text { text: @tr("ORDER READY!"); color: #FFFFFFE6; font-size: 48px; font-weight: 700; letter-spacing: 8px; horizontal-alignment: center; }
-            Text {
-                text: Display.takeover;
-                color: #FFFFFF;
-                font-size: root.width >= 1920px ? 448px : root.width <= 1024px ? 192px : root.width <= 1280px ? 240px : 320px;
-                font-weight: 900;
-                horizontal-alignment: center;
-            }
-            Text { text: @tr("Please collect your order!"); color: #FFFFFFCC; font-size: 29px; font-weight: 500; letter-spacing: 2px; horizontal-alignment: center; }
-        }
-    }
+    if Display.mode == "queue" && Display.takeover != "": BoardTakeover { }
 }

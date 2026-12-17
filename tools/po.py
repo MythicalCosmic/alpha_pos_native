@@ -509,6 +509,7 @@ T = {
  "White cards": ("Oq kartalar", "Белые карточки"),
  "Soft colour": ("Yumshoq rang", "Мягкий цвет"),
  "Solid colour": ("Toʻq rang", "Насыщенный цвет"),
+ "Dishes priced at 0 stay off the menu": ("Narxi 0 boʻlgan taomlar menyuda koʻrinmaydi", "Блюда с ценой 0 не показываются в меню"),
  "White cards are the calmest; colour makes categories easier to tell apart": (
     "Oq kartalar eng sokin; rang esa boʻlimlarni ajratishni osonlashtiradi",
     "Белые карточки спокойнее всего; цвет помогает различать разделы"),

@@ -79,15 +79,22 @@ impl App {
             d.set_mode(mode.clone().into());
             let design = self.settings.borrow().receipt.clone();
             d.set_brand(self.cafe_name().into());
-            let join = design.qr_data.trim().to_string();
+            // Smart Coin's join QR is the receipt's QR text; elsewhere the
+            // receipt's QR shows only while it is on.
+            let join = if crate::brand::LOYALTY || design.qr { design.qr_data.trim().to_string() } else { String::new() };
             d.set_join_text(if join.is_empty() {
                 SharedString::new()
-            } else {
+            } else if crate::brand::LOYALTY {
                 tr(
                     "Telefoningizni ayting yoki QR ni skanerlang — har xariddan tanga yigʻing",
                     "Назовите телефон или отсканируйте QR — копите монеты с каждой покупки",
                     "Tell us your phone or scan the QR: collect coins with every order",
                 )
+            } else if !design.qr_caption.trim().is_empty() {
+                // The receipt's own words under its QR.
+                design.qr_caption.trim().into()
+            } else {
+                tr("Telefoningiz bilan skanerlang", "Отсканируйте телефоном", "Scan it with your phone")
             });
             if !join.is_empty() {
                 d.set_join_qr(qr(&join));
@@ -260,7 +267,17 @@ impl App {
                         }
                     });
                 }
-                let Ok(board) = res else { return };
+                let Ok(mut board) = res else { return };
+                // A Telegram order's number is its customer's (from its note):
+                // the board's order list knows it; the queue has the till's.
+                {
+                    let known = app.order_numbers();
+                    for o in board.processing.iter_mut().chain(board.finished.iter_mut()) {
+                        if let Some(n) = known.get(&o.id) {
+                            o.display_id = Some(serde_json::Value::String(n.clone()));
+                        }
+                    }
+                }
                 {
                     let st = app.display.borrow();
                     if let Some(w) = st.window.as_ref() {
@@ -414,7 +431,7 @@ impl App {
     }
 }
 
-fn qr(text: &str) -> Image {
+pub(super) fn qr(text: &str) -> Image {
     let mut doc = Doc::new();
     doc.qr(text.to_string(), 100);
     let bitmap = alpha_pos_print::render(&doc, &RenderOptions { width_dots: 240, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 });

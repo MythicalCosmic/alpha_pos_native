@@ -46,7 +46,22 @@ pub fn fill(ui: &AppWindow, look: Look) {
     session.set_open_orders(7);
     session.set_online(true);
 
-    let cats: Vec<(i32, &str, Image, u32, i32)> = vec![
+    let cats: Vec<(i32, &str, Image, u32, i32)> = if shehir() {
+        // Şehir Cafe's own menu.
+        vec![
+            (1, "Lavash", icons.get_sandwich(), 0xC9932B, 13),
+            (2, "Non Kabob", icons.get_beef(), 0xB8742E, 4),
+            (3, "Non Burger", icons.get_beef(), 0xE0782B, 7),
+            (4, "Hot Dog", icons.get_flame(), 0xD2493A, 12),
+            (5, "Burger va Durum", icons.get_beef(), 0xCF5E2E, 8),
+            (6, "Sandwich", icons.get_sandwich(), 0x8A5A3C, 6),
+            (7, "Pizza", icons.get_pizza(), 0xC0503A, 41),
+            (8, "Chicken", icons.get_drumstick(), 0xB8742E, 33),
+            (9, "Ichimliklar", icons.get_cup_soda(), 0x2F7FD0, 32),
+            (10, "Muzqaymoq", icons.get_ice_cream_cone(), 0xC0508A, 6),
+        ]
+    } else {
+        vec![
         (1, "Burgerlar", icons.get_beef(), 0xE0782B, 12),
         (2, "Lavash va shaurma", icons.get_sandwich(), 0xC9932B, 9),
         (3, "Hot-doglar", icons.get_flame(), 0xD2493A, 6),
@@ -57,7 +72,8 @@ pub fn fill(ui: &AppWindow, look: Look) {
         (8, "Kofe", icons.get_coffee(), 0x8A5A3C, 9),
         (9, "Desertlar", icons.get_cake_slice(), 0xC0508A, 6),
         (10, "Souslar", icons.get_soup(), 0x9A7A20, 8),
-    ];
+        ]
+    };
     let categories: Vec<CategoryData> =
         cats.into_iter().map(|(id, name, icon, tone, count)| CategoryData { id, name: s(name), icon, tone: hex(tone), count }).collect();
     let state = ui.global::<OrderState>();
@@ -69,6 +85,13 @@ pub fn fill(ui: &AppWindow, look: Look) {
         SegmentItem { label: s("Olib ketish"), icon: icons.get_shopping_bag() },
         SegmentItem { label: s("Yetkazish"), icon: icons.get_bike() },
     ])));
+    // Only a kit with Smart Coin shows its member slot.
+    state.set_coins_available(crate::brand::LOYALTY);
+}
+
+/// The Şehir Cafe build shows Şehir's own menu.
+fn shehir() -> bool {
+    crate::brand::KIT == crate::brand::Kit::Shehir
 }
 
 pub fn state(ui: &AppWindow, which: State) {
@@ -89,7 +112,23 @@ pub fn state(ui: &AppWindow, which: State) {
         member_price: if member > 0 { s(&sum(member)) } else { s("") },
         initials: s(&initials(name)),
     };
-    let products = vec![
+    let products = if shehir() {
+        vec![
+            prod(101, "Lavash Standart (Katta)", 36_000, 0xC9932B, "", false, 0, 0),
+            prod(102, "Lavash Tandir", 38_000, 0xC9932B, "", false, 2, 0),
+            prod(103, "Lavash Sirli", 38_000, 0xC9932B, "Yangi", false, 0, 0),
+            prod(104, "Lavash Achchiq", 36_000, 0xD2493A, "", false, 0, 0),
+            prod(105, "Lavash Halapino", 37_000, 0x6E7F3A, "", false, 1, 0),
+            prod(106, "Lavash Big", 45_000, 0xC9932B, "", false, 0, 0),
+            prod(107, "Tovuqlik lavash katta", 34_000, 0xB8742E, "", true, 0, 0),
+            prod(108, "Donar", 48_000, 0x8A5A3C, "", false, 0, 0),
+            prod(109, "Toster", 28_000, 0xCF5E2E, "", false, 0, 0),
+            prod(110, "Lester", 22_000, 0xC0508A, "", false, 0, 0),
+            prod(111, "Fri", 15_000, 0xE0A100, "", false, 0, 0),
+            prod(112, "Fri katta", 28_000, 0xE0A100, "", false, 0, 0),
+        ]
+    } else {
+        vec![
         prod(101, "Klassik burger", 32_000, 0xE0782B, "", false, 0, 0),
         prod(102, "Chizburger", 36_000, 0xE0782B, "", false, 2, 0),
         prod(103, "Dabl chizburger", 48_000, 0xE0782B, "Yangi", false, 0, 0),
@@ -102,7 +141,8 @@ pub fn state(ui: &AppWindow, which: State) {
         prod(110, "Bolalar burger", 24_000, 0xC0508A, "", false, 0, 0),
         prod(111, "Burger kombo", 59_000, 0xCF5E2E, "-10%", false, 0, 0),
         prod(112, "Mega burger", 64_000, 0x9A2E2E, "", false, 0, 0),
-    ];
+        ]
+    };
     let busy = matches!(which, State::Busy);
     let line = |id: i32, name: &str, detail: &str, qty: i32, unit: i64, kind: &str| LineData {
         id,
@@ -114,7 +154,15 @@ pub fn state(ui: &AppWindow, which: State) {
         kind: s(kind),
         fresh: false,
     };
-    let lines = if busy {
+    let lines = if busy && shehir() {
+        vec![
+            line(1, "Lavash Tandir", "Piyozsiz", 2, 38_000, ""),
+            line(2, "Lavash Halapino", "", 1, 37_000, ""),
+            line(3, "Fri", "", 1, 15_000, ""),
+            line(4, "Milliy Cola 0.5 L", "", 2, 8_000, ""),
+            line(5, "Hot Dog Shehir", "Achchiq", 1, 22_000, ""),
+        ]
+    } else if busy {
         vec![
             line(1, "Chizburger", "Piyozsiz", 2, 36_000, ""),
             line(2, "Smart burger", "", 1, 46_000, ""),
@@ -142,7 +190,7 @@ pub fn state(ui: &AppWindow, which: State) {
     state.set_order_label(s("Buyurtma #128"));
     state.set_order_tag(s(""));
     state.set_photo_mode(false);
-    state.set_member(if busy {
+    state.set_member(if busy && crate::brand::LOYALTY {
         MemberData {
             attached: true,
             name: s("Aziz Rahimov"),
@@ -157,10 +205,17 @@ pub fn state(ui: &AppWindow, which: State) {
     } else {
         MemberData::default()
     });
-    state.set_subtotal(s(&sum(154_000)));
-    state.set_discount(if busy { s(&sum(-6_000)) } else { s("") });
-    state.set_coins_earn(if busy { s("15") } else { s("") });
-    state.set_total(s(&if busy { sum(148_000) } else { "0".into() }));
+    if shehir() {
+        state.set_subtotal(s(&sum(166_000)));
+        state.set_discount(s(""));
+        state.set_coins_earn(s(""));
+        state.set_total(s(&if busy { sum(166_000) } else { "0".into() }));
+    } else {
+        state.set_subtotal(s(&sum(154_000)));
+        state.set_discount(if busy { s(&sum(-6_000)) } else { s("") });
+        state.set_coins_earn(if busy { s("15") } else { s("") });
+        state.set_total(s(&if busy { sum(148_000) } else { "0".into() }));
+    }
     state.set_can_pay(busy);
     if !busy {
         state.set_subtotal(s("0"));
@@ -191,7 +246,7 @@ pub fn login(ui: &AppWindow, pin: bool) {
     ])));
     login.set_server(s("192.168.1.20:8000"));
     login.set_server_state(s("ok"));
-    login.set_version(s("Alpha POS 0.1.0"));
+    login.set_version(s(&if shehir() { format!("v{}", env!("CARGO_PKG_VERSION")) } else { "Alpha POS 0.1.0".into() }));
     if pin {
         login.set_picked(1);
         login.set_picked_name(s("Dilnoza Karimova"));
@@ -219,10 +274,11 @@ pub fn payment(ui: &AppWindow, mode: i32) {
         MethodData { code: s("PAYME"), label: s("Payme"), tone: hex(0x00A8C6), icon: icons.get_smartphone() },
     ])));
     let units = |v: &[i32]| ModelRc::new(VecModel::from(v.to_vec()));
+    let (a, b, c) = if shehir() { ("Lavash Sirli", "Milliy Cola 0.5 L", "Fri") } else { ("Chizburger", "Coca-Cola 0,5", "Kartoshka fri") };
     pay.set_lines(ModelRc::new(VecModel::from(vec![
-        PayLine { key: 1, name: s("Chizburger"), qty: 2, total: s(&sum(72_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
-        PayLine { key: 2, name: s("Coca-Cola 0,5"), qty: 2, total: s(&sum(18_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
-        PayLine { key: 3, name: s("Kartoshka fri"), qty: 1, total: s(&sum(16_000)), units: units(if mode == 2 { &[0] } else { &[] }) },
+        PayLine { key: 1, name: s(a), qty: 2, total: s(&sum(72_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
+        PayLine { key: 2, name: s(b), qty: 2, total: s(&sum(18_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
+        PayLine { key: 3, name: s(c), qty: 1, total: s(&sum(16_000)), units: units(if mode == 2 { &[0] } else { &[] }) },
     ])));
     pay.set_order_label(s("Buyurtma #128"));
     pay.set_items(5);
@@ -314,7 +370,7 @@ pub fn board(w: &crate::CustomerWindow, standby: bool, takeover: &str) {
     use crate::Display;
     let d = w.global::<Display>();
     d.set_mode("queue".into());
-    d.set_brand_upper("SMART FOOD".into());
+    d.set_brand_upper(crate::brand::NAME.to_uppercase().into());
     d.set_date("25 Noyabr 2026".into());
     d.set_weekday("CHORSHANBA".into());
     d.set_hh("19".into());
@@ -383,7 +439,11 @@ pub fn kitchen_board(ui: &AppWindow) {
         t(4, "44", vec![item(10, "Pizza", 1, "", false), item(11, "Salat", 1, "", false), item(12, "Sok", 2, "", false)], "", 0),
         t(5, "45", vec![item(13, "Lavash", 1, "", false)], "Tez boʻlsin", 0),
         t(6, "46", vec![item(14, "Burger", 2, "", false), item(15, "Fri", 2, "", false)], "", 0),
-        t(7, "47", vec![item(16, "Smart strips 3ta BONUS", 1, "GIFT-U6FT3E", false), item(17, "Donar", 1, "", false)], "", 0),
+        if shehir() {
+            t(7, "47", vec![item(16, "Shehir Strips (5 ta)", 1, "", false), item(17, "Donar", 1, "", false)], "", 0)
+        } else {
+            t(7, "47", vec![item(16, "Smart strips 3ta BONUS", 1, "GIFT-U6FT3E", false), item(17, "Donar", 1, "", false)], "", 0)
+        },
         t(8, "48", vec![item(18, "Lavash", 2, "", false), item(19, "Burger", 1, "Pomidorsiz", false), item(20, "Fri", 1, "", false)], "", 0),
     ];
     let k = ui.global::<KitchenView>();
@@ -415,4 +475,149 @@ pub fn pay_parts(ui: &AppWindow) {
     p.set_change("100 000".into());
     p.set_status("change".into());
     p.set_left("0".into());
+}
+
+/// The orders board as the till draws it (design review): a Telegram
+/// delivery, picked, with orders cooking and one ready. `telegram_status`:
+/// "OPEN" (waits for Accept) or "PREPARING" (sent straight to the kitchen).
+/// The cloud's number is in the Telegram order's note ("Telegram buyurtma
+/// #412 · …"); the till's own number for it is 1.
+pub fn orders_board(ui: &AppWindow, telegram_status: &str) {
+    use alpha_pos_core::model::{Order, OrderItem, OrderStatus, OrderType, Origin, PaymentLine};
+    use alpha_pos_core::{Money, time};
+    let ago = |minutes: i64| Some(format!("{}+05:00", time::stamp(time::now() - minutes * 60)));
+    let item = |id: i64, name: &str, qty: i64, price: i64, detail: &str| OrderItem {
+        id,
+        product_name: Some(name.into()),
+        quantity: qty,
+        price: Money::from_sum(price),
+        detail: (!detail.is_empty()).then(|| detail.to_string()),
+        ..Default::default()
+    };
+    let order = |id: i64, number: i64, origin: Origin, kind: OrderType, status: OrderStatus, minutes: i64, items: Vec<OrderItem>| {
+        let total: Money = items.iter().map(|i| i.price * i.quantity).sum();
+        let paid = origin == Origin::Pos && status != OrderStatus::Open;
+        Order {
+            id,
+            display_id: Some(serde_json::json!(number)),
+            order_type: kind,
+            order_origin: origin,
+            status,
+            is_paid: paid,
+            total_amount: total,
+            payments: if paid { vec![PaymentLine { method: "CASH".into(), amount: total }] } else { Vec::new() },
+            items,
+            created_at: ago(minutes),
+            ..Default::default()
+        }
+    };
+    let names: [&str; 9] = if shehir() {
+        ["Lavash Tandir", "Fri", "Milliy Cola 0.5 L", "Non Burger Sirli", "Fri katta", "Pizza Peperoni (O'rta)", "Hot Dog Shehir", "Shehir Strips (5 ta)", "Moxito mango"]
+    } else {
+        ["Lavash tovuqli katta", "Fri", "Coca-Cola 0,5", "Chizburger", "Kartoshka fri katta", "Pitsa Peperoni", "Hot dog", "Strips 5 ta", "Mohito"]
+    };
+    let status = if telegram_status == "PREPARING" { OrderStatus::Preparing } else { OrderStatus::Open };
+    let mut telegram = order(
+        9214,
+        1,
+        Origin::Telegram,
+        OrderType::Delivery,
+        status,
+        2,
+        vec![item(1, names[0], 2, 38_000, "Piyozsiz"), item(2, names[1], 1, 15_000, ""), item(3, names[2], 2, 8_000, "")],
+    );
+    telegram.description = Some("Telegram buyurtma #412 · To'lov: naqd · Eshik qo'ng'irog'i ishlamaydi · Aziza (@aziza)".into());
+    telegram.delivery_address = Some("Marhamat, Navbahor koʻchasi 7, 2-qavat\nGPS: 40.70000, 72.30000\nhttps://maps.google.com/?q=40.70000,72.30000".into());
+    telegram.phone_number = Some("998901234567".into());
+    let mut other = order(9211, 1, Origin::Telegram, OrderType::Pickup, OrderStatus::Preparing, 13, vec![item(4, names[5], 1, 73_000, "")]);
+    other.description = Some("Telegram buyurtma #409 · To'lov: karta".into());
+    other.phone_number = Some("998931231208".into());
+    let orders = vec![
+        telegram,
+        order(9212, 212, Origin::Pos, OrderType::Hall, OrderStatus::Preparing, 10, vec![item(5, names[3], 1, 38_000, ""), item(6, names[4], 1, 28_000, "")]),
+        other,
+        order(9209, 209, Origin::Pos, OrderType::Pickup, OrderStatus::Preparing, 22, vec![item(7, names[6], 3, 22_000, "Achchiq")]),
+        order(9207, 207, Origin::Pos, OrderType::Hall, OrderStatus::Ready, 28, vec![item(8, names[7], 1, 21_000, ""), item(9, names[8], 1, 15_000, "")]),
+    ];
+    crate::controller::demo_board(ui, &orders, 9214);
+    ui.global::<Session>().set_open_orders(orders.len() as i32);
+    ui.global::<crate::Nav>().set_screen(crate::Screen::Orders);
+}
+
+/// Settings → Appearance with this kit's looks (design review).
+pub fn settings_looks(ui: &AppWindow, current: Look) {
+    use crate::{LookData, Nav, Prefs, Screen};
+    let p = ui.global::<Prefs>();
+    let name = |l: Look| match (l, shehir()) {
+        (Look::Day, _) => "Kunduzgi",
+        (Look::Night, _) => "Tungi",
+        (Look::Saffron, true) => "Yorugʻ",
+        (Look::Saffron, false) => "Koʻmir",
+        (Look::Auto, _) => "Avto",
+    };
+    let looks: Vec<LookData> = Look::ALL
+        .iter()
+        .map(|l| {
+            let pal = crate::theme::resolve(*l, None, 12);
+            LookData {
+                key: s(l.name()),
+                name: s(name(*l)),
+                canvas: hex(pal.canvas),
+                surface: hex(pal.surface),
+                ink: hex(pal.ink),
+                accent: hex(pal.accent),
+                text: hex(pal.text),
+            }
+        })
+        .collect();
+    p.set_looks(ModelRc::new(VecModel::from(looks)));
+    p.set_look(s(current.name()));
+    let own = crate::theme::palette(current.at(12)).accent;
+    p.set_accents(ModelRc::new(VecModel::from(std::iter::once(own).chain(crate::theme::ACCENTS).map(hex).collect::<Vec<_>>())));
+    p.set_accent(-1);
+    p.set_version(s(&format!("v{}", env!("CARGO_PKG_VERSION"))));
+    p.set_can_manage(true);
+    p.set_section(0);
+    ui.global::<Nav>().set_screen(Screen::Settings);
+}
+
+/// The customer's screen in mirror mode: "idle", "order" or "paid" (design
+/// review). `qr`: the receipt's QR offered on it.
+pub fn mirror(w: &crate::CustomerWindow, state: &str, qr: bool) {
+    use crate::{Display, DisplayLine};
+    let d = w.global::<Display>();
+    d.set_mode("mirror".into());
+    d.set_brand(crate::brand::NAME.into());
+    d.set_clock("12:45".into());
+    d.set_state(state.into());
+    let line = |name: &str, qty: i32, unit: i64| DisplayLine { name: s(name), qty, total: s(&sum(unit * qty as i64)) };
+    let lines = if shehir() {
+        vec![line("Lavash Tandir", 2, 38_000), line("Lavash Halapino", 1, 37_000), line("Fri", 1, 15_000), line("Milliy Cola 0.5 L", 2, 8_000)]
+    } else {
+        vec![line("Chizburger", 2, 36_000), line("Kartoshka fri, katta", 1, 18_000), line("Coca-Cola 0,5 l", 2, 9_000)]
+    };
+    d.set_lines(ModelRc::new(VecModel::from(lines)));
+    d.set_discount("".into());
+    d.set_total(s(&sum(if shehir() { 144_000 } else { 108_000 })));
+    d.set_items("6 ta".into());
+    d.set_member(false);
+    d.set_paid_number("128".into());
+    d.set_paid_change(s(&sum(6_000)));
+    if qr {
+        d.set_join_qr(crate::controller::demo_qr("https://t.me/example_bot"));
+        d.set_join_text(if crate::brand::LOYALTY {
+            "Telefoningizni ayting yoki QR ni skanerlang — har xariddan tanga yigʻing".into()
+        } else {
+            "Telegram orqali yetkazib berish".into()
+        });
+    } else {
+        d.set_join_text("".into());
+    }
+}
+
+/// The licence gate over the till (design review).
+pub fn licence_gate(ui: &AppWindow, on: bool) {
+    let l = ui.global::<crate::Licence>();
+    l.set_message(if on { "Litsenziya muddati tugagan. Administrator bilan bogʻlaning.".into() } else { "".into() });
+    l.set_blocked(on);
 }

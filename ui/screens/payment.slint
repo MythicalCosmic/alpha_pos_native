@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Payment, MethodData, TenderData, Keyboard } from "../state.slint";
 import { Button, ButtonKind, IconButton, Tag, Divider, Pressable, Segmented } from "../components/basics.slint";
+import { Brand } from "@brand";
 
 component MethodButton inherits Pressable {
     in property <MethodData> data;
@@ -91,7 +92,7 @@ component Done inherits VerticalLayout {
         Text { text: @tr("Change"); color: Theme.text-2; font-size: Theme.fs-title; horizontal-alignment: center; }
         Text { text: Payment.done-change; color: Theme.text; font-size: 52px * Theme.font-scale; font-weight: 800; horizontal-alignment: center; }
     }
-    if Payment.member-note != "": HorizontalLayout {
+    if Brand.loyalty && Payment.member-note != "": HorizontalLayout {
         alignment: center;
         Tag { text: Payment.member-note; icon: Icons.coins; tone: Theme.coin.darker(35%); fill: Theme.coin-soft; height: 28px; font-size: Theme.fs-small; }
     }

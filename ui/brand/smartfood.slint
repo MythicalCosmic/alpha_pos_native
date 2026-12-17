@@ -1,0 +1,284 @@
+// Smart Food's brand kit: the till as Smart Food has it, the α mark on the
+// accent and their orange hall board. The default kit
+// (ALPHA_POS_BRAND_KIT=smartfood); crates/app/build.rs gives the screens this
+// file as "@brand".
+//
+// Every kit exports the same names (ui/brand/*.slint); the shared screens
+// place them. Pictures a kit draws come from its own file only, so one cafe's
+// build never carries another cafe's logo.
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Login, Session, Display, Prefs } from "../state.slint";
+import { Pressable } from "../components/basics.slint";
+
+export global Brand {
+    out property <string> kit: "smartfood";
+    // Smart Coin (members, coins, gifts) exists in this kit.
+    out property <bool> loyalty: true;
+    // A start-up splash (SplashScreen).
+    out property <bool> splash: false;
+    // The mirror display's own full-screen welcome and thanks (MirrorCover).
+    out property <bool> mirror-cover: false;
+    // A logo over the licence gate (GateLogo) and on Settings → Status (StatusMark).
+    out property <bool> gate-logo: false;
+    out property <bool> status-mark: false;
+    out property <image> app-icon: @image-url("../../assets/brand/alpha-pos.png");
+    out property <string> window-title: "Alpha POS";
+}
+
+// The hall board's colours (the customer display in queue mode).
+export global Board {
+    // Smart Food orange (the till's accent); Smart POS's default was blue.
+    out property <color> brand: #C94C00;
+    out property <color> brand-light: #D16726;  // brand lightened 15 %
+    out property <color> ready-bg: #FAF0EA;     // brand lightened 92 %
+    out property <color> ready: #15935a;
+    out property <color> ready-dark: #127d4c;   // ready darkened 15 %
+    out property <color> header: #ffffff;
+    // The numbers being prepared, and the ring round a ready one.
+    out property <color> number: #C94C00;
+    out property <color> ready-ring: #15935a;
+}
+
+// The brand on the top bar: the mark, and the cafe's name where it fits.
+export component TopBarBrand inherits HorizontalLayout {
+    // The bar's width and how much bigger its contents draw: the breakpoint
+    // moves with them.
+    in property <length> bar-width;
+    in property <float> cs: 1;
+    // Only the gap in the middle takes the spare width.
+    horizontal-stretch: 0;
+    spacing: 10px;
+    Rectangle {
+        width: 38px * Theme.density;
+        height: self.width;
+        y: (parent.height - self.height) / 2;
+        border-radius: 12px * Theme.density;
+        background: Theme.accent;
+        Text { text: "α"; color: Theme.text-on-accent; font-size: 24px * Theme.density; font-weight: 800; y: 2.5px * Theme.density; }
+    }
+    // Narrower screens keep only the mark (the buttons need the room).
+    if root.bar-width >= 1660px * root.cs: VerticalLayout {
+        alignment: center;
+        spacing: 0px;
+        Text { text: Session.tenant; color: Theme.on-chrome; font-size: Theme.fs-body + 1px; font-weight: 800; }
+        Text { text: "Alpha POS"; color: Theme.on-chrome-2; font-size: Theme.fs-caption; font-weight: 600; }
+    }
+}
+
+// The sign-in screens' brand panel (login.slint sizes it): the cafe, a big
+// clock and the date, the till this PC talks to.
+export component LoginBrandPanel inherits Rectangle {
+    background: Theme.chrome;
+    clip: true;
+    // A warm glow rising from the corner.
+    Rectangle {
+        x: -160px;
+        y: parent.height - 300px;
+        width: 520px;
+        height: 520px;
+        border-radius: 260px;
+        background: @radial-gradient(circle, Theme.accent.with-alpha(32%) 0%, Theme.accent.with-alpha(0%) 70%);
+    }
+    VerticalLayout {
+        padding: 32px * Theme.density;
+        padding-bottom: 24px * Theme.density;
+        spacing: 10px * Theme.density;
+        HorizontalLayout {
+            spacing: 14px;
+            Rectangle {
+                width: 52px * Theme.density;
+                height: self.width;
+                border-radius: 16px * Theme.density;
+                background: Theme.accent;
+                Text { text: "α"; color: Theme.text-on-accent; font-size: 34px * Theme.density; font-weight: 800; y: 3.5px * Theme.density; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text { text: Session.tenant != "" ? Session.tenant : "Alpha POS"; color: Theme.on-chrome; font-size: Theme.fs-headline + 1px; font-weight: 800; overflow: elide; }
+                Text { text: "Alpha POS"; color: Theme.on-chrome-2; font-size: Theme.fs-small; font-weight: 600; }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        Text { text: Session.clock; color: Theme.on-chrome; font-size: Theme.fs-hero * 1.75; font-weight: 800; }
+        Text { text: Session.date; color: Theme.on-chrome-2; font-size: Theme.fs-title + 1px; font-weight: 600; }
+        Rectangle { vertical-stretch: 1; }
+        // The till this PC talks to; a tap changes it.
+        HorizontalLayout {
+            Pressable {
+                height: 40px * Theme.density;
+                width: addr.preferred-width + 28px;
+                border-radius: self.height / 2;
+                background: self.pressed ? Theme.chrome-2.darker(8%) : (self.hovered ? Theme.chrome-2.darker(4%) : Theme.chrome-2);
+                clicked => { Login.open-connect(); }
+                addr := HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 9px;
+                    Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 5px;
+                        background: Login.server-state == "fail" ? Theme.danger : (Login.server-state == "ok" ? #2FD27E : Theme.on-chrome-2);
+                    }
+                    Text { text: Login.server; color: Theme.on-chrome; font-size: Theme.fs-small; font-weight: 600; vertical-alignment: center; }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Text { text: Login.version; color: Theme.on-chrome-2; font-size: Theme.fs-caption; }
+    }
+}
+
+// Settings → About: whose till this is.
+export component AboutBrand inherits HorizontalLayout {
+    spacing: 16px;
+    Rectangle {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background: Theme.ink;
+        Text { text: "α"; color: Theme.accent; font-size: 40px; font-weight: 800; y: 6px; }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        Text { text: "Alpha POS"; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; }
+        Text { text: @tr("Cashier till") + " · " + Prefs.version; color: Theme.text-3; font-size: Theme.fs-body; }
+    }
+}
+
+// Over the licence gate (Brand.gate-logo): none in this kit.
+export component GateLogo inherits Rectangle { }
+
+// Beside the title of Settings → Status (Brand.status-mark): none in this kit.
+export component StatusMark inherits Rectangle { }
+
+// The start-up splash (Brand.splash): none in this kit.
+export component SplashScreen inherits Rectangle { }
+
+// --- The customer display ---------------------------------------------------
+
+// The mirror's head: the mark, the cafe and the clock.
+export component DisplayBrand inherits HorizontalLayout {
+    spacing: 14px;
+    Rectangle {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        background: Theme.accent;
+        Text { text: "α"; color: Theme.text-on-accent; font-size: 34px; font-weight: 800; y: 3px; }
+    }
+    VerticalLayout {
+        alignment: center;
+        Text { text: Display.brand; color: Theme.text; font-size: 30px; font-weight: 800; }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    VerticalLayout {
+        alignment: center;
+        Text { text: Display.clock; color: Theme.text-3; font-size: 24px; font-weight: 700; }
+    }
+}
+
+// Nobody is ordering yet.
+export component DisplayIdle inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    Text { text: @tr("Welcome!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+    Text { text: @tr("Your order will show up here"); color: Theme.text-2; font-size: 28px; }
+}
+
+// Paid: thanks, the order number and the change.
+export component DisplayThanks inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    Rectangle {
+        width: 110px;
+        height: 110px;
+        border-radius: 55px;
+        background: Theme.success-soft;
+        Image { source: Icons.circle-check; colorize: Theme.success; width: 60px; height: 60px; }
+    }
+    Text { text: @tr("Thank you!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+    Text { text: @tr("Your order number") + " " + Display.paid-number; color: Theme.text-2; font-size: 34px; font-weight: 700; }
+    if Display.paid-change != "": Text { text: @tr("Change") + ": " + Display.paid-change; color: Theme.accent-text; font-size: 34px; font-weight: 800; }
+}
+
+// The receipt's QR, offered on the mirror: joining Smart Coin.
+export component DisplayJoin inherits Rectangle {
+    border-radius: 26px;
+    background: Theme.coin-soft;
+    height: 220px;
+    HorizontalLayout {
+        padding: 22px;
+        spacing: 20px;
+        Rectangle {
+            width: 176px;
+            border-radius: 16px;
+            background: #FFFFFF;
+            Image { source: Display.join-qr; width: 156px; height: 156px; image-rendering: pixelated; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            Text { text: "Smart Coin"; color: #8A5A00; font-size: 20px; font-weight: 800; }
+            Text { text: Display.join-text; color: #3A2A00; font-size: 22px; font-weight: 650; wrap: word-wrap; }
+        }
+    }
+}
+
+// The mirror's own full-screen welcome and thanks (Brand.mirror-cover): none
+// in this kit.
+export component MirrorCover inherits Rectangle { }
+
+// The hall board's title: the cafe's name across the top.
+export component BoardTitle inherits Text {
+    text: Display.brand-upper;
+    color: Board.header;
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    horizontal-alignment: center;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// The hall board while nobody is signed in on this till.
+export component BoardWelcome inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 140px;
+            height: 140px;
+            border-radius: 36px;
+            background: #ffffff;
+            Text { text: "α"; color: Board.brand; font-size: 96px; font-weight: 800; y: 8px; }
+        }
+    }
+    Text { text: Display.brand-upper; color: Board.header; font-size: 48px; font-weight: 900; letter-spacing: 4px; horizontal-alignment: center; }
+    Text { text: @tr("Welcome"); color: Board.header.with-alpha(90%); font-size: 32px; font-weight: 600; horizontal-alignment: center; }
+    Text { text: @tr("Getting ready…"); color: Board.header.with-alpha(60%); font-size: 19px; horizontal-alignment: center; }
+}
+
+// A number that just became ready, full screen for everyone in the hall.
+export component BoardTakeover inherits Rectangle {
+    background: @linear-gradient(135deg, Board.ready 0%, Board.ready-dark 100%);
+    VerticalLayout {
+        alignment: center;
+        spacing: 30px;
+        Text { text: @tr("ORDER READY!"); color: #FFFFFFE6; font-size: 48px; font-weight: 700; letter-spacing: 8px; horizontal-alignment: center; }
+        Text {
+            text: Display.takeover;
+            color: #FFFFFF;
+            font-size: root.width >= 1920px ? 448px : root.width <= 1024px ? 192px : root.width <= 1280px ? 240px : 320px;
+            font-weight: 900;
+            horizontal-alignment: center;
+        }
+        Text { text: @tr("Please collect your order!"); color: #FFFFFFCC; font-size: 29px; font-weight: 500; letter-spacing: 2px; horizontal-alignment: center; }
+    }
+}

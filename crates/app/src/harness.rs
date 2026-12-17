@@ -408,25 +408,40 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         shot(&ui, &dir, "06b-keyboard");
         // A sheet opening takes the focus from the search: the keyboard goes
         // (Pay tapped while searching must not leave it over the sheet).
-        on_ui(&ui, |a| a.global::<OrderState>().invoke_member_open());
+        if crate::brand::LOYALTY {
+            on_ui(&ui, |a| a.global::<OrderState>().invoke_member_open());
+        } else {
+            on_ui(&ui, |a| a.global::<OrderState>().invoke_open_details());
+        }
         thread::sleep(Duration::from_millis(400));
         let up: bool = on_ui(&ui, |a| a.global::<Keyboard>().get_up());
         println!("  the keyboard after a sheet opened: {}", if up { "STILL UP" } else { "gone" });
         shot(&ui, &dir, "06c-sheet-over-keyboard");
-        on_ui(&ui, |a| a.global::<Member>().invoke_close());
+        if crate::brand::LOYALTY {
+            on_ui(&ui, |a| a.global::<Member>().invoke_close());
+        } else {
+            on_ui(&ui, |a| a.global::<Details>().invoke_close());
+        }
         on_ui(&ui, |a| a.global::<Keyboard>().set_hidden(true));
         on_ui(&ui, |a| {
             a.global::<OrderState>().set_search("".into());
             a.global::<OrderState>().invoke_search_edited("".into());
         });
 
-        println!("scanner: phone typed by a scanner on a Russian layout is not a code; a member phone is");
-        scan(&ui, "901234567");
-        thread::sleep(Duration::from_millis(1500));
-        shot(&ui, &dir, "07-member-scanned");
-        on_ui(&ui, |a| a.global::<OrderState>().invoke_member_open());
-        shot(&ui, &dir, "07b-member-card");
-        on_ui(&ui, |a| a.global::<Member>().invoke_close());
+        if crate::brand::LOYALTY {
+            println!("scanner: phone typed by a scanner on a Russian layout is not a code; a member phone is");
+            scan(&ui, "901234567");
+            thread::sleep(Duration::from_millis(1500));
+            shot(&ui, &dir, "07-member-scanned");
+            on_ui(&ui, |a| a.global::<OrderState>().invoke_member_open());
+            shot(&ui, &dir, "07b-member-card");
+            on_ui(&ui, |a| a.global::<Member>().invoke_close());
+        } else {
+            println!("scanner: no Smart Coin here, so a scanned code is only an unknown code");
+            scan(&ui, "SC12345678901");
+            thread::sleep(Duration::from_millis(800));
+            shot(&ui, &dir, "07-code-scanned");
+        }
 
         println!("pay: the order is created on the till, then the sheet opens");
         on_ui(&ui, |a| a.global::<OrderState>().invoke_pay());
@@ -583,18 +598,20 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         on_ui(&ui, |a| a.global::<Details>().invoke_close());
         on_ui(&ui, |a| a.global::<OrderState>().invoke_clear());
 
-        println!("the member sheet: typed phone");
-        on_ui(&ui, |a| a.global::<OrderState>().invoke_member_type_code());
-        for k in ["9", "0", "1", "2", "3", "4", "5", "6", "7"] {
-            on_ui(&ui, move |a| a.global::<Member>().invoke_key(k.into()));
+        if crate::brand::LOYALTY {
+            println!("the member sheet: typed phone");
+            on_ui(&ui, |a| a.global::<OrderState>().invoke_member_type_code());
+            for k in ["9", "0", "1", "2", "3", "4", "5", "6", "7"] {
+                on_ui(&ui, move |a| a.global::<Member>().invoke_key(k.into()));
+            }
+            shot(&ui, &dir, "12b-member-find");
+            on_ui(&ui, |a| a.global::<Member>().invoke_find());
+            wait_for(&ui, "the member card", 15, |a| a.global::<Member>().get_view() == 1 || !a.global::<Member>().get_error().is_empty());
+            shot(&ui, &dir, "12c-member-card");
+            on_ui(&ui, |a| {
+                a.global::<Member>().invoke_detach();
+            });
         }
-        shot(&ui, &dir, "12b-member-find");
-        on_ui(&ui, |a| a.global::<Member>().invoke_find());
-        wait_for(&ui, "the member card", 15, |a| a.global::<Member>().get_view() == 1 || !a.global::<Member>().get_error().is_empty());
-        shot(&ui, &dir, "12c-member-card");
-        on_ui(&ui, |a| {
-            a.global::<Member>().invoke_detach();
-        });
 
         println!("the orders board");
         on_ui(&ui, |a| a.global::<Nav>().invoke_go(Screen::Orders));
@@ -955,7 +972,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         on_ui(&ui, |a| {
             let r = a.global::<ReceiptEditor>();
             r.set_qr(true);
-            r.set_qr_data("https://t.me/smartfood_bot".into());
+            r.set_qr_data("https://t.me/example_bot".into());
             r.invoke_changed();
             a.global::<Nav>().invoke_go(Screen::Order);
             a.global::<Prefs>().invoke_set_customer_display(1);

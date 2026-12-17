@@ -17,7 +17,12 @@ pub const APP_NAME: &str = "Alpha POS";
 /// What the cashier sees on shortcuts and in Installed apps. The desktop
 /// server app (alpha_pos_local) is also called "Alpha POS" and puts its own
 /// "Alpha POS" shortcut on the same desktop: the till's must not replace it.
-pub const DISPLAY_NAME: &str = "Alpha POS Kassa";
+///
+/// A cafe's own build names its till after the cafe (crates/setup/build.rs).
+pub const DISPLAY_NAME: &str = match env!("ALPHA_POS_KIT").as_bytes() {
+    b"shehir" => "Şehir Cafe Kassa",
+    _ => "Alpha POS Kassa",
+};
 pub const APP_EXE: &str = "alpha-pos.exe";
 pub const UNINSTALL_EXE: &str = "uninstall.exe";
 

@@ -1,0 +1,699 @@
+// Şehir Cafe's brand kit (ALPHA_POS_BRAND_KIT=shehir): their green and gold,
+// the Ş that carries the city's skyline, and a splash that builds their logo
+// piece by piece. Exports the same names as every kit (see smartfood.slint).
+//
+// The logo is an exact trace of their artboards (assets/brand/shehir, made by
+// tools/make-shehir-kit.py). The mark, the wordmark and the tagline keep the
+// artboard's coordinates, so they are placed here exactly as the logo has
+// them: the vertical logo is 2287.2 × 1602.2 artboard units, its left edge at
+// x 10.8 and its top at y -2.5.
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Login, Session, Display, Prefs, Splash } from "../state.slint";
+import { Pressable } from "../components/basics.slint";
+
+export global Brand {
+    out property <string> kit: "shehir";
+    // Şehir Cafe has no loyalty programme: no Smart Coin anywhere.
+    out property <bool> loyalty: false;
+    out property <bool> splash: true;
+    out property <bool> mirror-cover: true;
+    out property <bool> gate-logo: true;
+    out property <bool> status-mark: true;
+    out property <image> app-icon: @image-url("../../assets/brand/shehir/app-icon.png");
+    out property <string> window-title: "Şehir Cafe";
+}
+
+// Their colours, from the artboards.
+global Shehir {
+    out property <color> green: #00493B;
+    out property <color> green-hi: #0E6A55;
+    out property <color> gold: #FFCF78;
+    // Gold that still reads on white (rings, small marks).
+    out property <color> gold-deep: #D9A23A;
+    // The window of the house in the skyline, lit.
+    out property <color> window: #FFE9B4;
+    out property <color> ivory: #FBF6EA;
+    // Quiet text on the green.
+    out property <color> mint: #A9C9BE;
+    // The brand panel and the splash: their green by day, deeper at night.
+    out property <color> panel: Theme.dark ? #03271F : #00493B;
+}
+
+global Art {
+    out property <image> mark: @image-url("../../assets/brand/shehir/mark.svg");
+    out property <image> window: @image-url("../../assets/brand/shehir/mark-window.svg");
+    out property <image> wordmark: @image-url("../../assets/brand/shehir/wordmark.svg");
+    out property <image> tagline: @image-url("../../assets/brand/shehir/tagline.svg");
+    out property <image> tagline-text: @image-url("../../assets/brand/shehir/tagline-text.svg");
+    out property <image> brace-left: @image-url("../../assets/brand/shehir/brace-left.svg");
+    out property <image> brace-right: @image-url("../../assets/brand/shehir/brace-right.svg");
+    out property <image> logo-on-light: @image-url("../../assets/brand/shehir/logo-horizontal-on-light.svg");
+    out property <image> logo-on-green: @image-url("../../assets/brand/shehir/logo-horizontal-on-green.svg");
+    out property <image> wordtag: @image-url("../../assets/brand/shehir/wordtag-on-green.svg");
+}
+
+// Where the sign-in panel puts the logo: the panel and the splash both ask
+// here, so the splash can land the logo exactly on the panel's.
+global PanelLogo {
+    public pure function width-for(w: length, h: length) -> length {
+        return min(w * 0.6, 300px * Theme.density, h * 0.25 * 2287.2 / 1602.2);
+    }
+    public pure function top-for(h: length) -> length {
+        return max(28px * Theme.density, h * 0.13);
+    }
+}
+
+// A soft round glow.
+component Glow inherits Rectangle {
+    in property <color> tone: Shehir.gold;
+    in property <float> strength: 0.16;
+    border-radius: self.width / 2;
+    background: @radial-gradient(circle, root.tone.with-alpha(root.strength) 0%, root.tone.with-alpha(root.strength * 0.45) 32%, root.tone.with-alpha(0) 70%);
+}
+
+// Their vertical logo (width given, height follows): the mark over the
+// wordmark over the tagline. On green the mark and tagline are gold, the
+// wordmark white, and the window in the skyline can be lit.
+component Lockup inherits Rectangle {
+    in property <bool> on-light: false;
+    in property <float> lit: 1;
+    property <length> u: self.width / 2287.2;
+    property <color> gold: root.on-light ? Shehir.green : Shehir.gold;
+    property <color> word: root.on-light ? Shehir.green : #FFFFFF;
+    height: 1602.2 * self.u;
+    if !root.on-light && root.lit > 0: Glow {
+        x: (845.1 + 0.7019 * 587.1) * root.u - self.width / 2;
+        y: 0.3786 * 997.1 * root.u - self.height / 2;
+        width: 0.62 * 587.1 * root.u;
+        height: self.width;
+        tone: Shehir.window;
+        strength: 0.5 * root.lit;
+    }
+    if !root.on-light && root.lit > 0: Image {
+        source: Art.window;
+        x: 845.1 * root.u;
+        y: 0px;
+        width: 587.1 * root.u;
+        height: 997.1 * root.u;
+        opacity: root.lit;
+    }
+    Image { source: Art.mark; x: 845.1 * root.u; y: 0px; width: 587.1 * root.u; height: 997.1 * root.u; colorize: root.gold; }
+    Image { source: Art.wordmark; x: 0px; y: 962.1 * root.u; width: 2287.2 * root.u; height: 500.9 * root.u; colorize: root.word; }
+    Image { source: Art.tagline; x: 324.8 * root.u; y: 1439.2 * root.u; width: 1736.4 * root.u; height: 163 * root.u; colorize: root.gold; }
+}
+
+// The gold Ş on its green tile, as their app icon has it.
+component MarkTile inherits Rectangle {
+    in property <length> size: 48px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size * 0.29;
+    background: @linear-gradient(150deg, Shehir.green-hi 0%, Shehir.green 70%);
+    Image {
+        source: Art.mark;
+        height: root.size * 0.74;
+        width: self.height * 587.1 / 997.1;
+        colorize: Shehir.gold;
+    }
+}
+
+// The brand on the top bar: on their green frame the gold Ş alone, on a light
+// frame the Ş on its tile; the wordmark where it fits.
+export component TopBarBrand inherits HorizontalLayout {
+    in property <length> bar-width;
+    in property <float> cs: 1;
+    horizontal-stretch: 0;
+    spacing: 10px * Theme.density;
+    if Theme.chrome-dark: Rectangle {
+        width: 30px * Theme.density;
+        Image {
+            source: Art.mark;
+            height: 40px * Theme.density;
+            width: self.height * 587.1 / 997.1;
+            colorize: Shehir.gold;
+        }
+    }
+    if !Theme.chrome-dark: VerticalLayout {
+        alignment: center;
+        MarkTile { size: 38px * Theme.density; }
+    }
+    if root.bar-width >= 1560px * root.cs: VerticalLayout {
+        alignment: center;
+        Image {
+            source: Art.wordmark;
+            height: 17px * Theme.density;
+            width: self.height * 2287.2 / 500.9;
+            colorize: Theme.on-chrome;
+        }
+    }
+}
+
+// The sign-in screens' brand panel: their logo on their green, the time
+// under it, the till this PC talks to at the foot.
+export component LoginBrandPanel inherits Rectangle {
+    background: Shehir.panel;
+    clip: true;
+    // The splash hands over to this panel: it needs its width.
+    init => { Splash.panel-w = self.width; }
+    changed width => { Splash.panel-w = self.width; }
+    property <length> lw: PanelLogo.width-for(self.width, self.height);
+    property <length> lx: (self.width - self.lw) / 2;
+    property <length> ly: PanelLogo.top-for(self.height);
+    property <length> lh: self.lw * 1602.2 / 2287.2;
+    // Warmth rising from the corner, and the glow round the logo.
+    Glow {
+        x: -self.width * 0.35;
+        y: root.height - self.height * 0.62;
+        width: max(root.width * 1.3, 420px);
+        height: self.width;
+        strength: 0.10;
+    }
+    Glow {
+        x: root.lx + root.lw / 2 - self.width / 2;
+        y: root.ly + root.lh * 0.36 - self.height / 2;
+        width: root.lw * 1.35;
+        height: self.width;
+        tone: Shehir.green-hi;
+        strength: 0.9;
+    }
+    Lockup { x: root.lx; y: root.ly; width: root.lw; lit: 1; }
+    VerticalLayout {
+        y: root.ly + root.lh + 30px * Theme.density;
+        height: root.height - self.y;
+        padding-left: 28px * Theme.density;
+        padding-right: 28px * Theme.density;
+        padding-bottom: 22px * Theme.density;
+        spacing: 4px * Theme.density;
+        Text { text: Session.clock; color: #FFFFFF; font-size: Theme.fs-hero * 1.45; font-weight: 800; horizontal-alignment: center; }
+        Text { text: Session.date; color: Shehir.mint; font-size: Theme.fs-title + 1px; font-weight: 600; horizontal-alignment: center; }
+        Rectangle { vertical-stretch: 1; }
+        // The till this PC talks to; a tap changes it.
+        HorizontalLayout {
+            alignment: center;
+            Pressable {
+                height: 40px * Theme.density;
+                width: addr.preferred-width + 28px;
+                border-radius: self.height / 2;
+                background: self.pressed ? #FFFFFF33 : (self.hovered ? #FFFFFF26 : #FFFFFF1A);
+                border-width: 1px;
+                border-color: #FFFFFF26;
+                clicked => { Login.open-connect(); }
+                addr := HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 9px;
+                    Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 5px;
+                        background: Login.server-state == "fail" ? #FF7A6E : (Login.server-state == "ok" ? #5BE39A : Shehir.mint);
+                    }
+                    Text { text: Login.server; color: #FFFFFF; font-size: Theme.fs-small; font-weight: 600; vertical-alignment: center; }
+                }
+            }
+        }
+        Text { text: "Alpha POS " + Login.version; color: Shehir.mint.with-alpha(80%); font-size: Theme.fs-caption; horizontal-alignment: center; }
+    }
+}
+
+// Settings → About: whose till this is.
+export component AboutBrand inherits HorizontalLayout {
+    spacing: 16px;
+    MarkTile { size: 64px; }
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        Text { text: "Şehir Cafe"; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; }
+        Text { text: @tr("Cashier till") + " · Alpha POS " + Prefs.version; color: Theme.text-3; font-size: Theme.fs-body; }
+    }
+}
+
+// Over the licence gate: their logo, quietly.
+export component GateLogo inherits Rectangle {
+    width: 260px;
+    height: self.width * 890.4 / 2582.1;
+    Image {
+        source: Theme.dark ? Art.logo-on-green : Art.logo-on-light;
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+// Beside the title of Settings → Status (the page sent to support): whose till.
+export component StatusMark inherits HorizontalLayout {
+    padding-right: 14px;
+    VerticalLayout {
+        alignment: center;
+        MarkTile { size: 46px; }
+    }
+}
+
+// --- The start-up splash ------------------------------------------------------
+//
+// Their green, a soft glow; the gold Ş arrives (it rises, grows and comes
+// clear) and a gold light sweeps across it; the window in the skyline warms;
+// the white wordmark rises in; the tagline appears as its braces open. Then
+// the green draws back into the sign-in's brand panel and the logo lands on
+// the panel's own. About 2.6 s; a tap ends it. With animations off, or on a
+// PC that draws without the graphics card, the finished logo shows still for
+// a moment instead. The till connects behind it all along.
+
+export component SplashScreen inherits Rectangle {
+    property <duration> start;
+    init => { root.start = animation-tick(); }
+    // Milliseconds since it appeared (the still version: the finished logo).
+    property <float> t: Splash.lite ? 1900 : (animation-tick() - root.start) / 1ms;
+
+    pure function seg(a: float, b: float) -> float {
+        return max(0, min(1, (root.t - a) / (b - a)));
+    }
+    pure function out3(p: float) -> float {
+        return 1 - pow(1 - p, 3);
+    }
+    pure function in-out3(p: float) -> float {
+        return p < 0.5 ? 4 * p * p * p : 1 - pow(-2 * p + 2, 3) / 2;
+    }
+    // Overshoots a little and settles: the mark's arrival.
+    pure function back(p: float) -> float {
+        return 1 + 2.4 * pow(p - 1, 3) + 1.4 * pow(p - 1, 2);
+    }
+
+    // The hand-over to the sign-in's panel (only when one is on screen).
+    property <bool> panel: Splash.panel-w > 0 && Splash.panel-w < root.width;
+    property <float> h: root.panel ? root.in-out3(root.seg(2000, 2500)) : 0;
+    property <float> fade: root.panel ? 1 - root.seg(2450, 2650) : 1 - root.seg(2000, 2300);
+
+    // The logo: big in the middle, then where the panel has it.
+    property <length> w0: min(root.width * 0.42, root.height * 0.5 * 2287.2 / 1602.2, 620px);
+    property <length> pw: PanelLogo.width-for(Splash.panel-w, root.height);
+    property <length> gw: root.w0 + (root.pw - root.w0) * root.h;
+    property <length> gx: (root.width - root.w0) / 2 + ((Splash.panel-w - root.pw) / 2 - (root.width - root.w0) / 2) * root.h;
+    property <length> gy: (root.height - root.w0 * 1602.2 / 2287.2) / 2 - root.height * 0.03
+        + (PanelLogo.top-for(root.height) - ((root.height - root.w0 * 1602.2 / 2287.2) / 2 - root.height * 0.03)) * root.h;
+    property <length> u: root.gw / 2287.2;
+
+    // The mark's arrival. Its size settles before the light comes (the
+    // picture is drawn once for that size, not every frame).
+    property <float> mark-in: root.out3(root.seg(120, 560));
+    property <float> mark-scale: 0.84 + 0.16 * root.back(root.seg(120, 600));
+    property <length> mark-rise: 34px * (1 - root.out3(root.seg(120, 820))) * root.gw / 560px;
+    property <length> mw: 587.1 * root.u * root.mark-scale;
+    property <length> mh: 997.1 * root.u * root.mark-scale;
+    property <length> mx: root.gx + 845.1 * root.u + 587.1 * root.u * (1 - root.mark-scale) / 2;
+    property <length> my: root.gy + 997.1 * root.u * (1 - root.mark-scale) / 2 + root.mark-rise;
+    // The light across it, left to right, leaning.
+    property <float> sweep: root.in-out3(root.seg(560, 1300));
+    property <float> sweep-on: Splash.lite ? 0 : sin(root.seg(560, 1300) * 180deg);
+    property <length> band-c: (-0.45 + 1.9 * root.sweep) * root.mw;
+    property <length> slant: 0.55 * root.mw;
+    // The window warms, then breathes a little.
+    property <float> lit: root.out3(root.seg(860, 1300)) * (Splash.lite ? 1 : 0.93 + 0.07 * sin(root.t * 0.45deg));
+    // The wordmark and the tagline.
+    property <float> word-in: root.out3(root.seg(900, 1350));
+    property <length> word-rise: 22px * (1 - root.out3(root.seg(900, 1450))) * root.gw / 560px;
+    property <float> tag-in: root.out3(root.seg(1250, 1700));
+    property <float> brace: root.out3(root.seg(1250, 1820));
+
+    clip: true;
+    opacity: root.fade;
+
+    // The green, drawing back into the panel at the end.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width + (Splash.panel-w - root.width) * root.h;
+        height: root.height;
+        background: Shehir.panel;
+        clip: true;
+        // The air: a wide glow that fades as the green draws back.
+        Glow {
+            x: root.width / 2 - self.width / 2;
+            y: root.height * 0.47 - self.height / 2;
+            width: max(root.width, root.height) * 1.15;
+            height: self.width;
+            tone: Shehir.green-hi;
+            strength: 0.85 * root.seg(0, 700) * (1 - root.h);
+        }
+        // Warm motes rising slowly through it.
+        for i in Splash.lite ? 0 : 14: Rectangle {
+            property <float> fx: mod(i * 0.618 + 0.11, 1);
+            property <float> fy: mod(i * 0.377 + 0.23 + root.t / 9000, 1);
+            x: root.width * (0.08 + 0.84 * self.fx) + 14px * sin(root.t * 0.08deg + i * 40deg);
+            y: root.height * (1.02 - 1.04 * self.fy);
+            width: (2 + mod(i, 3)) * 1px * max(1, root.height / 800px);
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Shehir.gold;
+            opacity: (0.12 + 0.22 * (0.5 + 0.5 * sin(root.t * 0.21deg + i * 57deg))) * root.seg(200, 1200) * (1 - root.h);
+        }
+        // The glow round the logo, as the panel has it.
+        Glow {
+            x: root.gx + root.gw / 2 - self.width / 2;
+            y: root.gy + root.gw * 1602.2 / 2287.2 * 0.36 - self.height / 2;
+            width: root.gw * 1.35;
+            height: self.width;
+            tone: Shehir.green-hi;
+            strength: 0.9 * root.seg(0, 600);
+        }
+    }
+
+    // The lit window and its warm halo, under the mark.
+    Glow {
+        x: root.mx + 0.7019 * root.mw - self.width / 2;
+        y: root.my + 0.3786 * root.mh - self.height / 2;
+        width: 0.5 * root.mw;
+        height: self.width;
+        tone: #FFD58A;
+        strength: 0.42 * root.lit;
+    }
+    Image {
+        source: Art.window;
+        x: root.mx;
+        y: root.my;
+        width: root.mw;
+        height: root.mh;
+        opacity: root.lit * root.mark-in;
+    }
+    // The Ş.
+    Image {
+        source: Art.mark;
+        x: root.mx;
+        y: root.my;
+        width: root.mw;
+        height: root.mh;
+        colorize: Shehir.gold;
+        opacity: root.mark-in;
+    }
+    // The light sweeping across it: three bands, wide and faint to narrow
+    // and bright, each cut into leaning strips of a pale copy of the mark.
+    for band in root.sweep-on > 0.01 ? [{ w: 0.62, a: 0.14 }, { w: 0.34, a: 0.24 }, { w: 0.13, a: 0.6 }] : []: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        for k in 24: Rectangle {
+            x: root.mx + root.band-c + (0.5 - k / 24) * root.slant - root.mw * band.w / 2;
+            y: root.my + k * root.mh / 24;
+            width: root.mw * band.w;
+            height: root.mh / 24 + 1px;
+            clip: true;
+            opacity: band.a * root.sweep-on;
+            Image {
+                source: Art.mark;
+                x: root.mx - parent.x;
+                y: root.my - parent.y;
+                width: root.mw;
+                height: root.mh;
+                colorize: #FFF8EA;
+            }
+        }
+    }
+    // The wordmark rises in.
+    Image {
+        source: Art.wordmark;
+        x: root.gx;
+        y: root.gy + 962.1 * root.u + root.word-rise;
+        width: 2287.2 * root.u;
+        height: 500.9 * root.u;
+        colorize: #FFFFFF;
+        opacity: root.word-in;
+    }
+    // The tagline, and its braces opening round it.
+    Image {
+        source: Art.tagline-text;
+        x: root.gx + 430.2 * root.u;
+        y: root.gy + 1439.2 * root.u;
+        width: 1525.4 * root.u;
+        height: 163 * root.u;
+        colorize: Shehir.gold;
+        opacity: root.tag-in;
+    }
+    Image {
+        source: Art.brace-left;
+        x: root.gx + (324.8 + 560 * (1 - root.brace)) * root.u;
+        y: root.gy + 1439.2 * root.u;
+        width: 63.4 * root.u;
+        height: 163 * root.u;
+        colorize: Shehir.gold;
+        opacity: root.out3(root.seg(1250, 1500));
+    }
+    Image {
+        source: Art.brace-right;
+        x: root.gx + (2001.2 - 560 * (1 - root.brace)) * root.u;
+        y: root.gy + 1439.2 * root.u;
+        width: 60 * root.u;
+        height: 163 * root.u;
+        colorize: Shehir.gold;
+        opacity: root.out3(root.seg(1250, 1500));
+    }
+
+    // A tap anywhere: straight to the sign-in.
+    TouchArea {
+        clicked => { Splash.shown = false; }
+    }
+    Timer {
+        interval: Splash.lite ? 900ms : 2700ms;
+        running: true;
+        triggered => { Splash.shown = false; }
+    }
+}
+
+// --- The customer display -----------------------------------------------------
+
+// The mirror's head while an order is built: their logo and the clock.
+export component DisplayBrand inherits HorizontalLayout {
+    spacing: 14px;
+    Image {
+        source: Theme.dark ? Art.logo-on-green : Art.logo-on-light;
+        height: 60px;
+        width: self.height * 2582.1 / 890.4;
+    }
+    Rectangle { horizontal-stretch: 1; }
+    VerticalLayout {
+        alignment: center;
+        Text { text: Display.clock; color: Theme.text-3; font-size: 24px; font-weight: 700; }
+    }
+}
+
+// Under the cover (MirrorCover shows the welcome and the thanks).
+export component DisplayIdle inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    Text { text: @tr("Welcome!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+}
+
+export component DisplayThanks inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    Text { text: @tr("Thank you!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+}
+
+// The receipt's QR, offered on the mirror with its caption.
+export component DisplayJoin inherits Rectangle {
+    border-radius: 26px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.line;
+    height: 220px;
+    HorizontalLayout {
+        padding: 22px;
+        spacing: 20px;
+        Rectangle {
+            width: 176px;
+            border-radius: 16px;
+            background: #FFFFFF;
+            border-width: 1px;
+            border-color: Theme.line;
+            Image { source: Display.join-qr; width: 156px; height: 156px; image-rendering: pixelated; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            Image {
+                source: Theme.dark ? Art.logo-on-green : Art.logo-on-light;
+                height: 34px;
+                width: self.height * 2582.1 / 890.4;
+            }
+            Text { text: Display.join-text; color: Theme.text; font-size: 20px; font-weight: 650; wrap: word-wrap; }
+        }
+    }
+}
+
+// Their own full-screen welcome (nobody ordering yet) and thanks (paid) on
+// the customer's screen.
+export component MirrorCover inherits Rectangle {
+    background: Shehir.panel;
+    clip: true;
+    property <bool> paid: Display.state == "paid";
+    property <length> lw: min(self.width * 0.34, self.height * 0.42 * 2287.2 / 1602.2, 520px);
+    Glow {
+        x: root.width / 2 - self.width / 2;
+        y: root.height * 0.45 - self.height / 2;
+        width: max(root.width, root.height) * 1.1;
+        height: self.width;
+        tone: Shehir.green-hi;
+        strength: 0.85;
+    }
+    Glow {
+        x: -self.width * 0.3;
+        y: root.height - self.height * 0.55;
+        width: root.width * 0.7;
+        height: self.width;
+        strength: 0.08;
+    }
+    // The clock, top right.
+    Text {
+        x: root.width - self.width - 40px;
+        y: 30px;
+        text: Display.clock;
+        color: Shehir.mint;
+        font-size: 28px;
+        font-weight: 700;
+    }
+    if !root.paid: VerticalLayout {
+        alignment: center;
+        spacing: 26px;
+        // Room under it for the QR card.
+        padding-bottom: Display.join-text != "" ? 170px : 0px;
+        HorizontalLayout {
+            alignment: center;
+            Lockup { width: root.lw; lit: 1; }
+        }
+        Rectangle { height: 8px; }
+        Text { text: @tr("Welcome!"); color: #FFFFFF; font-size: 46px; font-weight: 800; horizontal-alignment: center; }
+        Text { text: @tr("Your order will show up here"); color: Shehir.mint; font-size: 24px; horizontal-alignment: center; }
+    }
+    // The receipt's QR, if there is one, in the corner.
+    if !root.paid && Display.join-text != "": Rectangle {
+        x: root.width - self.width - 36px;
+        y: root.height - self.height - 36px;
+        width: 420px;
+        height: 168px;
+        border-radius: 22px;
+        background: #FFFFFF;
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 16px;
+            Image { source: Display.join-qr; width: 136px; height: 136px; image-rendering: pixelated; }
+            VerticalLayout {
+                alignment: center;
+                Text { text: Display.join-text; color: Shehir.green; font-size: 20px; font-weight: 700; wrap: word-wrap; }
+            }
+        }
+    }
+    if root.paid: VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 108px;
+                height: 108px;
+                border-radius: 54px;
+                background: Shehir.gold.with-alpha(16%);
+                border-width: 3px;
+                border-color: Shehir.gold;
+                Image { source: Icons.check; colorize: Shehir.gold; width: 56px; height: 56px; }
+            }
+        }
+        Text { text: @tr("Thank you!"); color: #FFFFFF; font-size: 64px; font-weight: 800; horizontal-alignment: center; }
+        Text { text: @tr("Your order number"); color: Shehir.mint; font-size: 28px; font-weight: 600; horizontal-alignment: center; }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                height: 150px;
+                width: max(220px, number.preferred-width + 90px);
+                border-radius: 30px;
+                background: Shehir.gold;
+                number := Text { text: Display.paid-number; color: Shehir.green; font-size: 108px; font-weight: 900; }
+            }
+        }
+        if Display.paid-change != "": Text {
+            text: @tr("Change") + ": " + Display.paid-change;
+            color: Shehir.gold;
+            font-size: 34px;
+            font-weight: 800;
+            horizontal-alignment: center;
+        }
+    }
+    // Their mark, small, at the foot while the thanks shows.
+    if root.paid: Image {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 28px;
+        source: Art.wordtag;
+        height: 54px;
+        width: self.height * 1995.4 / 592.3;
+    }
+}
+
+// --- The hall board -------------------------------------------------------------
+
+// Their green and gold on the hall board.
+export global Board {
+    out property <color> brand: #00493B;
+    out property <color> brand-light: #0A5E4C;
+    out property <color> ready-bg: #FBF6EA;
+    out property <color> ready: #00493B;
+    out property <color> ready-dark: #00362C;
+    out property <color> header: #ffffff;
+    out property <color> number: #00493B;
+    // A ready number wears a gold ring.
+    out property <color> ready-ring: #E2AE4C;
+}
+
+// Their wordmark and tagline across the top.
+export component BoardTitle inherits Rectangle {
+    min-height: 62px;
+    // The welcome below says it already.
+    if !Display.standby: Image {
+        source: Art.wordtag;
+        height: 58px;
+        width: self.height * 1995.4 / 592.3;
+    }
+}
+
+// While nobody is signed in on this till: their logo, welcoming.
+export component BoardWelcome inherits VerticalLayout {
+    alignment: center;
+    spacing: 22px;
+    HorizontalLayout {
+        alignment: center;
+        Lockup { width: min(root.width * 0.3, 440px); lit: 1; }
+    }
+    Rectangle { height: 6px; }
+    Text { text: @tr("Welcome"); color: Board.header.with-alpha(92%); font-size: 32px; font-weight: 600; horizontal-alignment: center; }
+    Text { text: @tr("Getting ready…"); color: Shehir.mint; font-size: 19px; horizontal-alignment: center; }
+}
+
+// A number that just became ready: gold on their green, for the whole hall.
+export component BoardTakeover inherits Rectangle {
+    background: Board.brand;
+    Glow {
+        x: root.width / 2 - self.width / 2;
+        y: root.height / 2 - self.height / 2;
+        width: max(root.width, root.height) * 1.1;
+        height: self.width;
+        tone: Shehir.green-hi;
+        strength: 0.95;
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 26px;
+        HorizontalLayout {
+            alignment: center;
+            Image { source: Art.mark; height: 92px; width: self.height * 587.1 / 997.1; colorize: Shehir.gold; }
+        }
+        Text { text: @tr("ORDER READY!"); color: #FFFFFFE6; font-size: 48px; font-weight: 700; letter-spacing: 8px; horizontal-alignment: center; }
+        Text {
+            text: Display.takeover;
+            color: Shehir.gold;
+            font-size: root.width >= 1920px ? 420px : root.width <= 1024px ? 180px : root.width <= 1280px ? 224px : 300px;
+            font-weight: 900;
+            horizontal-alignment: center;
+        }
+        Text { text: @tr("Please collect your order!"); color: #FFFFFFCC; font-size: 29px; font-weight: 500; letter-spacing: 2px; horizontal-alignment: center; }
+    }
+}

@@ -506,7 +506,7 @@ impl App {
         let pay = ui.global::<Payment>();
         pay.set_done_title(format!("{} · #{number}", tr("Toʻlandi", "Оплачено", "Paid")).into());
         pay.set_done_change(if change > Money::ZERO { change.display().into() } else { "".into() });
-        let member = self.s.borrow().member.is_some();
+        let member = crate::brand::LOYALTY && self.s.borrow().member.is_some();
         pay.set_member_note(if member {
             tr("Smart Coin tangalari bir daqiqada qoʻshiladi", "Монеты Smart Coin начислятся в течение минуты", "Smart Coin coins arrive within a minute")
         } else {

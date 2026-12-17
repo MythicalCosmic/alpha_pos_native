@@ -3,6 +3,7 @@ import { Icons } from "../icons.slint";
 import { Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Keyboard } from "../state.slint";
 import { Button, ButtonKind, IconButton, Tag, Divider, Segmented, Pressable, Card, Switch } from "../components/basics.slint";
 import { EmptyState } from "../components/status.slint";
+import { Brand } from "@brand";
 
 global Kinds {
     public pure function icon(kind: string) -> image {
@@ -475,7 +476,7 @@ export component ReceiptSection inherits HorizontalLayout {
                 label: @tr("Big order number");
                 VerticalLayout { alignment: center; Switch { on <=> ReceiptEditor.big-number; toggled => { ReceiptEditor.changed(); } } }
             }
-            Row {
+            if Brand.loyalty: Row {
                 label: @tr("Smart Coin line for members");
                 VerticalLayout { alignment: center; Switch { on <=> ReceiptEditor.coin-line; toggled => { ReceiptEditor.changed(); } } }
             }

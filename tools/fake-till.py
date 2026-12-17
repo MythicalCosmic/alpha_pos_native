@@ -2,6 +2,7 @@
 and `alpha-pos --drive` (README.md, "Testing without a screen").
 
     python tools/fake-till.py [port]          (default 18100, loopback only)
+    python tools/fake-till.py [port] shehir   (Şehir Cafe's menu, for its edition)
     ALPHA_POS_SERVER=http://127.0.0.1:18100 alpha-pos ...
 
 It answers the routes the app calls with the till's {success, data}
@@ -26,6 +27,9 @@ from urllib.parse import parse_qs, urlparse
 
 TZ = timezone(timedelta(hours=5))
 LOCK = threading.Lock()
+# Şehir Cafe's menu and orders (their edition: no Smart Coin, Telegram orders
+# carrying the cloud's number in their note).
+SHEHIR = len(sys.argv) > 2 and sys.argv[2] == "shehir"
 
 
 def now_iso(minutes_ago=0):
@@ -84,6 +88,39 @@ DISHES = {
     13: [("Kartoshka fri", 16000), ("Kartoshka fri katta", 22000), ("Paket", 1000)],
 }
 
+if SHEHIR:
+    CATEGORIES = [
+        (1, "Hot Dog", "#D2493A"),
+        (2, "Ichimliklar", "#2F7FD0"),
+        (3, "Lavash", "#C9932B"),
+        (4, "Pizza", "#CF5E2E"),
+        (5, "Chicken", "#B8742E"),
+        (6, "Non Burger", "#8A5A3C"),
+        (7, "Sandwich", "#3E9B5B"),
+        (8, "Burger va Durum", "#E0782B"),
+        (11, "Muzqaymoq", "#C0508A"),
+        (12, "Souslar", "#9A7A20"),
+        (13, "Boshqalar", "#3C4655"),
+    ]
+    DISHES = {
+        1: [("Hot Dog Kichik", 12000), ("Hot Dog Canada", 15000), ("Hot Dog Achchiq", 17000), ("Longer Standart", 18000),
+            ("Hot Dog Sirli", 18000), ("Hot Dog Shehir", 22000), ("Hot Dog Go'shtli", 28000), ("Hot Dog Karalevskiy", 28000),
+            ("Hot Dog Assorti", 30000), ("Hot Dog Qazili", 30000)],
+        8: [("Burger", 30000), ("Burger Chiz", 33000), ("Chiken Chiz", 30000), ("Dabl Burger", 40000), ("Dabl Chiz", 44000),
+            ("Donar Burger", 33000), ("Durum", 32000), ("Shehir Burger", 45000)],
+        3: [("Lavash Standart (Kichik)", 32000), ("Lavash Standart (Katta)", 36000), ("Lavash Tandir", 38000), ("Lavash Sirli", 38000),
+            ("Lavash Achchiq", 36000), ("Lavash Halapino", 37000), ("Lavash Big", 45000), ("Donar", 48000), ("Toster", 28000)],
+        4: [("Pizza Margarita (Kichik)", 54000), ("Pizza Peperoni (O'rta)", 73000), ("Pizza Assorti (Katta)", 109000), ("Pizza Qazili (O'rta)", 106000)],
+        5: [("Strips (5 ta)", 25000), ("Shehir Strips (5 ta)", 21000), ("Naggets (6 ta)", 26000), ("Qanotcha (5 ta)", 25000), ("Salat Sezar", 28000)],
+        6: [("Non Burger Kichik", 32000), ("Non Burger Standart", 36000), ("Non Burger Sirli", 38000), ("Non Burger Tovuq", 32000)],
+        7: [("Club Sandwich", 36000), ("Club + Fri Sandwich", 43000)],
+        2: [("Milliy Cola 0.5 L", 8000), ("Milliy Cola 1.5L", 12000), ("Flavis 0.5L", 8000), ("Suv Oddiy 0.5L", 3000),
+            ("Moxito klassik", 15000), ("Moxito mango", 15000), ("Choy oddiy", 4000), ("Kofe kapuchino", 10000)],
+        11: [("Muzqaymoq 10 000", 10000), ("Muzqaymoq 0.5 kg", 30000)],
+        12: [("Ketchup sous", 2000), ("Sirniy sous", 2000), ("Halapino sous", 3000)],
+        13: [("Fri", 15000), ("Fri katta", 28000), ("Non", 4000)],
+    }
+
 PRODUCTS = []
 _pid = 100
 for cat, items in DISHES.items():
@@ -132,7 +169,32 @@ def make_order(lines, status, paid, minutes_ago, kind="HALL", origin="POS", phon
     return order
 
 
+def seed_shehir():
+    make_order([("Lavash Tandir", 2, False), ("Fri", 1, False), ("Milliy Cola 0.5 L", 2, False)], "OPEN", False, 2, kind="DELIVERY",
+               origin="TELEGRAM", phone="+998901234567", address="Marhamat, Navbahor ko'chasi 7, 2-qavat",
+               note="Telegram buyurtma #412 · To'lov: naqd · Eshik qo'ng'irog'i ishlamaydi · Aziza (@aziza)")
+    make_order([("Pizza Peperoni (O'rta)", 1, False)], "PREPARING", False, 9, kind="PICKUP", origin="TELEGRAM",
+               phone="+998931231208", note="Telegram buyurtma #409 · To'lov: karta")
+    make_order([("Hot Dog Shehir", 2, True), ("Hot Dog Karalevskiy", 1, False), ("Milliy Cola 1.5L", 1, False)], "PREPARING", True, 7)
+    make_order([("Lavash Sirli", 3, False), ("Choy oddiy", 2, False)], "PREPARING", False, 11, kind="PICKUP", phone="+998935554433")
+    make_order([("Shehir Burger", 1, True), ("Shehir Strips (5 ta)", 1, True), ("Kofe kapuchino", 2, False)], "PREPARING", True, 14)
+    make_order([("Dabl Chiz", 2, False), ("Pizza Assorti (Katta)", 1, False), ("Moxito mango", 3, False)],
+               "PREPARING", True, 19, kind="DELIVERY", phone="+998977001122", address="Yunusobod 4-mavze, 7-uy")
+    make_order([("Burger", 1, True), ("Milliy Cola 0.5 L", 1, True)], "READY", True, 23)
+    make_order([("Naggets (6 ta)", 1, True), ("Flavis 0.5L", 1, True)], "READY", True, 26, kind="PICKUP")
+    make_order([("Qanotcha (5 ta)", 2, True), ("Fri katta", 1, True)], "READY", False, 31)
+    for i in range(14):
+        make_order([(random.choice(PRODUCTS)["name"], random.randint(1, 3), True)], "COMPLETED", True, 40 + i * 9)
+    make_order([("Pizza Margarita (Kichik)", 1, False)], "CANCELLED", False, 95)
+    # The cloud's number is not synced: every Telegram order reaches the till as 1.
+    for o in ORDERS.values():
+        if o["order_origin"] == "TELEGRAM":
+            o["display_id"] = 1
+
+
 def seed():
+    if SHEHIR:
+        return seed_shehir()
     make_order([("Chizburger", 2, False), ("Kartoshka fri", 1, False), ("Coca-Cola 0,5 l", 2, False)], "OPEN", False, 2, origin="QR")
     make_order([("Pitsa Pepperoni", 1, False), ("Sezar salat", 1, False)], "OPEN", False, 4, kind="DELIVERY", origin="TELEGRAM",
                phone="+998901234567", address="Chilonzor 9-kvartal, 12-uy, 45-xonadon", note="⚡ Tezroq iltimos")
@@ -332,7 +394,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(EXPENSE_CATEGORIES)
             if p == "/api/couriers/":
                 return self.reply(COURIERS)
-            if p == "/coins/member":
+            if p == "/coins/member" and not SHEHIR:
                 return self.reply({"phone": "+998901234567", "online": True, "client": {"id": 7, "name": "Aziz Rahimov", "phone": "+998901234567"},
                                    "coins": {"found": True, "phone": "+998901234567", "name": "Aziz Rahimov", "claimed": True, "balance": 1240,
                                              "level": {"index": 2, "code": "gold", "name": "Oltin"}, "effective_level": {"index": 2, "code": "gold", "name": "Oltin"},

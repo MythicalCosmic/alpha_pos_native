@@ -1,8 +1,11 @@
 #!/bin/sh
 # Cross-builds the Windows release exe of Alpha POS on Linux:
 #
-#   tools/build-windows.sh          -> dist/windows/alpha-pos.exe
+#   tools/build-windows.sh                              -> dist/windows/alpha-pos.exe
+#   ALPHA_POS_BRAND_KIT=shehir tools/build-windows.sh   -> dist/windows/shehir/alpha-pos.exe
 #
+# ALPHA_POS_BRAND_KIT picks the cafe's brand kit (crates/app/src/brand.rs);
+# without it the build is Smart Food's.
 # Uses the isolated cross toolchain in ~/.local/share/alpha-pos-toolchain
 # (rustup + llvm-mingw; its env.sh sets everything, nothing global). Another
 # env.sh can be given with ALPHA_POS_TOOLCHAIN_ENV. The target comes from
@@ -23,8 +26,10 @@ target=${requested_target:-$ALPHA_POS_WIN_TARGET}
 export CARGO_TARGET_DIR=target/windows
 cargo build --release --target "$target" -p alpha-pos
 
+kit=${ALPHA_POS_BRAND_KIT:-smartfood}
 out=dist/windows
-[ "$target" = "$ALPHA_POS_WIN_TARGET" ] || out=dist/windows/$target
+[ "$kit" = smartfood ] || out=$out/$kit
+[ "$target" = "$ALPHA_POS_WIN_TARGET" ] || out=$out/$target
 mkdir -p "$out"
 cp "$CARGO_TARGET_DIR/$target/release/alpha-pos.exe" "$out/alpha-pos.exe"
 
@@ -35,4 +40,4 @@ if llvm-objdump -p "$out/alpha-pos.exe" | grep -iE 'DLL Name: (libunwind|libc\+\
 fi
 
 bytes=$(wc -c < "$out/alpha-pos.exe")
-echo "$out/alpha-pos.exe  $(awk -v b="$bytes" 'BEGIN { printf "%.1f MiB (%d bytes)", b / 1048576, b }')  [$target]"
+echo "$out/alpha-pos.exe  $(awk -v b="$bytes" 'BEGIN { printf "%.1f MiB (%d bytes)", b / 1048576, b }')  [$target, kit $kit]"

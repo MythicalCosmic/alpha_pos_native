@@ -218,6 +218,8 @@ pub struct App {
 impl App {
     pub fn start(ui: &AppWindow, settings: Settings) -> Rc<App> {
         crate::i18n::set_order_labels(&settings.order_labels);
+        // A cafe without Smart Coin never asks the till about it.
+        alpha_pos_api::set_smart_coin(crate::brand::LOYALTY);
         let till = Arc::new(Till::new(&settings.server, &settings.device_id));
         let app = Rc::new(App {
             ui: ui.as_weak(),
@@ -489,6 +491,13 @@ impl App {
     fn pin_matches(&self, pin: &str) -> bool {
         self.s.borrow().session_pin.as_ref().is_some_and(|(salt, hash)| session_hash(salt, pin) == *hash)
     }
+}
+
+pub(crate) use orders::demo_board;
+
+/// A QR as the customer display draws it (design review).
+pub(crate) fn demo_qr(text: &str) -> slint::Image {
+    display::qr(text)
 }
 
 /// The session's PIN check: SHA-256 of a random salt and the PIN, kept in

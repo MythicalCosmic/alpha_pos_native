@@ -1376,3 +1376,6 @@ msgstr "Оплачено полностью"
 
 msgid "Add as a part"
 msgstr "Добавить как часть"
+
+msgid "Dishes priced at 0 stay off the menu"
+msgstr "Блюда с ценой 0 не показываются в меню"

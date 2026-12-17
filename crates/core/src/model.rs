@@ -104,13 +104,27 @@ pub struct Pagination {
     pub has_next: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Default)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum OrderType {
     #[default]
     Hall,
     Pickup,
     Delivery,
+}
+
+/// Read kindly: one order with a type this app does not know (a new bot, a
+/// typo in a sync) must not make the whole page of orders unreadable; it
+/// shows as dine in.
+impl<'de> Deserialize<'de> for OrderType {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let raw = Option::<String>::deserialize(d)?.unwrap_or_default();
+        Ok(match raw.trim().to_ascii_uppercase().as_str() {
+            "PICKUP" | "TAKEAWAY" | "TAKE_AWAY" => OrderType::Pickup,
+            "DELIVERY" => OrderType::Delivery,
+            _ => OrderType::Hall,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
@@ -236,9 +250,25 @@ pub struct Order {
     pub created_at: Option<String>,
 }
 
+/// The number the customer sees in the Telegram app, which the cloud writes
+/// at the start of a Telegram order's note: "Telegram buyurtma #412 · To'lov:
+/// naqd · …". The till's own number for these orders is not the customer's
+/// (the cloud's number is not synced: every one arrives as 1).
+pub fn telegram_number(description: Option<&str>) -> Option<String> {
+    let rest = description?.trim_start().strip_prefix("Telegram buyurtma #")?;
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    (!digits.is_empty()).then_some(digits)
+}
+
 impl Order {
-    /// The number people say out loud ("#128").
+    /// The number people say out loud ("#128"); a Telegram order's is the
+    /// one its customer was given in the app.
     pub fn number(&self) -> String {
+        if self.order_origin == Origin::Telegram
+            && let Some(n) = telegram_number(self.description.as_deref())
+        {
+            return n;
+        }
         match &self.display_id {
             Some(serde_json::Value::String(s)) if !s.is_empty() => s.clone(),
             Some(serde_json::Value::Number(n)) => n.to_string(),
@@ -303,6 +333,9 @@ pub struct ChefOrder {
 
 impl ChefOrder {
     pub fn number(&self) -> String {
+        if let Some(n) = telegram_number(self.description.as_deref()) {
+            return n;
+        }
         match &self.display_id {
             Some(serde_json::Value::String(s)) if !s.is_empty() => s.clone(),
             Some(serde_json::Value::Number(n)) => n.to_string(),
@@ -580,6 +613,35 @@ pub struct Subscription {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_telegram_order_carries_its_customers_number() {
+        let note = "Telegram buyurtma #412 · To'lov: naqd · Eshik qo'ng'irog'i ishlamaydi · Aziza (@aziza)";
+        assert_eq!(telegram_number(Some(note)).as_deref(), Some("412"));
+        assert_eq!(telegram_number(Some("Domofon 25")), None);
+        assert_eq!(telegram_number(Some("Telegram buyurtma #")), None);
+        assert_eq!(telegram_number(None), None);
+        let mut order = Order { id: 9, display_id: Some(serde_json::json!(1)), order_origin: Origin::Telegram, description: Some(note.into()), ..Default::default() };
+        assert_eq!(order.number(), "412");
+        // Without the cloud's prefix: the till's number.
+        order.description = Some("Eshik oldida".into());
+        assert_eq!(order.number(), "1");
+        // Only Telegram orders take it from the note.
+        order.description = Some(note.into());
+        order.order_origin = Origin::Pos;
+        assert_eq!(order.number(), "1");
+    }
+
+    #[test]
+    fn an_unknown_order_type_reads_as_dine_in() {
+        let t = |v: serde_json::Value| serde_json::from_value::<OrderType>(v).unwrap();
+        assert_eq!(t(serde_json::json!("DELIVERY")), OrderType::Delivery);
+        assert_eq!(t(serde_json::json!("PICKUP")), OrderType::Pickup);
+        assert_eq!(t(serde_json::json!("HALL")), OrderType::Hall);
+        assert_eq!(t(serde_json::json!("SOMETHING_NEW")), OrderType::Hall);
+        assert_eq!(t(serde_json::Value::Null), OrderType::Hall);
+        assert_eq!(serde_json::to_value(OrderType::Pickup).unwrap(), serde_json::json!("PICKUP"));
+    }
 
     #[test]
     fn reads_a_list_order_and_its_smart_coin_lines() {

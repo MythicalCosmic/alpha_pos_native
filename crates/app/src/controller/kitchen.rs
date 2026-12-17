@@ -26,6 +26,9 @@ pub(super) struct KitchenState {
     orders: Vec<ChefOrder>,
     /// Each queued order's type, source and cashier (the queue lacks them).
     info: HashMap<i64, (OrderType, Origin, String)>,
+    /// Each queued order's number as the order list has it: a Telegram
+    /// order's is its customer's, from its note (the queue has the till's).
+    numbers: HashMap<i64, String>,
     /// The last hour's ready orders, newest first.
     ready: Vec<Order>,
     loading: bool,
@@ -150,6 +153,10 @@ impl App {
                             k.orders = orders;
                             for o in cooking.iter().chain(ready.iter()) {
                                 k.info.insert(o.id, (o.order_type, o.order_origin, cashier_name(o)));
+                                k.numbers.insert(o.id, o.number());
+                            }
+                            if k.numbers.len() > 2000 {
+                                k.numbers.clear();
                             }
                             // Ready within the last hour, newest first.
                             let now = time::now();
@@ -250,7 +257,7 @@ impl App {
                     done: false,
                     can_reopen: false,
                     id: o.id as i32,
-                    number: o.number().into(),
+                    number: k.numbers.get(&o.id).cloned().unwrap_or_else(|| o.number()).into(),
                     priority: o.is_priority(),
                     age: clock(secs).into(),
                     late: if minutes >= 20 {

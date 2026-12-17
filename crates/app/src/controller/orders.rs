@@ -133,6 +133,19 @@ impl App {
         );
     }
 
+    /// The numbers of today's Telegram orders as their customers know them
+    /// (from each order's note; the till's own number for them is not it),
+    /// for screens fed by lists that only carry the till's (the hall board).
+    pub(super) fn order_numbers(&self) -> std::collections::HashMap<i64, String> {
+        self.board
+            .borrow()
+            .orders
+            .iter()
+            .filter(|o| o.order_origin == Origin::Telegram)
+            .map(|o| (o.id, o.number()))
+            .collect()
+    }
+
     /// Many events in a burst (a rush, a sync) become one read.
     pub(super) fn refresh_board_soon(self: &Rc<Self>) {
         let weak = Rc::downgrade(self);
@@ -152,11 +165,28 @@ impl App {
                 self.refresh_board_soon();
             }
             LiveEvent::Disconnected(_) => ui.global::<Session>().set_online(false),
-            LiveEvent::Order { event, number, origin, .. } => {
+            LiveEvent::Order { event, id, number, status, origin, .. } => {
+                self.kitchen_after_accept(id, &status);
                 let online = origin == "TELEGRAM" || origin == "QR";
                 if event == "created" && online && self.s.borrow().user.is_some() {
                     let from = if origin == "QR" { "QR" } else { "Telegram" };
-                    self.toast(&format!("{} · {from} #{number}", tr("Yangi buyurtma", "Новый заказ", "New order")), "good");
+                    if origin == "TELEGRAM" {
+                        // The event carries the till's number; the customer's
+                        // is in the order's note.
+                        let till = self.till();
+                        let weak = Rc::downgrade(self);
+                        spawn(
+                            Lane::Side,
+                            move || till.order(id),
+                            move |res| {
+                                let Some(app) = weak.upgrade() else { return };
+                                let shown = res.map(|o| o.number()).unwrap_or(number);
+                                app.toast(&format!("{} · Telegram #{shown}", tr("Yangi buyurtma", "Новый заказ", "New order")), "good");
+                            },
+                        );
+                    } else {
+                        self.toast(&format!("{} · {from} #{number}", tr("Yangi buyurtma", "Новый заказ", "New order")), "good");
+                    }
                     let (on, level) = {
                         let s = self.settings.borrow();
                         (s.sounds && s.sound_online, s.sound_volume as usize)
@@ -344,99 +374,11 @@ impl App {
             return;
         };
         let methods = self.s.borrow().methods.clone();
-        let label_of = |code: &str| methods.iter().find(|m| m.code == code).map_or(code.to_string(), |m| m.label.clone());
-        let subtotal: Money = order.items.iter().map(|i| i.price * i.quantity).sum();
-        let discount = subtotal - order.total_amount;
-        let ready = order.items.iter().filter(|i| i.is_ready).count();
-        let created = order.created_at.as_deref().and_then(time::parse);
-        o.set_detail(OrderDetail {
-            id: order.id as i32,
-            number: order.number().into(),
-            status: status_key(order.status).into(),
-            status_label: status_label(order.status),
-            origin: origin_key(order.order_origin).into(),
-            origin_label: origin_label(order.order_origin),
-            kind: kind_index(order.order_type),
-            kind_label: kind_label(order.order_type),
-            paid: order.is_paid,
-            priority: order.priority(),
-            time: created.map(|t| when(t, matches!(order.status, OrderStatus::Open | OrderStatus::Preparing | OrderStatus::Ready))).unwrap_or_default().into(),
-            cashier: order.cashier.as_ref().and_then(|c| c.name.clone()).unwrap_or_default().into(),
-            customer: customer_of(order).into(),
-            // The place people read, not the GPS line and the Maps link.
-            address: {
-                let (place, link) = crate::receipts::split_address(order.delivery_address.as_deref().unwrap_or(""));
-                if place.is_empty() && link.is_some() { tr("Xaritada belgilangan joy", "Точка на карте", "The point on the map").to_string() } else { place }
-            }
-            .into(),
-            note: order.description.clone().unwrap_or_default().into(),
-            lines: ModelRc::new(VecModel::from(
-                order
-                    .items
-                    .iter()
-                    .map(|i| DetailLine {
-                        name: i.name().into(),
-                        qty: i.quantity as i32,
-                        unit: i.price.display().into(),
-                        total: (i.price * i.quantity).display().into(),
-                        // The unit price for several, and the dish's note either way.
-                        detail: [
-                            (i.quantity > 1).then(|| format!("{} × {}", i.quantity, i.price.display())),
-                            i.detail.clone().map(|d| d.trim().to_string()).filter(|d| !d.is_empty()),
-                        ]
-                        .into_iter()
-                        .flatten()
-                        .collect::<Vec<_>>()
-                        .join(" · ")
-                        .into(),
-                        kind: match i.smart_coin_kind() {
-                            Some(alpha_pos_core::model::SmartCoinLine::Gift(_)) => "gift",
-                            Some(alpha_pos_core::model::SmartCoinLine::Perk(_)) => "perk",
-                            None => "",
-                        }
-                        .into(),
-                        ready: i.is_ready,
-                    })
-                    .collect::<Vec<_>>(),
-            )),
-            subtotal: subtotal.display().into(),
-            discount: if discount > Money::ZERO { (-discount).display().into() } else { "".into() },
-            total: order.total_amount.display().into(),
-            payments: ModelRc::new(VecModel::from(
-                order
-                    .payments
-                    .iter()
-                    .map(|p| DetailPayment { label: label_of(&p.method).into(), amount: p.amount.display().into(), tone: method_tone(&p.method) })
-                    .collect::<Vec<_>>(),
-            )),
-            progress: if order.status == OrderStatus::Preparing && ready > 0 { format!("{ready}/{}", order.items.len()).into() } else { "".into() },
-            courier: order
-                .courier_assignment
-                .as_ref()
-                .map(|c| format!("{} · {}", c.name, courier_step(&c.step)))
-                .or_else(|| order.delivery_person.as_ref().and_then(|d| d.name.clone()))
-                .unwrap_or_default()
-                .into(),
-        });
+        o.set_detail(order_detail(order, &methods));
         o.set_can_courier(order.order_type == OrderType::Delivery && !matches!(order.status, OrderStatus::Cancelled | OrderStatus::Completed));
-        let next = next_step(order, self.can_manage());
-        o.set_primary(
-            match next {
-                Some(Next::Accept) => "accept",
-                Some(Next::Pay) => "pay",
-                Some(Next::Ready) => "ready",
-                Some(Next::Complete) => "complete",
-                None => "",
-            }
-            .into(),
-        );
-        o.set_primary_label(match next {
-            Some(Next::Accept) => tr("Qabul qilish", "Принять", "Accept"),
-            Some(Next::Pay) => tr("Toʻlash", "Оплатить", "Pay"),
-            Some(Next::Ready) => tr("Tayyor", "Готов", "Ready"),
-            Some(Next::Complete) => tr("Berildi", "Выдан", "Handed over"),
-            None => SharedString::new(),
-        });
+        let (primary, label) = primary_of(next_step(order, self.can_manage()));
+        o.set_primary(primary.into());
+        o.set_primary_label(label);
         o.set_can_edit(!order.is_paid && order.status == OrderStatus::Preparing);
         o.set_can_print(order.status != OrderStatus::Cancelled);
         // An operator calls off an unpaid online order or delivery (the customer
@@ -466,8 +408,11 @@ impl App {
                     // An accepted QR order goes to the kitchen now. A Telegram
                     // order's receipt and kitchen ticket come from the till's
                     // print queue once it is confirmed: printing here too
-                    // would give the kitchen the order twice.
-                    if !matches!(order.order_origin, Origin::Telegram) {
+                    // would give the kitchen the order twice. An older till
+                    // (1.0.47) queued it before Accept: its receipt printed
+                    // then, and its kitchen ticket waited for this.
+                    let held = app.print.borrow_mut().kitchen_on_accept.remove(&order.id);
+                    if held || !matches!(order.order_origin, Origin::Telegram) {
                         app.print_kitchen(order);
                     }
                 },
@@ -723,6 +668,139 @@ fn load(till: &Till) -> Result<Vec<Order>, ApiError> {
 /// none for a cashier: the kitchen screen marks it ready. A cashier's
 /// "Ready" took it off the kitchen's screen before it was cooked. A manager
 /// keeps it, for a day the kitchen screen is down.
+/// An order's detail panel on the board.
+fn order_detail(order: &Order, methods: &[alpha_pos_core::model::PaymentMethod]) -> OrderDetail {
+    let label_of = |code: &str| methods.iter().find(|m| m.code == code).map_or(code.to_string(), |m| m.label.clone());
+    let subtotal: Money = order.items.iter().map(|i| i.price * i.quantity).sum();
+    let discount = subtotal - order.total_amount;
+    let ready = order.items.iter().filter(|i| i.is_ready).count();
+    let created = order.created_at.as_deref().and_then(time::parse);
+    OrderDetail {
+        id: order.id as i32,
+        number: order.number().into(),
+        status: status_key(order.status).into(),
+        status_label: status_label(order.status),
+        origin: origin_key(order.order_origin).into(),
+        origin_label: origin_label(order.order_origin),
+        kind: kind_index(order.order_type),
+        kind_label: kind_label(order.order_type),
+        paid: order.is_paid,
+        priority: order.priority(),
+        time: created.map(|t| when(t, matches!(order.status, OrderStatus::Open | OrderStatus::Preparing | OrderStatus::Ready))).unwrap_or_default().into(),
+        cashier: order.cashier.as_ref().and_then(|c| c.name.clone()).unwrap_or_default().into(),
+        customer: customer_of(order).into(),
+        // The place people read, not the GPS line and the Maps link.
+        address: {
+            let (place, link) = crate::receipts::split_address(order.delivery_address.as_deref().unwrap_or(""));
+            if place.is_empty() && link.is_some() { tr("Xaritada belgilangan joy", "Точка на карте", "The point on the map").to_string() } else { place }
+        }
+        .into(),
+        note: order.description.clone().unwrap_or_default().into(),
+        lines: ModelRc::new(VecModel::from(
+            order
+                .items
+                .iter()
+                .map(|i| DetailLine {
+                    name: i.name().into(),
+                    qty: i.quantity as i32,
+                    unit: i.price.display().into(),
+                    total: (i.price * i.quantity).display().into(),
+                    // The unit price for several, and the dish's note either way.
+                    detail: [
+                        (i.quantity > 1).then(|| format!("{} × {}", i.quantity, i.price.display())),
+                        i.detail.clone().map(|d| d.trim().to_string()).filter(|d| !d.is_empty()),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+                    .into(),
+                    kind: match i.smart_coin_kind() {
+                        Some(alpha_pos_core::model::SmartCoinLine::Gift(_)) => "gift",
+                        Some(alpha_pos_core::model::SmartCoinLine::Perk(_)) => "perk",
+                        None => "",
+                    }
+                    .into(),
+                    ready: i.is_ready,
+                })
+                .collect::<Vec<_>>(),
+        )),
+        subtotal: subtotal.display().into(),
+        discount: if discount > Money::ZERO { (-discount).display().into() } else { "".into() },
+        total: order.total_amount.display().into(),
+        payments: ModelRc::new(VecModel::from(
+            order
+                .payments
+                .iter()
+                .map(|p| DetailPayment { label: label_of(&p.method).into(), amount: p.amount.display().into(), tone: method_tone(&p.method) })
+                .collect::<Vec<_>>(),
+        )),
+        progress: if order.status == OrderStatus::Preparing && ready > 0 { format!("{ready}/{}", order.items.len()).into() } else { "".into() },
+        courier: order
+            .courier_assignment
+            .as_ref()
+            .map(|c| format!("{} · {}", c.name, courier_step(&c.step)))
+            .or_else(|| order.delivery_person.as_ref().and_then(|d| d.name.clone()))
+            .unwrap_or_default()
+            .into(),
+    }
+}
+
+/// The big button for what an order needs next: its key and its words.
+fn primary_of(next: Option<Next>) -> (&'static str, SharedString) {
+    match next {
+        Some(Next::Accept) => ("accept", tr("Qabul qilish", "Принять", "Accept")),
+        Some(Next::Pay) => ("pay", tr("Toʻlash", "Оплатить", "Pay")),
+        Some(Next::Ready) => ("ready", tr("Tayyor", "Готов", "Ready")),
+        Some(Next::Complete) => ("complete", tr("Berildi", "Выдан", "Handed over")),
+        None => ("", SharedString::new()),
+    }
+}
+
+/// The board as the till draws it, from the orders given (design review:
+/// `--snapshot`): the active columns and `selected` open, as a manager sees it.
+pub(crate) fn demo_board(ui: &AppWindow, orders: &[Order], selected: i64) {
+    let o = ui.global::<Orders>();
+    let rows: Vec<OrderRow> = orders.iter().map(|x| order_row(x, true, x.status == OrderStatus::Open)).collect();
+    let col = |status: &str| ModelRc::new(VecModel::from(rows.iter().filter(|r| r.status == status).cloned().collect::<Vec<_>>()));
+    o.set_col_new(col("open"));
+    o.set_col_cooking(col("preparing"));
+    o.set_col_ready(col("ready"));
+    o.set_rows(ModelRc::new(VecModel::from(rows.clone())));
+    o.set_board_mode(true);
+    let online = orders.iter().filter(|x| matches!(x.order_origin, Origin::Telegram | Origin::Qr)).count();
+    let unpaid = orders.iter().filter(|x| !x.is_paid).count();
+    o.set_filters(ModelRc::new(VecModel::from(
+        [
+            with_count(&tr("Faol", "Активные", "Active"), orders.len()),
+            with_count(&tr("Toʻlanmagan", "Не оплачены", "Unpaid"), unpaid),
+            with_count(&tr("Onlayn", "Онлайн", "Online"), online),
+            tr("Hammasi", "Все", "All").to_string(),
+        ]
+        .into_iter()
+        .map(|l| SegmentItem { label: l.into(), icon: Default::default() })
+        .collect::<Vec<_>>(),
+    )));
+    o.set_filter(0);
+    o.set_selected(selected as i32);
+    match orders.iter().find(|x| x.id == selected) {
+        Some(order) => {
+            o.set_detail(order_detail(order, &[]));
+            let (primary, label) = primary_of(next_step(order, true));
+            o.set_primary(primary.into());
+            o.set_primary_label(label);
+            o.set_can_edit(!order.is_paid && order.status == OrderStatus::Preparing);
+            o.set_can_print(true);
+            o.set_can_cancel(true);
+            o.set_cancel_label(tr("Bekor qilish", "Отменить", "Cancel"));
+            o.set_can_courier(order.order_type == OrderType::Delivery);
+            o.set_has_detail(true);
+        }
+        None => o.set_has_detail(false),
+    }
+    o.set_loading(false);
+}
+
 fn next_step(order: &Order, manager: bool) -> Option<Next> {
     match order.status {
         OrderStatus::Cancelled | OrderStatus::Unknown => None,

@@ -6,7 +6,8 @@ import "../assets/fonts/onest/Onest-ExtraBold.ttf";
 
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow, MapView, MapTile, PageChip } from "state.slint";
+import { Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow, MapView, MapTile, PageChip, Splash } from "state.slint";
+import { Brand, SplashScreen } from "@brand";
 import { TopBar, OrderScreen, UserMenu } from "screens/order.slint";
 import { StaffScreen, PinScreen, ConnectScreen, OpenShiftAsk } from "screens/login.slint";
 import { PaymentSheet } from "screens/payment.slint";
@@ -24,7 +25,7 @@ import { LicenceGate } from "screens/licence.slint";
 import { VirtualKeyboard } from "components/keyboard.slint";
 import { Button, ButtonKind } from "components/basics.slint";
 
-export { Theme, Icons, Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow, MapView, MapTile, PageChip }
+export { Theme, Icons, Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow, MapView, MapTile, PageChip, Splash, Brand }
 export { CustomerWindow }
 export { CategoryData, ProductData, LineData, MemberData } from "components/pos.slint";
 export { SegmentItem } from "components/basics.slint";
@@ -65,8 +66,8 @@ component ToastBar inherits Rectangle {
 }
 
 export component AppWindow inherits Window {
-    title: "Alpha POS";
-    icon: @image-url("../assets/brand/alpha-pos.png");
+    title: Brand.window-title;
+    icon: Brand.app-icon;
     default-font-family: Theme.font;
     background: Theme.canvas;
     preferred-width: 1024px;
@@ -120,7 +121,7 @@ export component AppWindow inherits Window {
     // A sheet opening takes the focus from the menu search, so the on-screen
     // keyboard goes away (Pay tapped while searching); a field on the sheet
     // brings it back when tapped.
-    property <bool> sheet-up: Payment.open || Member.open || Details.open || OrderState.sizes-open;
+    property <bool> sheet-up: Payment.open || (Brand.loyalty && Member.open) || Details.open || OrderState.sizes-open;
     changed sheet-up => {
         if (self.sheet-up) {
             keys.focus();
@@ -145,7 +146,8 @@ export component AppWindow inherits Window {
     changed height => { Keyboard.window-height = self.height; }
     changed zoom => { Theme.zoom = self.zoom; }
     PaymentSheet { }
-    MemberSheet { }
+    // Smart Coin's member sheet, only in a kit that has it.
+    if Brand.loyalty: MemberSheet { }
     DetailsSheet { }
     MapSheet { }
     PrinterEditor { }
@@ -241,4 +243,7 @@ export component AppWindow inherits Window {
         area-width: root.width;
         area-height: root.height;
     }
+    // The brand kit's start-up splash, over everything while the till
+    // connects behind it.
+    if Brand.splash && Splash.shown: SplashScreen { }
 }

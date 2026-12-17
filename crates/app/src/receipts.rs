@@ -341,6 +341,15 @@ pub fn sample_order() -> Order {
         price: Money::from_sum(price),
         ..Default::default()
     };
+    // The cafe's own kind of order (Şehir Cafe's menu at Şehir).
+    let (items, total) = match crate::brand::KIT {
+        crate::brand::Kit::Shehir => {
+            (vec![item(1, "Lavash Tandir", 2, 38_000), item(2, "Fri", 1, 15_000), item(3, "Milliy Cola 0.5 L", 1, 8_000)], 99_000)
+        }
+        crate::brand::Kit::SmartFood => {
+            (vec![item(1, "Lavash tovuqli katta", 2, 32_000), item(2, "Kartoshka fri", 1, 18_000), item(3, "Coca-Cola 0,5 l", 1, 14_000)], 96_000)
+        }
+    };
     Order {
         id: 1,
         display_id: Some(serde_json::json!(128)),
@@ -349,9 +358,9 @@ pub fn sample_order() -> Order {
         status: OrderStatus::Completed,
         is_paid: true,
         phone_number: Some("998901234567".into()),
-        total_amount: Money::from_sum(96_000),
-        items: vec![item(1, "Lavash tovuqli katta", 2, 32_000), item(2, "Kartoshka fri", 1, 18_000), item(3, "Coca-Cola 0,5 l", 1, 14_000)],
-        payments: vec![alpha_pos_core::model::PaymentLine { method: "CASH".into(), amount: Money::from_sum(96_000) }],
+        total_amount: Money::from_sum(total),
+        items,
+        payments: vec![alpha_pos_core::model::PaymentLine { method: "CASH".into(), amount: Money::from_sum(total) }],
         cashier: Some(alpha_pos_core::model::Ref { id: Some(1), name: Some("Dilnoza".into()), phone: None }),
         created_at: Some(format!("{}T12:40:00+05:00", today_iso())),
         ..Default::default()
@@ -496,7 +505,7 @@ fn footer(doc: &mut Doc, order: &Order, ctx: &Context) {
             doc.pair(tr("MIJOZ TEL", "ТЕЛ. КЛИЕНТА", "CUSTOMER PHONE").to_string(), pretty_phone(phone), Style::NORMAL.small());
         }
     }
-    if ctx.member && d.coin_line {
+    if ctx.member && d.coin_line && crate::brand::LOYALTY {
         doc.space(8);
         doc.text(
             tr("Smart Coin: tangalaringiz Telegram ilovada", "Smart Coin: ваши монеты — в Telegram", "Smart Coin: your coins are in the Telegram app")
@@ -562,7 +571,7 @@ mod tests {
 
     #[test]
     fn a_receipt_renders_on_every_paper_width() {
-        let design = ReceiptDesign { qr: true, qr_data: "https://t.me/smartfood_bot".into(), ..Default::default() };
+        let design = ReceiptDesign { qr: true, qr_data: "https://t.me/example_bot".into(), ..Default::default() };
         let doc = receipt(&sample_order(), &ctx(&design));
         for dots in [384, 512, 576] {
             let bitmap =
@@ -585,9 +594,9 @@ mod tests {
     #[test]
     fn previews_for_a_person_to_look_at() {
         let Some(dir) = std::env::var_os("ALPHA_POS_RECEIPT_PREVIEW") else { return };
-        let logo = Gray::from_png(include_bytes!("../../../assets/brand/receipt-logo.png")).unwrap();
+        let logo = Gray::from_png(crate::brand::RECEIPT_LOGO).unwrap();
         let design = ReceiptDesign::default();
-        let ctx = Context { design: &design, methods: &[], logo: Some(&logo), change: Some(Money::from_sum(4_000)), member: true };
+        let ctx = Context { design: &design, methods: &[], logo: Some(&logo), change: Some(Money::from_sum(4_000)), member: crate::brand::LOYALTY };
         let paid = sample_order();
         let mut delivery = sample_order();
         delivery.order_type = OrderType::Delivery;
@@ -596,13 +605,55 @@ mod tests {
         delivery.delivery_address =
             Some("Marhamat, Navbahor koʻchasi 7, 2-qavat\nGPS: 40.70000, 72.30000\nhttps://maps.google.com/?q=40.70000,72.30000".into());
         delivery.description = Some("Domofon 25, eshik oldida qoldiring".into());
-        for (name, order) in [("paid", &paid), ("delivery", &delivery)] {
-            let bitmap = alpha_pos_print::render(
-                &receipt(order, &ctx),
-                &alpha_pos_print::RenderOptions { width_dots: 576, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 },
-            );
-            std::fs::write(std::path::Path::new(&dir).join(format!("receipt-{name}.png")), bitmap.to_png()).unwrap();
+        let telegram = telegram_order();
+        let docs = [
+            ("receipt-paid", receipt(&paid, &ctx)),
+            ("receipt-delivery", receipt(&delivery, &ctx)),
+            ("receipt-telegram", online_receipt(&telegram, &ctx)),
+            ("kitchen-telegram", kitchen(&telegram, "", &|_| true, false).unwrap()),
+        ];
+        for (name, doc) in docs {
+            let bitmap =
+                alpha_pos_print::render(&doc, &alpha_pos_print::RenderOptions { width_dots: 576, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 });
+            std::fs::write(std::path::Path::new(&dir).join(format!("{name}.png")), bitmap.to_png()).unwrap();
         }
+    }
+
+    /// A Telegram delivery as the cloud sends it: the till's number 1, the
+    /// customer's number at the start of the note.
+    fn telegram_order() -> Order {
+        let mut o = sample_order();
+        o.order_origin = Origin::Telegram;
+        o.order_type = OrderType::Delivery;
+        o.status = OrderStatus::Open;
+        o.display_id = Some(serde_json::json!(1));
+        o.is_paid = false;
+        o.payments.clear();
+        o.description = Some("Telegram buyurtma #412 · To'lov: naqd · Eshik qo'ng'irog'i ishlamaydi · Aziza (@aziza)".into());
+        o.delivery_address = Some("Marhamat, Navbahor koʻchasi 7, 2-qavat".into());
+        o
+    }
+
+    #[test]
+    fn a_telegram_order_prints_its_customers_number() {
+        let design = ReceiptDesign::default();
+        let order = telegram_order();
+        let paper = format!("{:?}", online_receipt(&order, &ctx(&design)));
+        assert!(paper.contains("№412") && paper.contains("\"412\""), "the receipt's number");
+        assert!(!paper.contains("№1 "), "never the till's 1");
+        assert!(paper.contains("Eshik qo'ng'irog'i ishlamaydi"), "the note is still there");
+        let ticket = format!("{:?}", kitchen(&order, "", &|_| true, false).unwrap());
+        assert!(ticket.contains("#412"), "the kitchen ticket's number");
+    }
+
+    #[test]
+    fn the_built_in_logo_reads_and_no_coin_line_without_smart_coin() {
+        let logo = Gray::from_png(crate::brand::RECEIPT_LOGO).expect("the kit's receipt logo is a PNG the printers read");
+        assert_eq!(logo.width, 576);
+        let design = ReceiptDesign::default();
+        let doc = receipt(&sample_order(), &ctx(&design));
+        let text = format!("{doc:?}");
+        assert_eq!(text.contains("Smart Coin"), crate::brand::LOYALTY);
     }
 
     #[test]

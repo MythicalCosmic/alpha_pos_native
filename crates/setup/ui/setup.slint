@@ -1,33 +1,15 @@
-// Alpha POS Setup: 560 x 380, white, one screen per step.
-// Background #FFFFFF, text #14171A, accent #0E8655, font Onest.
+// Alpha POS Setup: 560 x 380, white, one screen per step, in the cafe's
+// kit (ui/kit-*.slint: name, colours, brand band). Font Onest.
 // Icons are Lucide (ISC licence: assets/icons/LICENSE-lucide.txt).
 
 import "../../../assets/fonts/onest/Onest-Regular.ttf";
 import "../../../assets/fonts/onest/Onest-SemiBold.ttf";
 import "../../../assets/fonts/onest/Onest-Bold.ttf";
+// The cafe this installer is for (build.rs picks ui/kit-<kit>.slint): its
+// name, colours and, for some, a brand band across the top.
+import { Ink, Product, Band } from "@kit";
 
 export enum Step { welcome, running, working, done, failed, confirm-remove, removed }
-
-global Ink {
-    out property <color> bg: #FFFFFF;
-    out property <color> text: #14171A;
-    out property <color> text-2: #565E66;
-    out property <color> text-3: #858C94;
-    out property <color> line: #E4E7E5;
-    out property <color> field: #F6F7F6;
-    out property <color> footer: #F8F9F8;
-    out property <color> accent: #0E8655;
-    out property <color> accent-hover: #0C784C;
-    out property <color> accent-pressed: #0A6A43;
-    out property <color> accent-soft: #E4F3EB;
-    out property <color> warn: #B26A00;
-    out property <color> warn-soft: #FDF1DD;
-    out property <color> danger: #C6362E;
-    out property <color> danger-hover: #B2302A;
-    out property <color> danger-pressed: #9D2A24;
-    out property <color> danger-soft: #FCEAE8;
-    out property <color> track: #E5E9E6;
-}
 
 component Button inherits Rectangle {
     in property <string> text;
@@ -161,7 +143,7 @@ export component SetupWindow inherits Window {
     property <bool> fresh: root.installed-version == "";
     property <bool> same: root.installed-version == root.version;
 
-    title: root.uninstall ? "Remove Alpha POS" : "Alpha POS Setup";
+    title: root.uninstall ? "Remove " + Product.name : Product.name + " Setup";
     width: 560px;
     height: 380px;
     background: Ink.bg;
@@ -195,15 +177,18 @@ export component SetupWindow inherits Window {
             width: 100%;
             height: 100%;
 
+            // A kit's brand band: its logo across the top.
+            if Product.band: Band { version: root.version; }
+
             VerticalLayout {
                 vertical-stretch: 1;
                 padding-left: 36px;
                 padding-right: 36px;
-                padding-top: 30px;
+                padding-top: Product.band ? 22px : 30px;
                 padding-bottom: 20px;
-                spacing: 26px;
+                spacing: Product.band ? 18px : 26px;
 
-                HorizontalLayout {
+                if !Product.band: HorizontalLayout {
                     spacing: 16px;
                     alignment: start;
                     Image {
@@ -215,7 +200,7 @@ export component SetupWindow inherits Window {
                         alignment: center;
                         spacing: 2px;
                         Text {
-                            text: "Alpha POS";
+                            text: Product.name;
                             font-size: 22px;
                             font-weight: 700;
                             color: Ink.text;
@@ -283,7 +268,7 @@ export component SetupWindow inherits Window {
                     icon: @image-url("../../../assets/icons/trash-2.svg");
                     tone: Ink.danger;
                     soft: Ink.danger-soft;
-                    title: root.busy ? "Removing Alpha POS…" : "Remove Alpha POS from this PC?";
+                    title: root.busy ? "Removing " + Product.name + "…" : "Remove " + Product.name + " from this PC?";
                     text: "The app, its shortcuts and its entry in Installed apps are removed. Settings in %APPDATA%\\AlphaPOS-Kassa stay, so a reinstall starts where this one left off.";
                 }
 
@@ -291,7 +276,7 @@ export component SetupWindow inherits Window {
                     icon: @image-url("../../../assets/icons/triangle-alert.svg");
                     tone: Ink.warn;
                     soft: Ink.warn-soft;
-                    title: "Alpha POS is open";
+                    title: Product.name + " is open";
                     text: "It has to be closed to " + (root.uninstall ? "remove it" : "install this version") + ". Finish the current order first; Setup then closes it for you.";
                 }
 
@@ -299,7 +284,7 @@ export component SetupWindow inherits Window {
                     icon: @image-url("../../../assets/icons/check.svg");
                     tone: Ink.accent;
                     soft: Ink.accent-soft;
-                    title: root.fresh || root.same ? "Alpha POS is installed" : "Alpha POS is updated";
+                    title: root.fresh || root.same ? Product.name + " is installed" : Product.name + " is updated";
                     text: "Open it from the desktop or the Start menu. Settings and the till connection are kept.";
                     small: root.notice;
                 }
@@ -308,7 +293,7 @@ export component SetupWindow inherits Window {
                     icon: @image-url("../../../assets/icons/circle-alert.svg");
                     tone: Ink.danger;
                     soft: Ink.danger-soft;
-                    title: root.uninstall ? "Alpha POS could not be removed" : "Setup could not finish";
+                    title: root.uninstall ? Product.name + " could not be removed" : "Setup could not finish";
                     text: root.message;
                     small: root.log-path == "" ? "" : "Details: " + root.log-path;
                 }
@@ -317,7 +302,7 @@ export component SetupWindow inherits Window {
                     icon: @image-url("../../../assets/icons/check.svg");
                     tone: Ink.accent;
                     soft: Ink.accent-soft;
-                    title: "Alpha POS was removed";
+                    title: Product.name + " was removed";
                     text: "Settings were kept in %APPDATA%\\AlphaPOS-Kassa.";
                     small: root.notice;
                 }
@@ -399,14 +384,14 @@ export component SetupWindow inherits Window {
                     }
                     if root.step == Step.running: Button {
                         primary: true;
-                        text: "Close Alpha POS";
+                        text: "Close " + Product.name;
                         clicked => {
                             root.close-app-and-continue();
                         }
                     }
                     if root.step == Step.done: Button {
                         primary: true;
-                        text: "Open Alpha POS";
+                        text: "Open " + Product.name;
                         clicked => {
                             root.open-app();
                         }

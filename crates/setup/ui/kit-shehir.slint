@@ -1,0 +1,64 @@
+// The installer in Şehir Cafe's colours: their logo on their green across
+// the top, green buttons, a gold line under the band.
+
+export global Product {
+    out property <string> name: "Şehir Cafe";
+    out property <bool> band: true;
+}
+
+export global Ink {
+    out property <color> bg: #FFFFFF;
+    out property <color> text: #13241F;
+    out property <color> text-2: #4F5E58;
+    out property <color> text-3: #85908A;
+    out property <color> line: #E4DCCB;
+    out property <color> field: #FBF8F1;
+    out property <color> footer: #F7F3EA;
+    out property <color> accent: #00493B;
+    out property <color> accent-hover: #00402F;
+    out property <color> accent-pressed: #00362C;
+    out property <color> accent-soft: #DDEBE4;
+    out property <color> warn: #B06A00;
+    out property <color> warn-soft: #FBEFD6;
+    out property <color> danger: #C8372F;
+    out property <color> danger-hover: #B2302A;
+    out property <color> danger-pressed: #9D2A24;
+    out property <color> danger-soft: #F9E2DF;
+    out property <color> track: #E8E1D2;
+}
+
+// Their horizontal logo on their green, the version in the corner.
+export component Band inherits Rectangle {
+    in property <string> version;
+    height: 104px;
+    background: #00493B;
+    clip: true;
+    // A soft glow behind the logo.
+    Rectangle {
+        x: 20px;
+        y: -150px;
+        width: 360px;
+        height: 360px;
+        border-radius: 180px;
+        background: @radial-gradient(circle, #0E6A55 0%, #0E6A5500 70%);
+    }
+    Image {
+        x: 32px;
+        y: (parent.height - self.height) / 2;
+        source: @image-url("../../../assets/brand/shehir/logo-horizontal-on-green.svg");
+        height: 64px;
+        width: self.height * 2582.1 / 890.4;
+    }
+    Text {
+        x: parent.width - self.width - 32px;
+        y: parent.height - self.height - 16px;
+        text: "Alpha POS " + root.version;
+        color: #A9C9BE;
+        font-size: 12px;
+    }
+    Rectangle {
+        y: parent.height - 3px;
+        height: 3px;
+        background: #FFCF78;
+    }
+}

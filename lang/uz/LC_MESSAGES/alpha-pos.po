@@ -1376,3 +1376,6 @@ msgstr "Toʻliq toʻlandi"
 
 msgid "Add as a part"
 msgstr "Qism sifatida qoʻshish"
+
+msgid "Dishes priced at 0 stay off the menu"
+msgstr "Narxi 0 boʻlgan taomlar menyuda koʻrinmaydi"
