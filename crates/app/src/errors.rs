@@ -81,6 +81,12 @@ fn by_code(code: Option<&str>) -> Option<String> {
                 tr("Oldingi soʻrov hali bajarilmoqda — biroz kuting", "Предыдущий запрос ещё выполняется — подождите", "The first request is still in progress")
             }
             "INVALID_CODE" => tr("QR kod oʻqilmadi — qayta skanerlang", "QR-код не прочитан — отсканируйте ещё раз", "The QR code could not be read"),
+            "SETTLEMENT_SYNC_INCOMPLETE" | "TENDER_ATTRIBUTION_INCOMPLETE" | "CANONICAL_SETTLEMENT_UNAVAILABLE" | "SETTLEMENT_CANONICAL_MISMATCH" => tr(
+                "Smena hisob-kitobini saqlab boʻlmadi — qayta urinib koʻring yoki Alpha POS bilan bogʻlaning",
+                "Не удалось сохранить итоги смены — попробуйте ещё раз или свяжитесь с Alpha POS",
+                "The shift's settlement could not be saved",
+            ),
+            "terminal_close_required" => tr("Bu smenani oʻz kassasida yopish kerak", "Эту смену нужно закрыть на её кассе", "Close this shift on its own till"),
             _ => return None,
         }
         .to_string(),
@@ -129,6 +135,15 @@ fn known(m: &str) -> Option<String> {
     if let Some(rest) = low.strip_prefix("this perk needs an order of at least ") {
         let a = amount(rest);
         return say(&format!("Bu imtiyoz uchun buyurtma kamida {a} boʻlishi kerak"), &format!("Для этой привилегии заказ должен быть от {a}"));
+    }
+    if low.starts_with("paid orders are missing their payment timestamp") {
+        return say("Baʼzi toʻlangan buyurtmalarda toʻlov vaqti yozilmagan — Alpha POS bilan bogʻlaning", "У части оплаченных заказов нет времени оплаты — свяжитесь с Alpha POS");
+    }
+    if low.starts_with("tender attribution is incomplete") {
+        return say("Baʼzi toʻlovlarning maʼlumoti toʻliq emas — Alpha POS bilan bogʻlaning", "Данные некоторых оплат неполные — свяжитесь с Alpha POS");
+    }
+    if low.contains("requires a count for every tender") || low.contains("missing tender counts") {
+        return say("Har bir toʻlov turi uchun sanalgan summani kiriting", "Укажите пересчитанную сумму по каждому способу оплаты");
     }
     if low.starts_with("product with id ") {
         return say("Taom topilmadi — menyuni yangilang", "Блюдо не найдено — обновите меню");
@@ -285,5 +300,17 @@ mod tests {
         crate::i18n::set_language("ru");
         assert_eq!(say(&refused(400, "Order already paid.")), "Заказ уже оплачен");
         crate::i18n::set_language("uz");
+    }
+
+    #[test]
+    fn a_shift_close_refusal_says_what_to_do() {
+        crate::i18n::set_language("uz");
+        let missing = "Paid orders are missing their payment timestamp (order ids: 12, 15); repair or re-sync their payment headers before closing the shift";
+        assert!(say(&refused(400, missing)).contains("toʻlov vaqti"));
+        let tender = "Tender attribution is incomplete (order ids: 7); repair or re-sync the payment/refund evidence before closing the shift";
+        assert!(say(&refused(400, tender)).contains("toʻliq emas"));
+        assert!(say(&refused(400, "Manager-assisted shift close is missing tender counts for: CARD, UZCARD.")).contains("sanalgan summa"));
+        let settlement = ApiError::Refused { status: 400, message: "Settlement sync incomplete".into(), code: Some("SETTLEMENT_SYNC_INCOMPLETE".into()), errors: None, details: None };
+        assert!(say(&settlement).starts_with("Smena hisob-kitobini"));
     }
 }

@@ -626,7 +626,12 @@ impl App {
     fn end_online_round(&self) {
         let printed = std::mem::take(&mut self.print.borrow_mut().online_round);
         self.print.borrow().claiming.set(false);
-        if printed > 0 {
+        // The new-order toast says more than "printed"; the receipt shows itself.
+        let ui = self.ui();
+        let toast = ui.global::<crate::Toast>();
+        let new_order = tr("Yangi buyurtma", "Новый заказ", "New order");
+        let telling_new = toast.get_shown() && toast.get_text().starts_with(new_order.as_str());
+        if printed > 0 && !telling_new {
             self.toast(&format!("{} · {printed}", tr("Telegram buyurtmalar chop etildi", "Напечатаны заказы из Telegram", "Telegram orders printed")), "good");
         }
     }

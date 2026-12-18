@@ -903,12 +903,18 @@ impl App {
             Lane::Order,
             move || match till.end_shift(&counted, &note) {
                 Ok(closed) => Ok(Some(closed)),
-                // The answer was lost on the way back: when the till has no
-                // open shift any more, this close went through.
-                Err(e) if e.is_network() => match till.current_shift() {
-                    Ok(None) => Ok(None),
-                    _ => Err(e),
-                },
+                // The answer was lost on the way back, or the till server is
+                // still totting up a long shift: once it has no open shift for
+                // this cashier, this close went through.
+                Err(e) if e.is_network() => {
+                    for _ in 0..20 {
+                        if let Ok(None) = till.current_shift() {
+                            return Ok(None);
+                        }
+                        std::thread::sleep(std::time::Duration::from_secs(3));
+                    }
+                    Err(e)
+                }
                 Err(e) => Err(e),
             },
             move |res| {
@@ -930,12 +936,20 @@ impl App {
                             }
                         }
                     }
-                    // Closed meanwhile (on another till, or by a manager).
+                    // Closed meanwhile: by an earlier try whose answer never came
+                    // (a slow till PC), on another till, or by a manager. The
+                    // cashier still gets the result and the Z report.
                     Err(ApiError::Refused { status: 404, .. }) => {
-                        v.set_close_open(false);
                         app.ui().global::<crate::Session>().set_shift_open(false);
-                        app.toast(&tr("Bu smena allaqachon yopilgan", "Эта смена уже закрыта", "This shift is already closed"), "bad");
-                        app.refresh_shift();
+                        app.toast(&tr("Bu smena allaqachon yopilgan", "Эта смена уже закрыта", "This shift is already closed"), "good");
+                        let last = app.shift.borrow().shift.clone();
+                        match last {
+                            Some(shift) => app.shift_closed(shift, cash),
+                            None => {
+                                v.set_close_open(false);
+                                app.refresh_shift();
+                            }
+                        }
                     }
                     Err(ApiError::Refused { status: 400, message, .. }) if message.to_lowercase().contains("unpaid") => {
                         app.shift.borrow_mut().step = 0;

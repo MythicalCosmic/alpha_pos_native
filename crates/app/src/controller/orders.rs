@@ -204,6 +204,17 @@ impl App {
                 self.refresh_queue_board();
                 if origin == "TELEGRAM" {
                     self.print_online_orders();
+                    // A till server before 1.0.50 lets the receipt be claimed
+                    // only two seconds after the order lands: look again then,
+                    // and once more, instead of waiting for the 45 s round.
+                    for wait in [2_600, 6_000] {
+                        let weak = Rc::downgrade(self);
+                        slint::Timer::single_shot(Duration::from_millis(wait), move || {
+                            if let Some(app) = weak.upgrade() {
+                                app.print_online_orders();
+                            }
+                        });
+                    }
                 }
             }
             LiveEvent::Courier { .. } => {}

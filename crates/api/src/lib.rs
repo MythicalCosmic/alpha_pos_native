@@ -169,6 +169,8 @@ pub struct Till {
 }
 
 const SLOW: Duration = Duration::from_secs(12);
+/// Closing a shift that ran for weeks takes a weak till PC well over SLOW.
+const CLOSE_WAIT: Duration = Duration::from_secs(120);
 
 impl Till {
     /// `base` like "http://192.168.1.20:8000"; `device` names this PC in the
@@ -482,10 +484,12 @@ impl Till {
 
     /// The orders a shift took (by its cashier, created since `from`), newest
     /// first, page by page until they are older than the shift. `paid`
-    /// picks paid or unpaid ones; cancelled orders never come back.
+    /// picks paid or unpaid ones; cancelled orders never come back. A day is
+    /// a few pages; a shift left open for weeks (Şehir's before the new till)
+    /// can be 20 000 orders, and its Z report needs all of them.
     pub fn shift_orders(&self, cashier: Option<i64>, from: i64, paid: bool) -> Result<Vec<Order>> {
         let mut all = Vec::new();
-        for page in 1..=40 {
+        for page in 1..=300 {
             let q = OrderQuery { payment_status: Some(if paid { "PAID" } else { "UNPAID" }), cashier_id: cashier, page, per_page: 100, ..Default::default() };
             let (orders, pg) = self.orders(&q)?;
             let older = orders.last().and_then(|o| o.created_at.as_deref()).and_then(time::parse).is_some_and(|t| t < from);
@@ -500,7 +504,8 @@ impl Till {
     /// The cashier's own close with a blind count per tender.
     pub fn end_shift(&self, counted: &[(String, Money)], notes: &str) -> Result<Shift> {
         let counted: serde_json::Map<String, Value> = counted.iter().map(|(m, a)| (m.clone(), json!(a.to_wire()))).collect();
-        self.send("POST", "/shifts/end", &json!({"counted": counted, "notes": notes}), None)
+        let req = self.agent.post(&self.url("/shifts/end")).config().timeout_global(Some(CLOSE_WAIT)).build();
+        noted("POST", "/shifts/end", self.finish(self.auth(req).send_json(&json!({"counted": counted, "notes": notes}))))
     }
 
     pub fn expenses(&self, shift: i64) -> Result<Vec<Expense>> {
