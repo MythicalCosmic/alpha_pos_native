@@ -6,6 +6,8 @@ import os, re, sys, glob
 
 T = {
  "Back": ("Orqaga", "Назад"),
+ "A bell on the kitchen screen for each new order": ("Har bir yangi buyurtmada oshxona ekranida qoʻngʻiroqcha", "Колокольчик на экране кухни на каждый новый заказ"),
+ "A voice announcement on the order numbers board when a number is ready": ("Raqam tayyor boʻlganda buyurtma raqamlari ekranida ovozli eʼlon", "Голосовое объявление на табло номеров, когда номер готов"),
  "Checking…": ("Tekshirilmoqda…", "Проверка…"),
  "Connect": ("Ulanish", "Подключить"),
  "Connect to the till": ("Kassa serveriga ulanish", "Подключение к серверу кассы"),

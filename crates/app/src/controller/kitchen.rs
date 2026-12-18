@@ -172,7 +172,7 @@ impl App {
                             (s.sounds && s.sound_kitchen, s.sound_volume as usize)
                         };
                         if fresh && on {
-                            crate::sound::beep(level);
+                            crate::sound::kitchen(level);
                         }
                         app.render_kitchen();
                     }

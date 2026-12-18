@@ -73,7 +73,11 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     });
     on!(app, p, on_test_sound, |app, which| {
         let level = app.settings.borrow().sound_volume as usize;
-        if which == 1 { crate::sound::beep(level) } else { crate::sound::chime(level) }
+        match which {
+            1 => crate::sound::kitchen(level),
+            2 => crate::sound::ready(level),
+            _ => crate::sound::chime(level),
+        }
     });
     on!(app, p, on_check_server, |app, text| app.change_server(&text));
     on!(app, p, on_set_device_name, |app, name| app.change(|s| s.device_name = name.trim().to_string()));

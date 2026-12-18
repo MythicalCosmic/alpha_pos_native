@@ -1379,3 +1379,9 @@ msgstr "Добавить как часть"
 
 msgid "Dishes priced at 0 stay off the menu"
 msgstr "Блюда с ценой 0 не показываются в меню"
+
+msgid "A bell on the kitchen screen for each new order"
+msgstr "Колокольчик на экране кухни на каждый новый заказ"
+
+msgid "A voice announcement on the order numbers board when a number is ready"
+msgstr "Голосовое объявление на табло номеров, когда номер готов"

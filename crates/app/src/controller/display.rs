@@ -333,7 +333,7 @@ impl App {
         {
             let s = self.settings.borrow();
             if s.sounds && s.sound_ready {
-                crate::sound::chime(s.sound_volume as usize);
+                crate::sound::ready(s.sound_volume as usize);
             }
         }
         let weak = Rc::downgrade(self);

@@ -460,7 +460,7 @@ component SoundsSection inherits VerticalLayout {
         Divider { }
         SoundRow {
             label: @tr("New order in the kitchen");
-            note: @tr("A beep on the kitchen screen for each new order");
+            note: Brand.ready-voice ? @tr("A bell on the kitchen screen for each new order") : @tr("A beep on the kitchen screen for each new order");
             on: Prefs.sound-kitchen;
             which: 1;
             toggled(v) => { Prefs.set-sound-kitchen(v); }
@@ -468,9 +468,9 @@ component SoundsSection inherits VerticalLayout {
         Divider { }
         SoundRow {
             label: @tr("Order ready on the hall screen");
-            note: @tr("A chime on the order numbers board when a number is ready");
+            note: Brand.ready-voice ? @tr("A voice announcement on the order numbers board when a number is ready") : @tr("A chime on the order numbers board when a number is ready");
             on: Prefs.sound-ready;
-            which: 0;
+            which: 2;
             toggled(v) => { Prefs.set-sound-ready(v); }
         }
         Divider { }

@@ -61,6 +61,12 @@ pub fn smart_coin() -> bool {
     LOYALTY
 }
 
+/// Who hears the recorded voice (`notifier.wav`, "your order is ready"):
+/// Şehir's customers, when a number turns ready on the hall board, while the
+/// kitchen gets a bell of its own. Smart Food keeps the voice as the
+/// kitchen's new-order sound and a chime on the board.
+pub const READY_VOICE: bool = matches!(KIT, Kit::Shehir);
+
 /// The receipt logo built into this kit (1-bit, 576 dots across); a cafe's
 /// own logo.png in the settings folder replaces it.
 pub const RECEIPT_LOGO: &[u8] = include_bytes!(env!("ALPHA_POS_RECEIPT_LOGO"));
