@@ -19,7 +19,7 @@ component NavTab inherits Pressable {
     property <color> on-bg: Theme.chrome-dark ? Theme.highlight : Theme.accent-soft;
     property <color> on-fg: Theme.chrome-dark ? Theme.text-on-highlight : Theme.accent-text;
     // The count's bubble: on a chosen gold pill it turns the frame's green.
-    property <bool> deep-badge: root.active && Theme.chrome-dark && Brand.kit == "shehir";
+    property <bool> deep-badge: root.active && Theme.chrome-dark && Brand.kit != "smartfood";
     background: root.active ? root.on-bg : (root.pressed ? Theme.chrome-2 : (root.hovered ? Theme.chrome-2.with-alpha(70%) : transparent));
     animate background { duration: Theme.quick; }
     row := HorizontalLayout {

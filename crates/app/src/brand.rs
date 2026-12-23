@@ -3,6 +3,7 @@
 //!
 //!   tools/build-installer.sh                              Smart Food (the default)
 //!   ALPHA_POS_BRAND_KIT=shehir tools/build-installer.sh   Şehir Cafe
+//!   ALPHA_POS_BRAND_KIT=sultan tools/build-installer.sh   Sultan Tandir
 //!
 //! A kit is everything that makes the till that cafe's: its name, logo (the
 //! screens, the splash, the receipts, the installer), colours and looks, its
@@ -25,11 +26,13 @@
 pub enum Kit {
     SmartFood,
     Shehir,
+    Sultan,
 }
 
 /// The kit this build was made with (build.rs checked the name).
 pub const KIT: Kit = match env!("ALPHA_POS_KIT").as_bytes() {
     b"shehir" => Kit::Shehir,
+    b"sultan" => Kit::Sultan,
     _ => Kit::SmartFood,
 };
 
@@ -38,6 +41,7 @@ pub const NAME: &str = match option_env!("ALPHA_POS_BRAND") {
     Some(name) => name,
     None => match KIT {
         Kit::Shehir => "Şehir Cafe",
+        Kit::Sultan => "Sultan Tandir",
         Kit::SmartFood => "Smart Food",
     },
 };
@@ -48,6 +52,8 @@ pub const UPDATE_URL: &str = match option_env!("ALPHA_POS_UPDATE_URL") {
     None => match KIT {
         // Şehir Cafe has no update channel yet: a new version is installed by hand.
         Kit::Shehir => "",
+        // Sultan Tandir (Istanbul) has none either.
+        Kit::Sultan => "",
         Kit::SmartFood => "https://pos.smartfood.work/alpha-pos/updates/manifest.json",
     },
 };
@@ -64,7 +70,8 @@ pub fn smart_coin() -> bool {
 /// Who hears the recorded voice (`notifier.wav`, "your order is ready"):
 /// Şehir's customers, when a number turns ready on the hall board, while the
 /// kitchen gets a bell of its own. Smart Food keeps the voice as the
-/// kitchen's new-order sound and a chime on the board.
+/// kitchen's new-order sound and a chime on the board; so does Sultan Tandir
+/// (the voice is Uzbek, the cafe is in Istanbul).
 pub const READY_VOICE: bool = matches!(KIT, Kit::Shehir);
 
 /// The receipt logo built into this kit (1-bit, 576 dots across); a cafe's
@@ -75,6 +82,7 @@ pub const RECEIPT_LOGO: &[u8] = include_bytes!(env!("ALPHA_POS_RECEIPT_LOGO"));
 pub fn receipt_logo_owner() -> &'static str {
     match KIT {
         Kit::Shehir => "Şehir Cafe",
+        Kit::Sultan => "Sultan Tandir",
         Kit::SmartFood => "Smart Food",
     }
 }
@@ -88,7 +96,7 @@ pub fn receipt_thanks() -> &'static str {
 
 pub fn receipt_footer() -> &'static str {
     match KIT {
-        Kit::Shehir => "",
+        Kit::Shehir | Kit::Sultan => "",
         Kit::SmartFood => "FIKR BILDIRISH UCHUN TEL: +998 90 205 50 80",
     }
 }
@@ -102,7 +110,10 @@ pub fn clean_foreign(s: &mut crate::config::Settings) {
     }
     let foreign = |text: &str| {
         let t = text.to_lowercase();
-        t.contains("smartfood") || t.contains("smart food") || t.contains("smart coin") || t.contains("205 50 80")
+        let smart_food = t.contains("smartfood") || t.contains("smart food") || t.contains("smart coin") || t.contains("205 50 80");
+        // Şehir Cafe's, in any other cafe's build.
+        let shehir = KIT != Kit::Shehir && (t.contains("şehir") || t.contains("shehir") || t.contains("sehir cafe"));
+        smart_food || shehir
     };
     if foreign(&s.update_url) {
         log::warn!("settings carried another cafe's update channel: cleared");
@@ -139,9 +150,38 @@ mod tests {
                 assert!(!UPDATE_URL.contains("smartfood"));
                 assert!(!receipt_footer().contains("205 50 80"));
             }
+            Kit::Sultan => {
+                assert!(!LOYALTY, "Sultan Tandir has no Smart Coin");
+                assert!(UPDATE_URL.is_empty());
+                assert_eq!(receipt_footer(), "");
+                assert!(!READY_VOICE);
+            }
             Kit::SmartFood => assert!(UPDATE_URL.is_empty() || UPDATE_URL.starts_with("https://")),
         }
         // The built-in receipt logo is a PNG.
         assert!(RECEIPT_LOGO.starts_with(b"\x89PNG"));
+    }
+
+    #[test]
+    fn another_cafes_settings_are_cleaned() {
+        let mut s = crate::config::Settings::default();
+        s.receipt.title = "Şehir Cafe".into();
+        s.receipt.footer = "FIKR BILDIRISH UCHUN TEL: +998 90 205 50 80".into();
+        s.update_url = "https://pos.smartfood.work/alpha-pos/updates/manifest.json".into();
+        clean_foreign(&mut s);
+        match KIT {
+            Kit::Sultan => {
+                assert_eq!(s.receipt.title, "Sultan Tandir");
+                assert_eq!(s.receipt.footer, "");
+                assert_eq!(s.update_url, "");
+            }
+            Kit::Shehir => {
+                // Its own name stays; Smart Food's phone and channel go.
+                assert_eq!(s.receipt.title, "Şehir Cafe");
+                assert_eq!(s.receipt.footer, "");
+                assert_eq!(s.update_url, "");
+            }
+            Kit::SmartFood => assert_eq!(s.receipt.title, "Şehir Cafe"),
+        }
     }
 }

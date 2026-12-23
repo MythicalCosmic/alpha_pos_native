@@ -1385,3 +1385,6 @@ msgstr "Har bir yangi buyurtmada oshxona ekranida qoʻngʻiroqcha"
 
 msgid "A voice announcement on the order numbers board when a number is ready"
 msgstr "Raqam tayyor boʻlganda buyurtma raqamlari ekranida ovozli eʼlon"
+
+msgid "by Alpha POS"
+msgstr "Alpha POS tomonidan"

@@ -1,0 +1,435 @@
+// Sultan Tandir's brand kit (ALPHA_POS_BRAND_KIT=sultan): a bakery in
+// Istanbul (non and samsa). Their round badge (assets/brand/sultan, cut from
+// their logo by tools/make-sultan-kit.py) on light cream paper, their
+// chocolate and gold as accents, and a quiet "by Alpha POS" under the logo.
+// Exports the same names as every kit (see smartfood.slint).
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Login, Session, Display, Prefs } from "../state.slint";
+import { Pressable } from "../components/basics.slint";
+
+export global Brand {
+    out property <string> kit: "sultan";
+    // Sultan Tandir has no loyalty programme: no Smart Coin anywhere.
+    out property <bool> loyalty: false;
+    out property <bool> splash: false;
+    out property <bool> mirror-cover: true;
+    out property <bool> gate-logo: true;
+    out property <bool> status-mark: true;
+    // The recorded voice is Uzbek and the cafe is in Istanbul: the board chimes.
+    out property <bool> ready-voice: false;
+    out property <image> app-icon: @image-url("../../assets/brand/sultan/app-icon.png");
+    out property <string> window-title: "Sultan Tandir";
+}
+
+// Their colours, from the logo.
+global Sultan {
+    out property <color> choc: #2A1A10;
+    out property <color> choc-hi: #4A2E1A;
+    out property <color> crust: #6B3F1D;
+    out property <color> gold: #D9A441;
+    out property <color> gold-deep: #B07F25;
+    out property <color> cream: #F6EBD9;
+    out property <color> paper: #FBF6EE;
+    // Quiet text on the cream.
+    out property <color> muted: #7A6656;
+    // The brand panel: cream by day, near-black brown at night.
+    out property <color> panel: Theme.dark ? #1A100A : #F6EBD9;
+    out property <color> on-panel: Theme.dark ? #FFFFFF : #2A1A10;
+    out property <color> on-panel-2: Theme.dark ? #BBA58C : #7A6656;
+}
+
+global Art {
+    // The badge, cut round: 640 px for big places, 128 px for small ones.
+    out property <image> badge: @image-url("../../assets/brand/sultan/badge-640.png");
+    out property <image> badge-small: @image-url("../../assets/brand/sultan/badge-128.png");
+}
+
+// A soft round glow.
+component Glow inherits Rectangle {
+    in property <color> tone: Sultan.gold;
+    in property <float> strength: 0.16;
+    border-radius: self.width / 2;
+    background: @radial-gradient(circle, root.tone.with-alpha(root.strength) 0%, root.tone.with-alpha(root.strength * 0.45) 32%, root.tone.with-alpha(0) 70%);
+}
+
+// Their round badge (width given), the small picture for small sizes.
+component Badge inherits Image {
+    in property <length> size: 64px;
+    source: root.size <= 128px ? Art.badge-small : Art.badge;
+    width: root.size;
+    height: root.size;
+    image-fit: contain;
+}
+
+// The line under their logo.
+component ByAlpha inherits Text {
+    text: @tr("by Alpha POS");
+    font-size: Theme.fs-small;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    horizontal-alignment: center;
+}
+
+// The brand on the top bar: the badge, and their name where it fits.
+export component TopBarBrand inherits HorizontalLayout {
+    in property <length> bar-width;
+    in property <float> cs: 1;
+    horizontal-stretch: 0;
+    spacing: 10px * Theme.density;
+    VerticalLayout {
+        alignment: center;
+        Badge { size: 42px * Theme.density; }
+    }
+    if root.bar-width >= 1560px * root.cs: VerticalLayout {
+        alignment: center;
+        spacing: 0px;
+        Text { text: "Sultan Tandir"; color: Theme.on-chrome; font-size: Theme.fs-body + 1px; font-weight: 800; }
+        Text { text: @tr("by Alpha POS"); color: Theme.on-chrome-2; font-size: Theme.fs-caption; font-weight: 600; }
+    }
+}
+
+// The sign-in screens' brand panel: their badge on cream paper, "by Alpha
+// POS" under it, the time, the till this PC talks to at the foot.
+export component LoginBrandPanel inherits Rectangle {
+    background: Sultan.panel;
+    clip: true;
+    property <length> lw: min(self.width * 0.62, 290px * Theme.density, self.height * 0.36);
+    property <length> lx: (self.width - self.lw) / 2;
+    property <length> ly: max(28px * Theme.density, self.height * 0.09);
+    // Warmth rising from the corner, and the glow round the badge.
+    Glow {
+        x: -self.width * 0.35;
+        y: root.height - self.height * 0.62;
+        width: max(root.width * 1.3, 420px);
+        height: self.width;
+        strength: Theme.dark ? 0.10 : 0.22;
+    }
+    Glow {
+        x: root.lx + root.lw / 2 - self.width / 2;
+        y: root.ly + root.lw / 2 - self.height / 2;
+        width: root.lw * 1.5;
+        height: self.width;
+        strength: Theme.dark ? 0.22 : 0.35;
+    }
+    Badge { x: root.lx; y: root.ly; size: root.lw; }
+    ByAlpha {
+        x: 0px;
+        y: root.ly + root.lw + 12px * Theme.density;
+        width: root.width;
+        color: Sultan.on-panel-2;
+    }
+    VerticalLayout {
+        y: root.ly + root.lw + 46px * Theme.density;
+        height: root.height - self.y;
+        padding-left: 28px * Theme.density;
+        padding-right: 28px * Theme.density;
+        padding-bottom: 22px * Theme.density;
+        spacing: 4px * Theme.density;
+        Text { text: Session.clock; color: Sultan.on-panel; font-size: Theme.fs-hero * 1.45; font-weight: 800; horizontal-alignment: center; }
+        Text { text: Session.date; color: Sultan.on-panel-2; font-size: Theme.fs-title + 1px; font-weight: 600; horizontal-alignment: center; }
+        Rectangle { vertical-stretch: 1; }
+        // The till this PC talks to; a tap changes it.
+        HorizontalLayout {
+            alignment: center;
+            Pressable {
+                height: 40px * Theme.density;
+                width: addr.preferred-width + 28px;
+                border-radius: self.height / 2;
+                background: Theme.dark
+                    ? (self.pressed ? #FFFFFF33 : (self.hovered ? #FFFFFF26 : #FFFFFF1A))
+                    : (self.pressed ? #2A1A1026 : (self.hovered ? #2A1A101C : #FFFFFFB0));
+                border-width: 1px;
+                border-color: Theme.dark ? #FFFFFF26 : #2A1A1026;
+                clicked => { Login.open-connect(); }
+                addr := HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 9px;
+                    Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 5px;
+                        background: Login.server-state == "fail" ? #E0473C : (Login.server-state == "ok" ? #1FA864 : Sultan.on-panel-2);
+                    }
+                    Text { text: Login.server; color: Sultan.on-panel; font-size: Theme.fs-small; font-weight: 600; vertical-alignment: center; }
+                }
+            }
+        }
+        Text { text: "Alpha POS " + Login.version; color: Sultan.on-panel-2.with-alpha(80%); font-size: Theme.fs-caption; horizontal-alignment: center; }
+    }
+}
+
+// Settings → About: whose till this is.
+export component AboutBrand inherits HorizontalLayout {
+    spacing: 16px;
+    Badge { size: 72px; }
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        Text { text: "Sultan Tandir"; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; }
+        Text { text: @tr("Cashier till") + " · " + @tr("by Alpha POS") + " · " + Prefs.version; color: Theme.text-3; font-size: Theme.fs-body; }
+    }
+}
+
+// Over the licence gate: their badge, quietly, and who made the till.
+export component GateLogo inherits VerticalLayout {
+    alignment: center;
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: center;
+        Badge { size: 150px; }
+    }
+    ByAlpha { color: Theme.text-3; }
+}
+
+// Beside the title of Settings → Status (the page sent to support): whose till.
+export component StatusMark inherits HorizontalLayout {
+    padding-right: 14px;
+    VerticalLayout {
+        alignment: center;
+        Badge { size: 50px; }
+    }
+}
+
+// The start-up splash (Brand.splash): none in this kit.
+export component SplashScreen inherits Rectangle { }
+
+// --- The customer display -----------------------------------------------------
+
+// The mirror's head while an order is built: their badge, name and the clock.
+export component DisplayBrand inherits HorizontalLayout {
+    spacing: 14px;
+    Badge { size: 64px; }
+    VerticalLayout {
+        alignment: center;
+        spacing: 0px;
+        Text { text: Display.brand; color: Theme.text; font-size: 30px; font-weight: 800; }
+        Text { text: @tr("by Alpha POS"); color: Theme.text-3; font-size: 15px; font-weight: 600; }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    VerticalLayout {
+        alignment: center;
+        Text { text: Display.clock; color: Theme.text-3; font-size: 24px; font-weight: 700; }
+    }
+}
+
+// Under the cover (MirrorCover shows the welcome and the thanks).
+export component DisplayIdle inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    Text { text: @tr("Welcome!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+}
+
+export component DisplayThanks inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    Text { text: @tr("Thank you!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+}
+
+// The receipt's QR, offered on the mirror with its caption.
+export component DisplayJoin inherits Rectangle {
+    border-radius: 26px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.line;
+    height: 220px;
+    HorizontalLayout {
+        padding: 22px;
+        spacing: 20px;
+        Rectangle {
+            width: 176px;
+            border-radius: 16px;
+            background: #FFFFFF;
+            border-width: 1px;
+            border-color: Theme.line;
+            Image { source: Display.join-qr; width: 156px; height: 156px; image-rendering: pixelated; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            Badge { size: 48px; }
+            Text { text: Display.join-text; color: Theme.text; font-size: 20px; font-weight: 650; wrap: word-wrap; }
+        }
+    }
+}
+
+// Their own full-screen welcome (nobody ordering yet) and thanks (paid) on
+// the customer's screen: their badge on cream paper.
+export component MirrorCover inherits Rectangle {
+    background: Sultan.panel;
+    clip: true;
+    property <bool> paid: Display.state == "paid";
+    property <length> lw: min(self.width * 0.3, self.height * 0.44, 460px);
+    Glow {
+        x: root.width / 2 - self.width / 2;
+        y: root.height * 0.42 - self.height / 2;
+        width: max(root.width, root.height) * 1.0;
+        height: self.width;
+        strength: Theme.dark ? 0.12 : 0.30;
+    }
+    // The clock, top right.
+    Text {
+        x: root.width - self.width - 40px;
+        y: 30px;
+        text: Display.clock;
+        color: Sultan.on-panel-2;
+        font-size: 28px;
+        font-weight: 700;
+    }
+    if !root.paid: VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+        // Room under it for the QR card.
+        padding-bottom: Display.join-text != "" ? 170px : 0px;
+        HorizontalLayout {
+            alignment: center;
+            Badge { size: root.lw; }
+        }
+        Text { text: @tr("by Alpha POS"); color: Sultan.on-panel-2; font-size: 17px; font-weight: 600; horizontal-alignment: center; }
+        Rectangle { height: 4px; }
+        Text { text: @tr("Welcome!"); color: Sultan.on-panel; font-size: 46px; font-weight: 800; horizontal-alignment: center; }
+        Text { text: @tr("Your order will show up here"); color: Sultan.on-panel-2; font-size: 24px; horizontal-alignment: center; }
+    }
+    // The receipt's QR, if there is one, in the corner.
+    if !root.paid && Display.join-text != "": Rectangle {
+        x: root.width - self.width - 36px;
+        y: root.height - self.height - 36px;
+        width: 420px;
+        height: 168px;
+        border-radius: 22px;
+        background: #FFFFFF;
+        border-width: 1px;
+        border-color: #2A1A101F;
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 16px;
+            Image { source: Display.join-qr; width: 136px; height: 136px; image-rendering: pixelated; }
+            VerticalLayout {
+                alignment: center;
+                Text { text: Display.join-text; color: Sultan.choc; font-size: 20px; font-weight: 700; wrap: word-wrap; }
+            }
+        }
+    }
+    if root.paid: VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 108px;
+                height: 108px;
+                border-radius: 54px;
+                background: Sultan.gold.with-alpha(18%);
+                border-width: 3px;
+                border-color: Sultan.gold-deep;
+                Image { source: Icons.check; colorize: Sultan.gold-deep; width: 56px; height: 56px; }
+            }
+        }
+        Text { text: @tr("Thank you!"); color: Sultan.on-panel; font-size: 64px; font-weight: 800; horizontal-alignment: center; }
+        Text { text: @tr("Your order number"); color: Sultan.on-panel-2; font-size: 28px; font-weight: 600; horizontal-alignment: center; }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                height: 150px;
+                width: max(220px, number.preferred-width + 90px);
+                border-radius: 30px;
+                background: Sultan.choc;
+                number := Text { text: Display.paid-number; color: Sultan.gold; font-size: 108px; font-weight: 900; }
+            }
+        }
+        if Display.paid-change != "": Text {
+            text: @tr("Change") + ": " + Display.paid-change;
+            color: Theme.dark ? Sultan.gold : Sultan.crust;
+            font-size: 34px;
+            font-weight: 800;
+            horizontal-alignment: center;
+        }
+    }
+    // Their badge, small, at the foot while the thanks shows.
+    if root.paid: HorizontalLayout {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 28px;
+        width: self.preferred-width;
+        height: 64px;
+        spacing: 12px;
+        Badge { size: 64px; }
+        VerticalLayout {
+            alignment: center;
+            Text { text: "Sultan Tandir"; color: Sultan.on-panel; font-size: 22px; font-weight: 800; }
+            Text { text: @tr("by Alpha POS"); color: Sultan.on-panel-2; font-size: 14px; font-weight: 600; }
+        }
+    }
+}
+
+// --- The hall board -------------------------------------------------------------
+
+// Their chocolate and gold on the hall board.
+export global Board {
+    out property <color> brand: #2A1A10;
+    out property <color> brand-light: #4A2E1A;
+    out property <color> ready-bg: #FBF4E8;
+    out property <color> ready: #2A1A10;
+    out property <color> ready-dark: #1A100A;
+    out property <color> header: #ffffff;
+    out property <color> number: #6B3F1D;
+    // A ready number wears a gold ring.
+    out property <color> ready-ring: #D9A441;
+}
+
+// Their name across the top, in their gold.
+export component BoardTitle inherits Text {
+    text: Display.brand-upper;
+    color: #E9C27A;
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    horizontal-alignment: center;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// While nobody is signed in on this till: their badge, welcoming.
+export component BoardWelcome inherits VerticalLayout {
+    alignment: center;
+    spacing: 16px;
+    HorizontalLayout {
+        alignment: center;
+        Badge { size: min(root.width * 0.26, 380px); }
+    }
+    Text { text: @tr("by Alpha POS"); color: Board.header.with-alpha(60%); font-size: 17px; font-weight: 600; horizontal-alignment: center; }
+    Rectangle { height: 6px; }
+    Text { text: @tr("Welcome"); color: Board.header.with-alpha(92%); font-size: 32px; font-weight: 600; horizontal-alignment: center; }
+    Text { text: @tr("Getting ready…"); color: Board.header.with-alpha(60%); font-size: 19px; horizontal-alignment: center; }
+}
+
+// A number that just became ready: gold on their chocolate, for the whole hall.
+export component BoardTakeover inherits Rectangle {
+    background: Board.brand;
+    Glow {
+        x: root.width / 2 - self.width / 2;
+        y: root.height / 2 - self.height / 2;
+        width: max(root.width, root.height) * 1.1;
+        height: self.width;
+        strength: 0.22;
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 26px;
+        HorizontalLayout {
+            alignment: center;
+            Badge { size: 110px; }
+        }
+        Text { text: @tr("ORDER READY!"); color: #FFFFFFE6; font-size: 48px; font-weight: 700; letter-spacing: 8px; horizontal-alignment: center; }
+        Text {
+            text: Display.takeover;
+            color: Sultan.gold;
+            font-size: root.width >= 1920px ? 420px : root.width <= 1024px ? 180px : root.width <= 1280px ? 224px : 300px;
+            font-weight: 900;
+            horizontal-alignment: center;
+        }
+        Text { text: @tr("Please collect your order!"); color: #FFFFFFCC; font-size: 29px; font-weight: 500; letter-spacing: 2px; horizontal-alignment: center; }
+    }
+}

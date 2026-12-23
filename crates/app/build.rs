@@ -1,7 +1,7 @@
 use std::path::Path;
 
 /// The brand kits this till can be built as (crates/app/src/brand.rs).
-const KITS: [&str; 2] = ["smartfood", "shehir"];
+const KITS: [&str; 3] = ["smartfood", "shehir", "sultan"];
 
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -25,6 +25,7 @@ fn main() {
     // The receipt logo built into this kit (a cafe's own logo.png replaces it).
     let receipt_logo = match kit.as_str() {
         "shehir" => root.join("assets/brand/shehir/receipt-logo.png"),
+        "sultan" => root.join("assets/brand/sultan/receipt-logo.png"),
         _ => root.join("assets/brand/receipt-logo.png"),
     };
     println!("cargo:rerun-if-changed={}", receipt_logo.display());
@@ -53,6 +54,7 @@ fn windows_resources(root: &Path, kit: &str) {
     // ASCII only: llvm-windres reads these strings as code page 1252.
     let (icon, product, description) = match kit {
         "shehir" => (root.join("assets/brand/shehir/shehir.ico"), "Sehir Cafe", "Sehir Cafe - Alpha POS"),
+        "sultan" => (root.join("assets/brand/sultan/sultan.ico"), "Sultan Tandir", "Sultan Tandir - Alpha POS"),
         _ => (root.join("assets/brand/alpha-pos.ico"), "Alpha POS", "Alpha POS"),
     };
     println!("cargo:rerun-if-changed={}", icon.display());

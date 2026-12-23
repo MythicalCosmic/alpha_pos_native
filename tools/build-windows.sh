@@ -3,6 +3,7 @@
 #
 #   tools/build-windows.sh                              -> dist/windows/alpha-pos.exe
 #   ALPHA_POS_BRAND_KIT=shehir tools/build-windows.sh   -> dist/windows/shehir/alpha-pos.exe
+#   ALPHA_POS_BRAND_KIT=sultan tools/build-windows.sh   -> dist/windows/sultan/alpha-pos.exe
 #
 # ALPHA_POS_BRAND_KIT picks the cafe's brand kit (crates/app/src/brand.rs);
 # without it the build is Smart Food's.

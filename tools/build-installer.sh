@@ -3,6 +3,7 @@
 #
 #   tools/build-installer.sh                              -> dist/windows/AlphaPOS-Setup-<version>.exe
 #   ALPHA_POS_BRAND_KIT=shehir tools/build-installer.sh   -> dist/windows/SehirCafe-AlphaPOS-Setup-<version>.exe
+#   ALPHA_POS_BRAND_KIT=sultan tools/build-installer.sh   -> dist/windows/SultanTandir-AlphaPOS-Setup-<version>.exe
 #
 # Runs tools/build-windows.sh for the app exe, then builds crates/setup (its
 # own workspace, see its Cargo.toml) with that exe inside, for the same target
@@ -20,7 +21,8 @@ kit=${ALPHA_POS_BRAND_KIT:-smartfood}
 case "$kit" in
     smartfood) name=AlphaPOS-Setup ;;
     shehir) name=SehirCafe-AlphaPOS-Setup ;;
-    *) echo "build-installer: ALPHA_POS_BRAND_KIT=$kit is not a brand kit (smartfood, shehir)" >&2; exit 1 ;;
+    sultan) name=SultanTandir-AlphaPOS-Setup ;;
+    *) echo "build-installer: ALPHA_POS_BRAND_KIT=$kit is not a brand kit (smartfood, shehir, sultan)" >&2; exit 1 ;;
 esac
 # Where build-windows.sh put the kit's exe; the installer lands in dist/windows.
 exe_dir=dist/windows

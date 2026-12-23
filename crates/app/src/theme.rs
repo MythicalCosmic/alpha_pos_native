@@ -51,6 +51,8 @@ impl Look {
 pub const ACCENTS: [u32; 8] = match crate::brand::KIT {
     // Şehir Cafe: their green first; never Smart Food's orange.
     crate::brand::Kit::Shehir => [0x1E7B4F, 0x1F7A8C, 0x2F6BDB, 0x7A5AC8, 0xB23A48, 0x8A5A3C, 0xB7791F, 0x3C4655],
+    // Sultan Tandir: their bread-crust brown first.
+    crate::brand::Kit::Sultan => [0x6B3F1D, 0x1F7A8C, 0x2F6BDB, 0x7A5AC8, 0xB23A48, 0x2E7D4F, 0xB7791F, 0x3C4655],
     crate::brand::Kit::SmartFood => [0x0E8655, 0xC94C00, 0x2F6BDB, 0x7A5AC8, 0xD23B3B, 0x1F9AA0, 0xC08A00, 0x3C4655],
 };
 
@@ -278,6 +280,96 @@ const SHEHIR_NIGHT: Palette = Palette {
 const SHEHIR_LIGHT: Palette =
     Palette { chrome: 0xFFFDF8, chrome_2: 0xF2ECDF, on_chrome: 0x13241F, on_chrome_2: 0x5A6962, ..SHEHIR_DAY };
 
+// Sultan Tandir (ALPHA_POS_BRAND_KIT=sultan): the deep chocolate of their
+// badge's frame around cream paper, a bread-crust brown for the one main
+// action and their gold for what is chosen on the frame. Colours from their
+// logo: chocolate #2A1A10, gold #D9A441, cream #F6EBD9.
+const SULTAN_DAY: Palette = Palette {
+    dark: false,
+    canvas: 0xF7F0E4,
+    sunken: 0xEFE5D4,
+    surface: 0xFFFFFF,
+    raised: 0xFFFFFF,
+    scrim: 0x1A100999,
+    line: 0xE9DDC9,
+    line_strong: 0xD7C7AD,
+    text: 0x24170E,
+    text_2: 0x5C4A3C,
+    text_3: 0x8E7C6C,
+    ink: 0x2A1A10,
+    ink_2: 0x3D2717,
+    text_on_ink: 0xFFFFFF,
+    chrome: 0x2A1A10,
+    chrome_2: 0x3E2818,
+    on_chrome: 0xFFFFFF,
+    on_chrome_2: 0xCDB89E,
+    accent: 0x6B3F1D,
+    accent_pressed: 0x553116,
+    accent_soft: 0xF3E6D6,
+    accent_text: 0x7A4720,
+    text_on_accent: 0xFFFFFF,
+    highlight: 0xD9A441,
+    highlight_soft: 0xFBEFD5,
+    text_on_highlight: 0x2A1A10,
+    success: 0x1A8752,
+    success_soft: 0xDBF0E3,
+    warning: 0xB06A00,
+    warning_soft: 0xFBEFD6,
+    danger: 0xC8372F,
+    danger_soft: 0xF9E2DF,
+    info: 0x2F6BDB,
+    info_soft: 0xE2EBFC,
+    // No Smart Coin here: these mark priority orders, in their gold.
+    coin: 0xC08A2E,
+    coin_soft: 0xFBEFD5,
+    shadow: 0x2A1A1014,
+};
+
+// Night: a near-black brown, the main action in their gold.
+const SULTAN_NIGHT: Palette = Palette {
+    dark: true,
+    canvas: 0x15100C,
+    sunken: 0x0E0A07,
+    surface: 0x1E1712,
+    raised: 0x261D17,
+    scrim: 0x000000A6,
+    line: 0x33281F,
+    line_strong: 0x463729,
+    text: 0xF4EDE4,
+    text_2: 0xBFAE9C,
+    text_3: 0x8A7A6A,
+    ink: 0x3A2A1D,
+    ink_2: 0x4A3626,
+    text_on_ink: 0xFFFFFF,
+    chrome: 0x1A100A,
+    chrome_2: 0x2E2016,
+    on_chrome: 0xFFFFFF,
+    on_chrome_2: 0xBBA58C,
+    accent: 0xD9A441,
+    accent_pressed: 0xC4902F,
+    accent_soft: 0x3A2E1A,
+    accent_text: 0xE8BC66,
+    text_on_accent: 0x2A1A10,
+    highlight: 0xD9A441,
+    highlight_soft: 0x3A2E1A,
+    text_on_highlight: 0x2A1A10,
+    success: 0x2DB67A,
+    success_soft: 0x123528,
+    warning: 0xE5A23A,
+    warning_soft: 0x3A2C14,
+    danger: 0xF26464,
+    danger_soft: 0x3A1A1C,
+    info: 0x6EA2FF,
+    info_soft: 0x17243D,
+    coin: 0xF0B84A,
+    coin_soft: 0x3A2E0A,
+    shadow: 0x00000066,
+};
+
+// Light (their default): the same paper in a light frame.
+const SULTAN_LIGHT: Palette =
+    Palette { chrome: 0xFFFDF8, chrome_2: 0xF3EADB, on_chrome: 0x24170E, on_chrome_2: 0x6A5848, ..SULTAN_DAY };
+
 /// The palette of a look (Auto must be resolved first with `Look::at`), in
 /// this build's brand kit.
 pub fn palette(look: Look) -> Palette {
@@ -285,6 +377,9 @@ pub fn palette(look: Look) -> Palette {
         (crate::brand::Kit::Shehir, Look::Night) => SHEHIR_NIGHT,
         (crate::brand::Kit::Shehir, Look::Saffron) => SHEHIR_LIGHT,
         (crate::brand::Kit::Shehir, Look::Day | Look::Auto) => SHEHIR_DAY,
+        (crate::brand::Kit::Sultan, Look::Night) => SULTAN_NIGHT,
+        (crate::brand::Kit::Sultan, Look::Saffron) => SULTAN_LIGHT,
+        (crate::brand::Kit::Sultan, Look::Day | Look::Auto) => SULTAN_DAY,
         (crate::brand::Kit::SmartFood, Look::Night) => NIGHT,
         (crate::brand::Kit::SmartFood, Look::Saffron) => SAFFRON,
         (crate::brand::Kit::SmartFood, Look::Day | Look::Auto) => DAY,
@@ -468,7 +563,7 @@ mod tests {
 
     #[test]
     fn every_look_reads_well() {
-        for p in [DAY, NIGHT, SAFFRON, SHEHIR_DAY, SHEHIR_NIGHT, SHEHIR_LIGHT] {
+        for p in [DAY, NIGHT, SAFFRON, SHEHIR_DAY, SHEHIR_NIGHT, SHEHIR_LIGHT, SULTAN_DAY, SULTAN_NIGHT, SULTAN_LIGHT] {
             assert!(contrast(p.text, p.surface) >= 7.0, "text on a card");
             assert!(contrast(p.text_2, p.surface) >= 4.5, "secondary text on a card");
             assert!(contrast(p.text_on_accent, p.accent) >= 4.5, "the main button");
@@ -479,6 +574,9 @@ mod tests {
         // Şehir's gold stands out on its green frame, by day and by night.
         assert!(contrast(SHEHIR_DAY.highlight, SHEHIR_DAY.chrome) >= 7.0);
         assert!(contrast(SHEHIR_NIGHT.highlight, SHEHIR_NIGHT.chrome) >= 7.0);
+        // Sultan's gold on its chocolate frame.
+        assert!(contrast(SULTAN_DAY.highlight, SULTAN_DAY.chrome) >= 7.0);
+        assert!(contrast(SULTAN_NIGHT.highlight, SULTAN_NIGHT.chrome) >= 7.0);
     }
 
     #[test]

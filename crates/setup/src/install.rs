@@ -21,6 +21,7 @@ pub const APP_NAME: &str = "Alpha POS";
 /// A cafe's own build names its till after the cafe (crates/setup/build.rs).
 pub const DISPLAY_NAME: &str = match env!("ALPHA_POS_KIT").as_bytes() {
     b"shehir" => "Şehir Cafe Kassa",
+    b"sultan" => "Sultan Tandir Kassa",
     _ => "Alpha POS Kassa",
 };
 pub const APP_EXE: &str = "alpha-pos.exe";

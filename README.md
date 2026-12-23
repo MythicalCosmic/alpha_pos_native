@@ -124,6 +124,7 @@ Smart Food's, exactly as before.
 ```sh
 tools/build-installer.sh                              # Smart Food: dist/windows/AlphaPOS-Setup-<version>.exe
 ALPHA_POS_BRAND_KIT=shehir tools/build-installer.sh   # Şehir Cafe: dist/windows/SehirCafe-AlphaPOS-Setup-<version>.exe
+ALPHA_POS_BRAND_KIT=sultan tools/build-installer.sh   # Sultan Tandir: dist/windows/SultanTandir-AlphaPOS-Setup-<version>.exe
 ALPHA_POS_BRAND_KIT=shehir CARGO_TARGET_DIR=target/shehir cargo build -p alpha-pos   # Şehir, for development
 ```
 
@@ -133,9 +134,11 @@ A kit is everything that makes the till that cafe's:
   and the hall board, the licence gate and Settings → About, and a start-up
   splash (Şehir: their logo builds itself, then hands over to the sign-in);
 - its pictures: `assets/brand/<kit>/` (Şehir's from their brand kit with
-  `tools/make-shehir-kit.py`), the receipt logo and the exe icon among them;
+  `tools/make-shehir-kit.py`, Sultan Tandir's round badge, icon and 1-bit
+  receipt name from their logo with `tools/make-sultan-kit.py`), the receipt
+  logo and the exe icon among them;
 - its colours and looks (`theme::palette`), its name, its update channel
-  (Şehir: none) and whether it runs Smart Coin (only Smart Food: elsewhere no
+  (Şehir, Sultan: none) and whether it runs Smart Coin (only Smart Food: elsewhere no
   member, coin or gift appears and the till is never asked about them);
 - its installer (`crates/setup/ui/kit-<kit>.slint`): name, colours, icon.
 

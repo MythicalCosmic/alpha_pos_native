@@ -1,0 +1,73 @@
+// The installer in Sultan Tandir's colours: their round badge on their
+// chocolate across the top, brown buttons, a gold line under the band.
+
+export global Product {
+    out property <string> name: "Sultan Tandir";
+    out property <bool> band: true;
+}
+
+export global Ink {
+    out property <color> bg: #FFFFFF;
+    out property <color> text: #24170E;
+    out property <color> text-2: #5C4A3C;
+    out property <color> text-3: #8E7C6C;
+    out property <color> line: #E9DDC9;
+    out property <color> field: #FBF6EE;
+    out property <color> footer: #F7F0E4;
+    out property <color> accent: #6B3F1D;
+    out property <color> accent-hover: #5F3719;
+    out property <color> accent-pressed: #553116;
+    out property <color> accent-soft: #F3E6D6;
+    out property <color> warn: #B06A00;
+    out property <color> warn-soft: #FBEFD6;
+    out property <color> danger: #C8372F;
+    out property <color> danger-hover: #B2302A;
+    out property <color> danger-pressed: #9D2A24;
+    out property <color> danger-soft: #F9E2DF;
+    out property <color> track: #EDE3D3;
+}
+
+// Their badge and name on their chocolate, the version in the corner.
+export component Band inherits Rectangle {
+    in property <string> version;
+    height: 104px;
+    background: #2A1A10;
+    clip: true;
+    // A soft warm glow behind the badge.
+    Rectangle {
+        x: -40px;
+        y: -150px;
+        width: 360px;
+        height: 360px;
+        border-radius: 180px;
+        background: @radial-gradient(circle, #D9A44140 0%, #D9A44100 70%);
+    }
+    Image {
+        x: 28px;
+        y: (parent.height - self.height) / 2;
+        source: @image-url("../../../assets/brand/sultan/badge-128.png");
+        width: 80px;
+        height: 80px;
+    }
+    VerticalLayout {
+        x: 124px;
+        y: 0px;
+        height: parent.height;
+        alignment: center;
+        spacing: 2px;
+        Text { text: "Sultan Tandir"; color: #FFFFFF; font-size: 26px; font-weight: 800; }
+        Text { text: "Non & Samsa · İstanbul"; color: #E9C27A; font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+    }
+    Text {
+        x: parent.width - self.width - 32px;
+        y: parent.height - self.height - 16px;
+        text: "Alpha POS " + root.version;
+        color: #CDB89E;
+        font-size: 12px;
+    }
+    Rectangle {
+        y: parent.height - 3px;
+        height: 3px;
+        background: #D9A441;
+    }
+}

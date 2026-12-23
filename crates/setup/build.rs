@@ -6,7 +6,8 @@
 //                      [workspace.package] version in the repo's Cargo.toml.
 //
 //   ALPHA_POS_BRAND_KIT optional: the cafe's kit, as for the app ("shehir" =
-//                      Şehir Cafe: its icon, name and colours); default
+//                      Şehir Cafe, "sultan" = Sultan Tandir: its icon, name
+//                      and colours); default
 //                      Smart Food's (every Alpha POS build's own look).
 //
 // Also takes the 256 px logo out of the kit's .ico and, for Windows targets,
@@ -51,7 +52,8 @@ fn main() {
     let brand = match kit.as_str() {
         "smartfood" => Brand { ico: "assets/brand/alpha-pos.ico", product: "Alpha POS", setup: "AlphaPOS-Setup" },
         "shehir" => Brand { ico: "assets/brand/shehir/shehir.ico", product: "Sehir Cafe", setup: "SehirCafe-AlphaPOS-Setup" },
-        other => fail(&format!("ALPHA_POS_BRAND_KIT={other} is not a brand kit (smartfood, shehir)")),
+        "sultan" => Brand { ico: "assets/brand/sultan/sultan.ico", product: "Sultan Tandir", setup: "SultanTandir-AlphaPOS-Setup" },
+        other => fail(&format!("ALPHA_POS_BRAND_KIT={other} is not a brand kit (smartfood, shehir, sultan)")),
     };
     println!("cargo:rustc-env=ALPHA_POS_KIT={kit}");
 

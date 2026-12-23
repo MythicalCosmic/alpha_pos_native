@@ -303,7 +303,7 @@ impl Default for Settings {
             server: "http://127.0.0.1:8000".into(),
             device_id: random_id(),
             look: match crate::brand::KIT {
-                crate::brand::Kit::Shehir => "saffron",
+                crate::brand::Kit::Shehir | crate::brand::Kit::Sultan => "saffron",
                 _ => "day",
             }
             .into(),

@@ -346,6 +346,9 @@ pub fn sample_order() -> Order {
         crate::brand::Kit::Shehir => {
             (vec![item(1, "Lavash Tandir", 2, 38_000), item(2, "Fri", 1, 15_000), item(3, "Milliy Cola 0.5 L", 1, 8_000)], 99_000)
         }
+        crate::brand::Kit::Sultan => {
+            (vec![item(1, "Tandir non", 4, 6_000), item(2, "Samsa go'shtli", 3, 12_000), item(3, "Choy", 2, 5_000)], 70_000)
+        }
         crate::brand::Kit::SmartFood => {
             (vec![item(1, "Lavash tovuqli katta", 2, 32_000), item(2, "Kartoshka fri", 1, 18_000), item(3, "Coca-Cola 0,5 l", 1, 14_000)], 96_000)
         }
@@ -659,7 +662,8 @@ mod tests {
     #[test]
     fn kitchen_tickets_hold_only_their_station() {
         let order = sample_order();
-        let drinks = kitchen(&order, "Bar", &|i| i.name().contains("Cola"), false).unwrap();
+        // The drinks: the cola, or Sultan Tandir's tea.
+        let drinks = kitchen(&order, "Bar", &|i| i.name().contains("Cola") || i.name() == "Choy", false).unwrap();
         assert!(!drinks.is_empty());
         assert!(kitchen(&order, "Bar", &|_| false, false).is_none());
         assert!(kitchen(&order, "Bar", &|_| true, true).is_some(), "an added dish prints alone, marked as added");
