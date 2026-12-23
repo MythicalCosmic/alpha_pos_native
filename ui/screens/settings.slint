@@ -585,7 +585,7 @@ component LanguageSection inherits VerticalLayout {
         note: @tr("Screens, receipts and messages");
         Segmented {
             h: 48px * Theme.density;
-            items: [{ label: "Oʻzbekcha" }, { label: "Русский" }, { label: "English" }];
+            items: [{ label: "Oʻzbekcha" }, { label: "Русский" }, { label: "English" }, { label: "Türkçe" }];
             current: Prefs.language;
             picked(i) => { Prefs.set-language(i); }
         }

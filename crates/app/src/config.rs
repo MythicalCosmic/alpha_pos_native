@@ -20,7 +20,7 @@ pub struct Settings {
     pub look: String,
     /// The owner's accent colour, "#RRGGBB"; empty = the look's own.
     pub accent: String,
-    /// "uz", "ru" or "en".
+    /// "uz", "ru", "en" or "tr".
     pub language: String,
     pub pin_length: u32,
     pub photo_tiles: bool,

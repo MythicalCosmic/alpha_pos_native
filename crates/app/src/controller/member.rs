@@ -134,6 +134,7 @@ impl App {
                 .map(|n| match crate::i18n::language().as_str() {
                     "ru" => format!("До следующего уровня: {n} визит(а)"),
                     "en" => format!("{n} more visits to the next level"),
+                    "tr" => format!("Bir sonraki seviyeye {n} ziyaret kaldı"),
                     _ => format!("Keyingi darajagacha yana {n} ta tashrif"),
                 })
                 .unwrap_or_default()
@@ -669,6 +670,7 @@ fn prize_rule(r: &alpha_pos_core::model::TillReward) -> String {
         parts.push(match crate::i18n::language().as_str() {
             "ru" => format!("к заказу от {} сум", som(r.min_order_uzs)),
             "en" => format!("with orders from {} so'm", som(r.min_order_uzs)),
+            "tr" => format!("{} so'm üzeri siparişlerde", som(r.min_order_uzs)),
             _ => format!("{} soʻmdan katta buyurtmaga", som(r.min_order_uzs)),
         });
     }
@@ -699,12 +701,14 @@ fn prize_blocker(r: &alpha_pos_core::model::TillReward, order_sum: i64, paid: bo
         return Some(match crate::i18n::language().as_str() {
             "ru" => format!("Не хватает {} монет", som(r.coins_needed)),
             "en" => format!("{} more coins needed", som(r.coins_needed)),
+            "tr" => format!("{} jeton daha gerekli", som(r.coins_needed)),
             _ => format!("Yana {} tanga kerak", if r.coins_needed > 0 { som(r.coins_needed) } else { n }),
         });
     } else if r.min_order_uzs > order_sum {
         return Some(match crate::i18n::language().as_str() {
             "ru" => format!("Заказ меньше {} сум", som(r.min_order_uzs)),
             "en" => format!("Order under {} so'm", som(r.min_order_uzs)),
+            "tr" => format!("Sipariş {} so'm altında", som(r.min_order_uzs)),
             _ => format!("Buyurtma {} soʻmdan kam", som(r.min_order_uzs)),
         });
     } else if !r.can_redeem {

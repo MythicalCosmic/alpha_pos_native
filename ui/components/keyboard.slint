@@ -25,14 +25,23 @@ global Layouts {
         ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
         ["z", "x", "c", "v", "b", "n", "m"],
     ];
+    out property <[[string]]> turkish: [
+        ["q", "w", "e", "r", "t", "y", "u", "ı", "o", "p", "ğ", "ü"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l", "ş", "i"],
+        ["z", "x", "c", "v", "b", "n", "m", "ö", "ç"],
+    ];
     out property <[[string]]> symbols: [
         ["-", "/", ":", ";", "(", ")", "\"", "'", "@", "&"],
         [".", ",", "?", "!", "#", "+", "=", "_", "%", "*"],
         ["№", "«", "»", "<", ">", "[", "]"],
     ];
-    out property <[string]> names: ["Oʻzbek", "Русский", "Ўзбек", "English"];
+    out property <[string]> names: ["Oʻzbek", "Русский", "Ўзбек", "English", "Türkçe"];
     public pure function rows(layout: int, symbols: bool) -> [[string]] {
-        return symbols ? self.symbols : layout == 1 ? self.russian : layout == 2 ? self.uz-cyrillic : layout == 3 ? self.english : self.uz-latin;
+        return symbols ? self.symbols : layout == 1 ? self.russian : layout == 2 ? self.uz-cyrillic : layout == 3 ? self.english : layout == 4 ? self.turkish : self.uz-latin;
+    }
+    // Turkish capitals: i -> İ (ı -> I is the usual rule).
+    public pure function upper(layout: int, key: string) -> string {
+        return layout == 4 && key == "i" ? "İ" : key.to-uppercase();
     }
 }
 
@@ -65,8 +74,8 @@ component Letters inherits Rectangle {
         x: (root.width - root.keys.length * (root.w + root.gap) + root.gap) / 2 + i * (root.w + root.gap);
         width: root.w;
         height: root.height;
-        label: Keyboard.shift ? k.to-uppercase() : k;
-        clicked => { Keyboard.key(Keyboard.shift ? k.to-uppercase() : k); }
+        label: Keyboard.shift ? Layouts.upper(Keyboard.layout, k) : k;
+        clicked => { Keyboard.key(Keyboard.shift ? Layouts.upper(Keyboard.layout, k) : k); }
     }
 }
 
@@ -132,7 +141,7 @@ export component VirtualKeyboard inherits Rectangle {
                 dark: true;
                 label: Layouts.names[Keyboard.layout];
                 clicked => {
-                    Keyboard.layout = mod(Keyboard.layout + 1, 4);
+                    Keyboard.layout = mod(Keyboard.layout + 1, Layouts.names.length);
                     Keyboard.symbols = false;
                     Keyboard.layout-picked(Keyboard.layout);
                 }

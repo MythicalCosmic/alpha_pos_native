@@ -549,11 +549,12 @@ fn local_secs() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) + 5 * 3600
 }
 
-/// "Payshanba, 12-noyabr" / "Четверг, 12 ноября" / "Thursday, 12 November".
+/// "Payshanba, 12-noyabr" / "Четверг, 12 ноября" / "Thursday, 12 November" /
+/// "Perşembe, 12 Kasım".
 fn today_long() -> String {
     let (weekday, d, month, _) = today_parts();
     match crate::i18n::language().as_str() {
-        "ru" | "en" => format!("{weekday}, {d} {month}"),
+        "ru" | "en" | "tr" => format!("{weekday}, {d} {month}"),
         _ => format!("{weekday}, {d}-{month}"),
     }
 }
@@ -565,7 +566,7 @@ fn board_date() -> (String, String) {
     if let Some(first) = month.chars().next() {
         month = first.to_uppercase().collect::<String>() + &month[first.len_utf8()..];
     }
-    (format!("{d} {month} {year}"), weekday.to_uppercase())
+    (format!("{d} {month} {year}"), crate::i18n::upper(weekday))
 }
 
 /// (weekday, day of month, month name, year) in the cashier's language.
@@ -584,10 +585,13 @@ fn today_parts() -> (&'static str, String, &'static str, String) {
     const UZ_MONTHS: [&str; 12] = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
     const RU_MONTHS: [&str; 12] = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
     const EN_MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const TR_DAYS: [&str; 7] = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+    const TR_MONTHS: [&str; 12] = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
     let m = m.clamp(1, 12) - 1;
     match lang.as_str() {
         "ru" => (RU_DAYS[weekday], d, RU_MONTHS[m], year),
         "en" => (EN_DAYS[weekday], d, EN_MONTHS[m], year),
+        "tr" => (TR_DAYS[weekday], d, TR_MONTHS[m], year),
         _ => (UZ_DAYS[weekday], d, UZ_MONTHS[m], year),
     }
 }

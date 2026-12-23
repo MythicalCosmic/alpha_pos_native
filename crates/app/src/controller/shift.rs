@@ -218,6 +218,7 @@ impl App {
             match crate::i18n::language().as_str() {
                 "ru" => format!("с {from} · {long}"),
                 "en" => format!("since {from} · {long}"),
+                "tr" => format!("{from} itibarıyla · {long}"),
                 _ => format!("{from} dan beri · {long}"),
             }
         });

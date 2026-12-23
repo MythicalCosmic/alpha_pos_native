@@ -1,0 +1,1387 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: tr\n"
+
+msgid "4 digits"
+msgstr "4 hane"
+
+msgid "A PIN is set. Type a new one to change it."
+msgstr "PIN ayarlı. Değiştirmek için yenisini girin."
+
+msgid "A beep on the kitchen screen for each new order"
+msgstr "Her yeni siparişte mutfak ekranında bip sesi"
+
+msgid "A chime at the till when an online order comes in"
+msgstr "Online sipariş gelince kasada zil sesi"
+
+msgid "A chime on the order numbers board when a number is ready"
+msgstr "Numara hazır olunca sipariş numarası ekranında zil sesi"
+
+msgid "A closed shift cannot be opened again."
+msgstr "Kapatılan vardiya tekrar açılamaz."
+
+msgid "A closed shift cannot be opened again. Enter your PIN to close it."
+msgstr "Kapatılan vardiya tekrar açılamaz. Kapatmak için PIN'inizi girin."
+
+msgid "A kitchen screen shows the orders to cook instead of the till"
+msgstr "Mutfak ekranı, kasa yerine hazırlanacak siparişleri gösterir"
+
+msgid "A new shift opens when you sign in"
+msgstr "Giriş yaptığınızda yeni vardiya açılır"
+
+msgid "A note for a dish: pick it, then tap or type"
+msgstr "Yemeğe not: yemeği seçin, sonra dokunun ya da yazın"
+
+msgid "A private bot sends the owner the day's sales, cashiers and orders, and a report every morning. Run it on one computer only."
+msgstr "Özel bot, işletme sahibine günün satışlarını, kasiyerleri ve siparişleri, her sabah da bir rapor gönderir. Yalnızca tek bir bilgisayarda çalıştırın."
+
+msgid "A shift opens when a cashier signs in"
+msgstr "Kasiyer giriş yapınca vardiya açılır"
+
+msgid "A virtual printer saves each receipt as a picture, to try everything out."
+msgstr "Sanal yazıcı her fişi resim olarak kaydeder; her şeyi denemek için."
+
+msgid "About"
+msgstr "Hakkında"
+
+msgid "Accent colour"
+msgstr "Vurgu rengi"
+
+msgid "Add"
+msgstr "Ekle"
+
+msgid "Add a printer"
+msgstr "Yazıcı ekle"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Address and phone, one per line"
+msgstr "Adres ve telefon, her biri ayrı satırda"
+
+msgid "After closing, the shift cannot be opened again. The report prints and you sign out."
+msgstr "Kapattıktan sonra vardiya tekrar açılamaz. Rapor yazdırılır ve oturumunuz kapanır."
+
+msgid "After payment"
+msgstr "Ödemeden sonra"
+
+msgid "Amount"
+msgstr "Tutar"
+
+msgid "Animations"
+msgstr "Animasyonlar"
+
+msgid "Another member"
+msgstr "Başka üye"
+
+msgid "Any receipt printer works: USB, network, COM or Bluetooth, with or without a driver"
+msgstr "Her fiş yazıcısı çalışır: USB, ağ, COM veya Bluetooth, sürücülü ya da sürücüsüz"
+
+msgid "Appearance"
+msgstr "Görünüm"
+
+msgid "Apply"
+msgstr "Uygula"
+
+msgid "As loud as the kitchen needs; the computer's own volume counts too"
+msgstr "Mutfağın ihtiyacı kadar yüksek; bilgisayarın kendi ses düzeyi de etkiler"
+
+msgid "Ask a manager to sign in to change this"
+msgstr "Değiştirmek için bir yönetici giriş yapmalı"
+
+msgid "At"
+msgstr "Saat"
+
+msgid "Auto"
+msgstr "Otomatik"
+
+msgid "Auto fits the screen"
+msgstr "Otomatik: ekrana sığar"
+
+msgid "Auto switches to Night after 19:00"
+msgstr "Otomatik, 19:00'dan sonra Gece moduna geçer"
+
+msgid "Back"
+msgstr "Geri"
+
+msgid "Back to cooking"
+msgstr "Mutfağa geri al"
+
+msgid "Back to the names; you come back with your PIN. The shift stays open."
+msgstr "İsim listesine dönülür; PIN'inizle geri gelirsiniz. Vardiya açık kalır."
+
+msgid "Big order number"
+msgstr "Büyük sipariş numarası"
+
+msgid "Bill"
+msgstr "Hesap"
+
+msgid "Bot token from @BotFather"
+msgstr "@BotFather'dan alınan bot token'ı"
+
+msgid "Bottom of the receipt"
+msgstr "Fişin alt kısmı"
+
+msgid "Bread, taxi, small purchases: record them here"
+msgstr "Ekmek, taksi, küçük alımlar: buraya kaydedin"
+
+msgid "Busiest"
+msgstr "En yoğun"
+
+msgid "By dishes"
+msgstr "Yemeklere göre"
+
+msgid "By hand"
+msgstr "Elle"
+
+msgid "Cafe name"
+msgstr "İşletme adı"
+
+msgid "Callers show up here as the phones ring"
+msgstr "Telefon çaldıkça arayanlar burada görünür"
+
+msgid "Calls"
+msgstr "Aramalar"
+
+msgid "Calm"
+msgstr "Sakin"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Cash"
+msgstr "Nakit"
+
+msgid "Cash drawer"
+msgstr "Para çekmecesi"
+
+msgid "Cash in the drawer should be"
+msgstr "Kasada olması gereken"
+
+msgid "Cashier"
+msgstr "Kasiyer"
+
+msgid "Cashier till"
+msgstr "Kasa"
+
+msgid "Cashiers may give discounts"
+msgstr "Kasiyerler indirim yapabilir"
+
+msgid "Category name"
+msgstr "Kategori adı"
+
+msgid "Change"
+msgstr "Para üstü"
+
+msgid "Check"
+msgstr "Kontrol et"
+
+msgid "Check again"
+msgstr "Tekrar kontrol et"
+
+msgid "Check printers"
+msgstr "Yazıcıları kontrol et"
+
+msgid "Checking…"
+msgstr "Kontrol ediliyor…"
+
+msgid "Clear"
+msgstr "Temizle"
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Close Alpha POS?"
+msgstr "Alpha POS kapatılsın mı?"
+
+msgid "Close it now"
+msgstr "Şimdi kapat"
+
+msgid "Close shift"
+msgstr "Vardiyayı kapat"
+
+msgid "Close the shift"
+msgstr "Vardiya kapanışı"
+
+msgid "Close {}"
+msgstr "Kapat: {}"
+
+msgid "Close {}?"
+msgstr "{} kapatılsın mı?"
+
+msgid "Closing…"
+msgstr "Kapatılıyor…"
+
+msgid "Columns"
+msgstr "Sütunlar"
+
+msgid "Comfortable"
+msgstr "Rahat"
+
+msgid "Comment (who got it, why)"
+msgstr "Açıklama (kime, neden)"
+
+msgid "Comment for the kitchen"
+msgstr "Mutfak için not"
+
+msgid "Compact"
+msgstr "Kompakt"
+
+msgid "Confirm"
+msgstr "Onay"
+
+msgid "Confirm payment"
+msgstr "Ödemeyi onayla"
+
+msgid "Connect"
+msgstr "Bağlan"
+
+msgid "Connect a phone"
+msgstr "Telefon bağla"
+
+msgid "Connect a phone (QR)"
+msgstr "Telefon bağla (QR)"
+
+msgid "Connect to the till"
+msgstr "Kasa sunucusuna bağlan"
+
+msgid "Connection"
+msgstr "Bağlantı"
+
+msgid "Cooking"
+msgstr "Hazırlanıyor"
+
+msgid "Copies"
+msgstr "Kopya sayısı"
+
+msgid "Count"
+msgstr "Sayım"
+
+msgid "Count again"
+msgstr "Tekrar say"
+
+msgid "Count the cash again, carefully, note by note."
+msgstr "Nakdi dikkatlice, banknot banknot tekrar sayın."
+
+msgid "Count the money"
+msgstr "Parayı say"
+
+msgid "Count the money, close the shift and print the Z report"
+msgstr "Parayı sayın, vardiyayı kapatın ve Z raporunu yazdırın"
+
+msgid "Counted"
+msgstr "Sayılan"
+
+msgid "Counted in all"
+msgstr "Toplam sayılan"
+
+msgid "Courier"
+msgstr "Kurye"
+
+msgid "Courier for #"
+msgstr "Kurye · #"
+
+msgid "Customer"
+msgstr "Müşteri"
+
+msgid "Customer phone"
+msgstr "Müşteri telefonu"
+
+msgid "Customer receipts"
+msgstr "Müşteri fişleri"
+
+msgid "Customer sees the ticket"
+msgstr "Müşteri siparişi görür"
+
+msgid "Customer's name"
+msgstr "Müşteri adı"
+
+msgid "Daily report"
+msgstr "Günlük rapor"
+
+msgid "Delivery"
+msgstr "Paket servis"
+
+msgid "Delivery address"
+msgstr "Teslimat adresi"
+
+msgid "Dine in"
+msgstr "Salonda"
+
+msgid "Discount"
+msgstr "İndirim"
+
+msgid "Discount PIN"
+msgstr "İndirim PIN'i"
+
+msgid "Discount code"
+msgstr "İndirim kodu"
+
+msgid "Discount {}%"
+msgstr "%{} indirim"
+
+msgid "Discounts"
+msgstr "İndirimler"
+
+msgid "Discounts need a manager"
+msgstr "İndirimi yalnızca yönetici yapar"
+
+msgid "Dish notes can change only before the order is sent"
+msgstr "Yemek notları yalnızca sipariş gönderilmeden önce değiştirilebilir"
+
+msgid "Dishes on the menu"
+msgstr "Menüdeki yemekler"
+
+msgid "Done"
+msgstr "Tamam"
+
+msgid "Download and install"
+msgstr "İndir ve kur"
+
+msgid "Draw without the graphics card"
+msgstr "Ekran kartını kullanmadan çiz"
+
+msgid "Earlier addresses"
+msgstr "Önceki adresler"
+
+msgid "Enter your PIN"
+msgstr "PIN'inizi girin"
+
+msgid "Every order of this shift is paid or cancelled."
+msgstr "Bu vardiyanın tüm siparişleri ödendi ya da iptal edildi."
+
+msgid "Everything this till depends on, checked in one go: send a photo of this page to support"
+msgstr "Kasanın bağlı olduğu her şey tek seferde kontrol edilir: bu sayfanın fotoğrafını desteğe gönderin"
+
+msgid "Find"
+msgstr "Bul"
+
+msgid "Find a Smart Coin member"
+msgstr "Smart Coin üyesi bul"
+
+msgid "For example \"Till 1\": helps tell computers apart"
+msgstr "Örneğin \"Kasa 1\": bilgisayarları ayırt etmeye yarar"
+
+msgid "For example: everything in one bag"
+msgstr "Örneğin: hepsi tek poşette"
+
+msgid "For old PCs whose graphics drivers fail. Takes effect at the next start."
+msgstr "Ekran kartı sürücüsü sorunlu eski bilgisayarlar için. Bir sonraki açılışta geçerli olur."
+
+msgid "For touch screens without a keyboard"
+msgstr "Klavyesiz dokunmatik ekranlar için"
+
+msgid "Found on this computer"
+msgstr "Bu bilgisayarda bulundu"
+
+msgid "Free drink upsize"
+msgstr "Ücretsiz büyük boy içecek"
+
+msgid "Free sauce"
+msgstr "Ücretsiz sos"
+
+msgid "Full"
+msgstr "Tam"
+
+msgid "Full screen"
+msgstr "Tam ekran"
+
+msgid "Gets the reports. Only this Telegram account can ask the bot anything."
+msgstr "Raporları alır. Bota yalnızca bu Telegram hesabı soru sorabilir."
+
+msgid "Gift"
+msgstr "Hediye"
+
+msgid "Give a discount (PIN)"
+msgstr "İndirim yap (PIN)"
+
+msgid "Guests"
+msgstr "Misafirler"
+
+msgid "Have everything to count at hand"
+msgstr "Sayım için her şeyi hazır bulundurun"
+
+msgid "Hide free dishes"
+msgstr "Ücretsiz ürünleri gizle"
+
+msgid "High"
+msgstr "Yüksek"
+
+msgid "In all"
+msgstr "Toplam"
+
+msgid "Incoming"
+msgstr "Gelen"
+
+msgid "Its dishes, payments and actions show here"
+msgstr "Ürünleri, ödemeleri ve işlemleri burada görünür"
+
+msgid "Jobs"
+msgstr "Görevler"
+
+msgid "Keep working"
+msgstr "Çalışmaya devam et"
+
+msgid "Keep working in it"
+msgstr "Bu vardiyada devam et"
+
+msgid "Kitchen"
+msgstr "Mutfak"
+
+msgid "Kitchen screen"
+msgstr "Mutfak ekranı"
+
+msgid "Kitchen ticket when an order is sent"
+msgstr "Sipariş gönderilince mutfak fişi"
+
+msgid "Kitchen tickets"
+msgstr "Mutfak fişleri"
+
+msgid "Language"
+msgstr "Dil"
+
+msgid "Large"
+msgstr "Büyük"
+
+msgid "Large is easier on touch screens"
+msgstr "Büyük, dokunmatik ekranda daha rahat"
+
+msgid "Link the owner"
+msgstr "İşletme sahibini bağla"
+
+msgid "Loading couriers…"
+msgstr "Kuryeler yükleniyor…"
+
+msgid "Loading orders…"
+msgstr "Siparişler yükleniyor…"
+
+msgid "Loading staff…"
+msgstr "Personel yükleniyor…"
+
+msgid "Loading the queue…"
+msgstr "Kuyruk yükleniyor…"
+
+msgid "Loading the shift…"
+msgstr "Vardiya yükleniyor…"
+
+msgid "Lock"
+msgstr "Kilitle"
+
+msgid "Log in"
+msgstr "Giriş yap"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Look"
+msgstr "Görünüm"
+
+msgid "Looking for printers…"
+msgstr "Yazıcılar aranıyor…"
+
+msgid "Looking for unpaid orders…"
+msgstr "Ödenmemiş siparişler aranıyor…"
+
+msgid "Looking the customer up…"
+msgstr "Müşteri aranıyor…"
+
+msgid "Looking…"
+msgstr "Aranıyor…"
+
+msgid "Low"
+msgstr "Düşük"
+
+msgid "Make a one-time link and open it on the owner's phone"
+msgstr "Tek kullanımlık bağlantı oluşturun ve işletme sahibinin telefonunda açın"
+
+msgid "Managers can always give a discount. A cashier can only on this PC, and only after the PIN."
+msgstr "Müdürler her zaman indirim yapabilir. Kasiyer yalnızca bu bilgisayarda ve PIN girdikten sonra yapabilir."
+
+msgid "Managers only"
+msgstr "Yalnızca müdürler"
+
+msgid "Medium"
+msgstr "Orta"
+
+msgid "Member price of the day"
+msgstr "Üyelere günün fiyatı"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Model"
+msgstr "Model"
+
+msgid "More lines: Wi-Fi password, opening hours…"
+msgstr "Ek satırlar: Wi-Fi şifresi, çalışma saatleri…"
+
+msgid "My count is right"
+msgstr "Sayımım doğru"
+
+msgid "Name"
+msgstr "Ad"
+
+msgid "Network printer"
+msgstr "Ağ yazıcısı"
+
+msgid "New"
+msgstr "Yeni"
+
+msgid "New Telegram or QR order"
+msgstr "Yeni Telegram veya QR siparişi"
+
+msgid "New category"
+msgstr "Yeni kategori"
+
+msgid "New customer"
+msgstr "Yeni müşteri"
+
+msgid "New key"
+msgstr "Yeni anahtar"
+
+msgid "New order"
+msgstr "Yeni sipariş"
+
+msgid "New order in the kitchen"
+msgstr "Mutfakta yeni sipariş"
+
+msgid "New order like the last one"
+msgstr "Son siparişi tekrarla"
+
+msgid "New orders appear here as soon as the till sends them"
+msgstr "Yeni siparişler, kasa gönderir göndermez burada görünür"
+
+msgid "New tickets"
+msgstr "Yeni siparişler"
+
+msgid "Next"
+msgstr "İleri"
+
+msgid "No PIN yet: cashiers cannot give discounts until one is set"
+msgstr "Henüz PIN yok: PIN belirlenene kadar kasiyerler indirim yapamaz"
+
+msgid "No calls right now"
+msgstr "Şu an arama yok"
+
+msgid "No couriers in this branch"
+msgstr "Bu şubede kurye yok"
+
+msgid "No internet: the phone is on the order and coins are added later. Perks need internet."
+msgstr "İnternet yok: telefon siparişe yazıldı, coin'ler sonra eklenir. Ayrıcalıklar için internet gerekir."
+
+msgid "No open orders"
+msgstr "Açık sipariş yok"
+
+msgid "No open shift"
+msgstr "Açık vardiya yok"
+
+msgid "No owner yet"
+msgstr "İşletme sahibi henüz bağlı değil"
+
+msgid "No printer here?"
+msgstr "Yazıcı yok mu?"
+
+msgid "No printer yet"
+msgstr "Henüz yazıcı yok"
+
+msgid "No unpaid orders"
+msgstr "Ödenmemiş sipariş yok"
+
+msgid "Nobody to sign in here"
+msgstr "Burada giriş yapacak kimse yok"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Not now"
+msgstr "Şimdi değil"
+
+msgid "Not you?"
+msgstr "Siz değil misiniz?"
+
+msgid "Note"
+msgstr "Not"
+
+msgid "Note for the manager (optional)"
+msgstr "Müdüre not (isteğe bağlı)"
+
+msgid "Note for this dish"
+msgstr "Bu ürüne not"
+
+msgid "Nothing cooking"
+msgstr "Hazırlanan bir şey yok"
+
+msgid "Nothing found yet"
+msgstr "Henüz bir şey bulunamadı"
+
+msgid "Nothing paid out"
+msgstr "Gider yok"
+
+msgid "Nothing ready in the last hour"
+msgstr "Son bir saatte hazır sipariş yok"
+
+msgid "Nothing to cook"
+msgstr "Hazırlanacak bir şey yok"
+
+msgid "Nothing waiting to be handed over"
+msgstr "Teslim edilecek bir şey yok"
+
+msgid "Now"
+msgstr "Şimdi"
+
+msgid "Number, phone"
+msgstr "Numara, telefon"
+
+msgid "Off"
+msgstr "Kapalı"
+
+msgid "Off makes weak computers faster"
+msgstr "Kapalı, zayıf bilgisayarları hızlandırır"
+
+msgid "Off: this computer stays silent"
+msgstr "Kapalı: bu bilgisayar ses çıkarmaz"
+
+msgid "Offline"
+msgstr "Çevrimdışı"
+
+msgid "On shift"
+msgstr "Vardiyada"
+
+msgid "On this order"
+msgstr "Bu siparişe"
+
+msgid "On-screen keyboard"
+msgstr "Ekran klavyesi"
+
+msgid "One payment"
+msgstr "Tek ödeme"
+
+msgid "Online"
+msgstr "Çevrimiçi"
+
+msgid "Online orders the till queues for printing come out here"
+msgstr "Kasanın yazdırma kuyruğuna aldığı online siparişler burada yazdırılır"
+
+msgid "Only a manager can"
+msgstr "Yalnızca müdür yapabilir"
+
+msgid "Only these categories (none picked = every dish)"
+msgstr "Yalnızca bu kategoriler (seçilmezse = tüm ürünler)"
+
+msgid "Open"
+msgstr "Aç"
+
+msgid "Open a new shift?"
+msgstr "Yeni vardiya açılsın mı?"
+
+msgid "Open now"
+msgstr "Şimdi aç"
+
+msgid "Open orders"
+msgstr "Açık siparişler"
+
+msgid "Open the drawer for cash"
+msgstr "Nakit ödemede çekmeceyi aç"
+
+msgid "Open the shift"
+msgstr "Vardiyayı aç"
+
+msgid "Opened"
+msgstr "Açıldı"
+
+msgid "Operator phones"
+msgstr "Operatör telefonları"
+
+msgid "Order details"
+msgstr "Sipariş ayrıntıları"
+
+msgid "Order numbers board"
+msgstr "Sipariş numarası ekranı"
+
+msgid "Order ready on the hall screen"
+msgstr "Salon ekranında sipariş hazır"
+
+msgid "Order type names"
+msgstr "Sipariş türü adları"
+
+msgid "Orders"
+msgstr "Siparişler"
+
+msgid "Orders are safe. Ask the administrator to renew the licence, then check again."
+msgstr "Siparişler güvende. Yöneticiden lisansı yenilemesini isteyin, sonra tekrar kontrol edin."
+
+msgid "Orders marked ready show here; a wrong one can go back to cooking"
+msgstr "Hazır işaretlenen siparişler burada görünür; yanlış işaretlenen mutfağa geri gönderilebilir"
+
+msgid "Orders of only drinks or ready products never print by themselves. Print always works."
+msgstr "Yalnızca içecek veya hazır üründen oluşan siparişler kendiliğinden yazdırılmaz. Elle yazdırma her zaman çalışır."
+
+msgid "Orders this shift: {}"
+msgstr "Bu vardiyadaki siparişler: {}"
+
+msgid "Outgoing"
+msgstr "Giden"
+
+msgid "Owner"
+msgstr "İşletme sahibi"
+
+msgid "PIN length"
+msgstr "PIN uzunluğu"
+
+msgid "Page {} of {}"
+msgstr "Sayfa {} / {}"
+
+msgid "Paid"
+msgstr "Ödendi"
+
+msgid "Paid out"
+msgstr "Giderler"
+
+msgid "Paid out of the drawer"
+msgstr "Kasadan çıkışlar"
+
+msgid "Paid out of the drawer: {}"
+msgstr "Kasadan verilen: {}"
+
+msgid "Paid: stays ready"
+msgstr "Ödendi: hazır kalır"
+
+msgid "Part"
+msgstr "Kısmi"
+
+msgid "Pay"
+msgstr "Öde"
+
+msgid "Pay later"
+msgstr "Sonra öde"
+
+msgid "Pay out"
+msgstr "Gider"
+
+msgid "Pay out of the drawer"
+msgstr "Kasadan para çıkar"
+
+msgid "Paying…"
+msgstr "Ödeniyor…"
+
+msgid "Payments"
+msgstr "Ödemeler"
+
+msgid "Perk"
+msgstr "Ayrıcalık"
+
+msgid "Phone number"
+msgstr "Telefon numarası"
+
+msgid "Pick an order"
+msgstr "Bir sipariş seçin"
+
+msgid "Pick the model or the paper width. Not sure? Choose a generic one and print the test page: its ruler shows the right width."
+msgstr "Modeli veya kâğıt genişliğini seçin. Emin değil misiniz? Genel bir model seçip test sayfası yazdırın: cetveli doğru genişliği gösterir."
+
+msgid "Plug the printer in and switch it on, or type its network address"
+msgstr "Yazıcıyı takıp açın veya ağ adresini yazın"
+
+msgid "Preparing"
+msgstr "Hazırlanıyor"
+
+msgid "Preview"
+msgstr "Önizleme"
+
+msgid "Print"
+msgstr "Yazdır"
+
+msgid "Print Telegram orders"
+msgstr "Telegram siparişlerini yazdır"
+
+msgid "Print a test page"
+msgstr "Test sayfası yazdır"
+
+msgid "Print an X report to see the day so far: it does not close the shift."
+msgstr "Günün şu ana kadarki durumunu görmek için X raporu yazdırın: vardiyayı kapatmaz."
+
+msgid "Print receipt"
+msgstr "Fiş yazdır"
+
+msgid "Print the report again"
+msgstr "Raporu tekrar yazdır"
+
+msgid "Print through the Windows driver"
+msgstr "Windows sürücüsüyle yazdır"
+
+msgid "Printer"
+msgstr "Yazıcı"
+
+msgid "Printers"
+msgstr "Yazıcılar"
+
+msgid "Printing…"
+msgstr "Yazdırılıyor…"
+
+msgid "Priority"
+msgstr "Öncelikli"
+
+msgid "QR code"
+msgstr "QR kod"
+
+msgid "Quick cash amounts"
+msgstr "Hızlı nakit tutarları"
+
+msgid "Ready"
+msgstr "Hazır"
+
+msgid "Ready to close"
+msgstr "Kapatmaya hazır"
+
+msgid "Ready — please collect"
+msgstr "Hazır — lütfen teslim alın"
+
+msgid "Reason"
+msgstr "Neden"
+
+msgid "Receipt"
+msgstr "Fiş"
+
+msgid "Receipt: {}"
+msgstr "Fiş: {}"
+
+msgid "Receipts, bills, Telegram orders and shift reports"
+msgstr "Fişler, adisyonlar, Telegram siparişleri ve vardiya raporları"
+
+msgid "Received"
+msgstr "Alınan"
+
+msgid "Recently"
+msgstr "Yakın zamanda"
+
+msgid "Recommended"
+msgstr "Önerilen"
+
+msgid "Record every pay-out before counting: it changes the cash that should be in the drawer."
+msgstr "Saymadan önce her kasadan çıkışı kaydedin: kasada olması gereken nakdi değiştirir."
+
+msgid "Remove from order"
+msgstr "Siparişten çıkar"
+
+msgid "Repeat the last order"
+msgstr "Son siparişi tekrarla"
+
+msgid "Reports"
+msgstr "Raporlar"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Scan Smart Coin card"
+msgstr "Smart Coin kartını okutun"
+
+msgid "Scan it once in the operator app on the phone. The phone remembers this computer."
+msgstr "Telefondaki operatör uygulamasında bir kez okutun. Telefon bu bilgisayarı hatırlar."
+
+msgid "Scan their QR, or type their phone or the 11 digits under the QR"
+msgstr "QR kodunu okutun ya da telefonunu veya QR altındaki 11 haneyi yazın"
+
+msgid "Scan with the owner's phone camera, or open the link in Telegram. It works once, for 10 minutes."
+msgstr "İşletme sahibinin telefon kamerasıyla okutun veya bağlantıyı Telegram'da açın. Bir kez ve 10 dakika geçerlidir."
+
+msgid "Screens"
+msgstr "Ekranlar"
+
+msgid "Screens, receipts and messages"
+msgstr "Ekranlar, fişler ve mesajlar"
+
+msgid "Search the menu"
+msgstr "Menüde ara"
+
+msgid "Search the network"
+msgstr "Ağda ara"
+
+msgid "Searching…"
+msgstr "Aranıyor…"
+
+msgid "Second monitor"
+msgstr "İkinci monitör"
+
+msgid "Send a test report"
+msgstr "Test raporu gönder"
+
+msgid "Send the finished day every morning"
+msgstr "Biten günü her sabah gönder"
+
+msgid "Sending…"
+msgstr "Gönderiliyor…"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Settings file"
+msgstr "Ayar dosyası"
+
+msgid "Shift"
+msgstr "Vardiya"
+
+msgid "Short tones so nobody misses an order. Each can be switched off, and tested here."
+msgstr "Kimse siparişi kaçırmasın diye kısa sesler. Her biri kapatılabilir ve burada denenebilir."
+
+msgid "Show them"
+msgstr "Göster"
+
+msgid "Show unpaid"
+msgstr "Ödenmemişler"
+
+msgid "Shown on a second screen next to this one"
+msgstr "Yanındaki ikinci ekranda gösterilir"
+
+msgid "Sign out"
+msgstr "Çıkış yap"
+
+msgid "Size and motion"
+msgstr "Boyut ve hareket"
+
+msgid "Small"
+msgstr "Küçük"
+
+msgid "Smart Coin code"
+msgstr "Smart Coin kodu"
+
+msgid "Smart Coin earned"
+msgstr "Kazanılan Smart Coin"
+
+msgid "Smart Coin gift dishes cost 0 and are added by scanning"
+msgstr "Smart Coin hediye yemekleri 0 fiyatlıdır ve okutularak eklenir"
+
+msgid "Smart Coin line for members"
+msgstr "Üyeler için Smart Coin satırı"
+
+msgid "Soft colour"
+msgstr "Yumuşak renk"
+
+msgid "Sold out"
+msgstr "Tükendi"
+
+msgid "Solid colour"
+msgstr "Canlı renk"
+
+msgid "Sounds"
+msgstr "Sesler"
+
+msgid "Sounds on"
+msgstr "Sesler açık"
+
+msgid "Spacing"
+msgstr "Aralık"
+
+msgid "Split evenly"
+msgstr "Eşit böl"
+
+msgid "Staff"
+msgstr "Personel"
+
+msgid "Start as"
+msgstr "Başlangıç"
+
+msgid "Status"
+msgstr "Durum"
+
+msgid "Street, house, flat, landmark"
+msgstr "Sokak, bina, daire, adres tarifi"
+
+msgid "Subtotal"
+msgstr "Ara toplam"
+
+msgid "Suppliers"
+msgstr "Tedarikçiler"
+
+msgid "Sure?"
+msgstr "Emin misiniz?"
+
+msgid "Switch off"
+msgstr "Kapat"
+
+msgid "Switch on operator phones to receive calls."
+msgstr "Arama almak için operatör telefonlarını açın."
+
+msgid "Switch on operator phones to see callers"
+msgstr "Arayanları görmek için operatör telefonlarını açın"
+
+msgid "Take payment or cancel them: the till does not close a shift with unpaid orders."
+msgstr "Ödemesini alın veya iptal edin: kasa ödenmemiş siparişi olan vardiyayı kapatmaz."
+
+msgid "Takeaway"
+msgstr "Gel al"
+
+msgid "Tap a portion to give it to the chosen guest"
+msgstr "Porsiyona dokunun, seçilen misafire geçsin"
+
+msgid "Tap a row, then type the amount on the keypad. Cash is required; cards and Payme are optional. The till compares it afterwards."
+msgstr "Bir satıra dokunun, sonra tutarı tuş takımında yazın. Nakit zorunlu; kart ve Payme isteğe bağlı. Kasa sonra karşılaştırır."
+
+msgid "Tap dishes on the menu to add them"
+msgstr "Eklemek için menüdeki yemeklere dokunun"
+
+msgid "Tap your name, then enter your PIN"
+msgstr "Adınıza dokunun, sonra PIN'inizi girin"
+
+msgid "Telegram and QR orders that wait for a yes"
+msgstr "Onay bekleyen Telegram ve QR siparişleri"
+
+msgid "Telegram reports for the owner"
+msgstr "İşletme sahibine Telegram raporları"
+
+msgid "Test"
+msgstr "Dene"
+
+msgid "Text size"
+msgstr "Yazı boyutu"
+
+msgid "Thank you!"
+msgstr "Teşekkürler!"
+
+msgid "Thank you! See you again."
+msgstr "Teşekkürler! Yine bekleriz."
+
+msgid "The PIN is checked as soon as this many digits are typed"
+msgstr "Bu kadar hane girilince PIN hemen kontrol edilir"
+
+msgid "The PIN set in Settings → Payments"
+msgstr "Ayarlar → Ödemeler bölümünde belirlenen PIN"
+
+msgid "The Z report prints by itself when a receipt printer is set. Sign out so the next cashier can open their shift."
+msgstr "Fiş yazıcısı ayarlıysa Z raporu kendiliğinden yazdırılır. Sonraki kasiyerin vardiyasını açabilmesi için çıkış yapın."
+
+msgid "The address of the PC that runs Alpha POS (the server), e.g. 192.168.1.20"
+msgstr "Alpha POS'un çalıştığı bilgisayarın (sunucu) adresi, örn. 192.168.1.20"
+
+msgid "The address where new versions are published (an update manifest). Empty means no automatic updates."
+msgstr "Yeni sürümlerin yayınlandığı adres (güncelleme manifesti). Boş bırakılırsa otomatik güncelleme olmaz."
+
+msgid "The amount leaves the drawer and shows on the shift"
+msgstr "Tutar çekmeceden çıkar ve vardiyada görünür"
+
+msgid "The business day runs from 07:00 to 03:00"
+msgstr "İş günü 07:00'den 03:00'e kadar sürer"
+
+msgid "The cash does not match"
+msgstr "Nakit tutmuyor"
+
+msgid "The cash in the drawer is counted blind when the shift closes"
+msgstr "Vardiya kapanırken çekmecedeki nakit için kör sayım yapılır"
+
+msgid "The cash in the drawer, the card terminal's day report (Uzcard, Humo) and Payme."
+msgstr "Çekmecedeki nakit, kart terminalinin gün sonu raporu (Uzcard, Humo) ve Payme."
+
+msgid "The cashier types the PIN first"
+msgstr "Kasiyer önce PIN'i girer"
+
+msgid "The colour of the main buttons"
+msgstr "Ana düğmelerin rengi"
+
+msgid "The computer that runs Alpha POS for this branch"
+msgstr "Bu şubede Alpha POS'un çalıştığı bilgisayar"
+
+msgid "The day so far on paper; the shift stays open"
+msgstr "Günün şu ana kadarki özeti yazdırılır; vardiya açık kalır"
+
+msgid "The dishes to cook, in large type"
+msgstr "Pişirilecek yemekler, büyük yazıyla"
+
+msgid "The drawer's cable goes into this printer"
+msgstr "Para çekmecesinin kablosu bu yazıcıya takılı"
+
+msgid "The full shift report with the count and the difference, for signing"
+msgstr "Sayım ve farkla birlikte tam vardiya raporu, imza için"
+
+msgid "The kitchen queue is not available"
+msgstr "Mutfak sırası kullanılamıyor"
+
+msgid "The notes customers usually hand over, separated by commas. Empty: the next round amounts."
+msgstr "Müşterilerin genelde verdiği banknotlar, virgülle ayrılmış. Boş: en yakın yuvarlak tutarlar."
+
+msgid "The order is empty"
+msgstr "Sipariş boş"
+
+msgid "The sales and the money taken from now on go into this shift. At the end of the day it is closed with a count."
+msgstr "Bundan sonraki satışlar ve alınan para bu vardiyaya yazılır. Gün sonunda sayımla kapatılır."
+
+msgid "The scanner works on any screen: no need to open this first"
+msgstr "Okuyucu her ekranda çalışır: önce bunu açmanıza gerek yok"
+
+msgid "The till does not answer"
+msgstr "Kasa sunucusu yanıt vermiyor"
+
+msgid "The till fills the whole screen, without a title bar. Off makes it an ordinary window."
+msgstr "Kasa, başlık çubuğu olmadan tüm ekranı kaplar. Kapalıysa normal bir pencere olur."
+
+msgid "The till has no active cashiers or managers. Add them in the admin panel."
+msgstr "Kasada aktif kasiyer veya yönetici yok. Yönetim panelinden ekleyin."
+
+msgid "The till has no active chefs or managers. Add them in the admin panel, or make this PC a till in Settings."
+msgstr "Kasada aktif aşçı veya yönetici yok. Yönetim panelinden ekleyin ya da Ayarlar'dan bu bilgisayarı kasa yapın."
+
+msgid "The till stops taking orders until it is opened again."
+msgstr "Kasa yeniden açılana kadar sipariş almaz."
+
+msgid "The till's licence is not active"
+msgstr "Kasa lisansı aktif değil"
+
+msgid "There is a difference"
+msgstr "Fark var"
+
+msgid "This computer"
+msgstr "Bu bilgisayar"
+
+msgid "This computer plays no sounds: they play on the Windows till. The switches still save."
+msgstr "Bu bilgisayar ses çalmaz: sesler Windows kasada çalar. Ayarlar yine de kaydedilir."
+
+msgid "This computer's ID"
+msgstr "Bu bilgisayarın ID'si"
+
+msgid "Till 1"
+msgstr "Kasa 1"
+
+msgid "Till address"
+msgstr "Sunucu adresi"
+
+msgid "Till connection"
+msgstr "Kasa bağlantısı"
+
+msgid "Till printer"
+msgstr "Kasa yazıcısı"
+
+msgid "Till server"
+msgstr "Kasa sunucusu"
+
+msgid "Time"
+msgstr "Saat"
+
+msgid "To"
+msgstr "Kime"
+
+msgid "To cook"
+msgstr "Hazırlanacak"
+
+msgid "To kitchen"
+msgstr "Mutfağa"
+
+msgid "To pay"
+msgstr "Ödenecek"
+
+msgid "To whom"
+msgstr "Kime"
+
+msgid "To whom: type a staff or supplier name"
+msgstr "Kime: personel veya tedarikçi adını yazın"
+
+msgid "Top of the receipt"
+msgstr "Fişin üst kısmı"
+
+msgid "Total"
+msgstr "Toplam"
+
+msgid "Try again"
+msgstr "Tekrar dene"
+
+msgid "Under the QR: \"Order in Telegram\""
+msgstr "QR'ın altında: \"Telegram'dan sipariş verin\""
+
+msgid "Unlink"
+msgstr "Bağlantıyı kaldır"
+
+msgid "Unpaid"
+msgstr "Ödenmedi"
+
+msgid "Updates"
+msgstr "Güncellemeler"
+
+msgid "Use"
+msgstr "Kullan"
+
+msgid "Usually orders"
+msgstr "Genelde sipariş ettiği"
+
+msgid "Virtual printer"
+msgstr "Sanal yazıcı"
+
+msgid "Volume"
+msgstr "Ses düzeyi"
+
+msgid "Welcome!"
+msgstr "Hoş geldiniz!"
+
+msgid "What for"
+msgstr "Ne için"
+
+msgid "What happened? (required)"
+msgstr "Ne oldu? (zorunlu)"
+
+msgid "What you counted is not what the till expects. Count the drawer again: notes stuck together, money in another place."
+msgstr "Saydığınız tutar kasanın beklediğiyle tutmuyor. Çekmeceyi yeniden sayın: yapışık banknotlar, başka yerde kalan para olabilir."
+
+msgid "When sent"
+msgstr "Gönderilince"
+
+msgid "When things print"
+msgstr "Ne zaman yazdırılsın"
+
+msgid "White cards"
+msgstr "Beyaz kartlar"
+
+msgid "White cards are the calmest; colour makes categories easier to tell apart"
+msgstr "Beyaz kartlar en sakin görünümdür; renk kategorileri ayırt etmeyi kolaylaştırır"
+
+msgid "Who is at the till?"
+msgstr "Kasada kim var?"
+
+msgid "Who is in the kitchen?"
+msgstr "Mutfakta kim var?"
+
+msgid "Without a courier"
+msgstr "Kuryesiz"
+
+msgid "Works with any printer that has a driver; cutting and the drawer follow the driver's own settings"
+msgstr "Sürücüsü olan her yazıcıyla çalışır; kesme ve çekmece sürücünün kendi ayarlarına göre çalışır"
+
+msgid "Write what happened in the note: the manager sees it on the report."
+msgstr "Ne olduğunu nota yazın: yönetici bunu raporda görür."
+
+msgid "Wrong PIN"
+msgstr "Yanlış PIN"
+
+msgid "X report"
+msgstr "X raporu"
+
+msgid "Yes, close it"
+msgstr "Evet, kapat"
+
+msgid "Your order number"
+msgstr "Sipariş numaranız"
+
+msgid "Your order will show up here"
+msgstr "Siparişiniz burada görünecek"
+
+msgid "Your own words on the buttons, the board and the receipts; empty keeps the standard name"
+msgstr "Düğmelerde, panoda ve fişlerde kendi ifadeleriniz; boş bırakılırsa standart ad kalır"
+
+msgid "Z report when a shift closes"
+msgstr "Vardiya kapanınca Z raporu"
+
+msgid "change"
+msgstr "para üstü"
+
+msgid "coins"
+msgstr "coin"
+
+msgid "gifts waiting"
+msgstr "hediye bekliyor"
+
+msgid "no dishes yet"
+msgstr "henüz yemek yok"
+
+msgid "not counted"
+msgstr "sayılmadı"
+
+msgid "optional"
+msgstr "isteğe bağlı"
+
+msgid "or tap to type the code or phone"
+msgstr "veya kodu ya da telefonu yazmak için dokunun"
+
+msgid "required"
+msgstr "zorunlu"
+
+msgid "sum"
+msgstr "sum"
+
+msgid "to pay"
+msgstr "ödenecek"
+
+msgid "type it"
+msgstr "yazın"
+
+msgid "{} gifts"
+msgstr "{} hediye"
+
+msgid "{} is still open"
+msgstr "{} hâlâ açık"
+
+msgid "{} items"
+msgstr "{} ürün"
+
+msgid "{} paid"
+msgstr "{} ödedi"
+
+msgid "{} sizes"
+msgstr "{} boy"
+
+msgid "{} unpaid orders"
+msgstr "{} ödenmemiş sipariş"
+
+msgid "Delivery point"
+msgstr "Teslimat noktası"
+
+msgid "Move the map so the pin stands on the house"
+msgstr "Haritayı, işaret evin üzerine gelecek şekilde kaydırın"
+
+msgid "This place"
+msgstr "Burası"
+
+msgid "On the map: {}"
+msgstr "Haritada: {}"
+
+msgid "Pick the point on the map (required)"
+msgstr "Haritada noktayı seçin (zorunlu)"
+
+msgid "Pick the point on the map"
+msgstr "Haritada noktayı seçin"
+
+msgid "Welcome"
+msgstr "Hoş geldiniz"
+
+msgid "Getting ready…"
+msgstr "Hazırlanıyor…"
+
+msgid "IN PROGRESS"
+msgstr "HAZIRLANIYOR"
+
+msgid "READY"
+msgstr "HAZIR"
+
+msgid "No orders"
+msgstr "Sipariş yok"
+
+msgid "ORDER READY!"
+msgstr "SİPARİŞ HAZIR!"
+
+msgid "Please collect your order!"
+msgstr "Lütfen siparişinizi alın!"
+
+msgid "Phone and address"
+msgstr "Telefon ve adres"
+
+msgid "Gifts for coins"
+msgstr "Coin karşılığı hediyeler"
+
+msgid "No gifts in the shop yet: add them in the admin panel (Smart Coin → Gifts)."
+msgstr "Mağazada henüz hediye yok: yönetim panelinden ekleyin (Smart Coin → Hediyeler)."
+
+msgid "The order is already sent: this note goes to the kitchen with the order note."
+msgstr "Sipariş zaten gönderildi: bu not, sipariş notuyla birlikte mutfağa gider."
+
+msgid "Left to pay"
+msgstr "Kalan"
+
+msgid "Paid in full"
+msgstr "Tamamı ödendi"
+
+msgid "Add as a part"
+msgstr "Kısım olarak ekle"
+
+msgid "Dishes priced at 0 stay off the menu"
+msgstr "Fiyatı 0 olan yemekler menüde gösterilmez"
+
+msgid "A bell on the kitchen screen for each new order"
+msgstr "Her yeni siparişte mutfak ekranında zil sesi"
+
+msgid "A voice announcement on the order numbers board when a number is ready"
+msgstr "Numara hazır olduğunda sipariş numaraları ekranında sesli anons"

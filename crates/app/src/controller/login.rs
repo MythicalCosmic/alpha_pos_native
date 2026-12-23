@@ -546,6 +546,7 @@ impl App {
         let since = started.map(|t| match crate::i18n::language().as_str() {
             "ru" => format!("с {} {}", time::dmy(t), time::hm(t)),
             "en" => format!("since {} {}", time::dmy(t), time::hm(t)),
+            "tr" => format!("{} {} itibarıyla", time::dmy(t), time::hm(t)),
             _ => format!("{} {} dan beri", time::dmy(t), time::hm(t)),
         });
         self.ui().global::<Session>().set_shift_label([Some(title.clone()), since].into_iter().flatten().collect::<Vec<_>>().join(" · ").into());
@@ -565,6 +566,7 @@ impl App {
             let since = match crate::i18n::language().as_str() {
                 "ru" => format!("Эта смена открыта с {when} ({long})."),
                 "en" => format!("This shift has been open since {when} ({long})."),
+                "tr" => format!("Bu vardiya {when} itibarıyla açık ({long})."),
                 _ => format!("Bu smena {when} dan beri ochiq ({long})."),
             };
             let why = tr(

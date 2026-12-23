@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Writes lang/<lang>/LC_MESSAGES/alpha-pos.po from the table below.
 Source strings are the English @tr() texts in ui/*.slint. Run after adding
-a string; tools/po.py --check lists @tr strings without a translation."""
+a string; tools/po.py --check lists @tr strings without a translation.
+Turkish (lang/tr) is not in the table: it is kept by hand, and --check
+also lists @tr strings it lacks."""
 import os, re, sys, glob
 
 T = {
@@ -527,12 +529,25 @@ def strings():
 def esc(s):
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
+def turkish():
+    """The msgids of lang/tr, which is kept by hand (this script never writes it)."""
+    path = "lang/tr/LC_MESSAGES/alpha-pos.po"
+    if not os.path.exists(path):
+        return set()
+    text = open(path, encoding="utf-8").read()
+    return {m.replace('\\"', '"') for m in re.findall(r'^msgid "((?:[^"\\]|\\.)+)"\nmsgstr "(?:[^"\\]|\\.)+"', text, re.M)}
+
 def main():
     os.chdir(os.path.join(os.path.dirname(__file__), ".."))
     used = strings()
     missing = sorted(used - T.keys())
     if missing:
         print("missing translations:", *missing, sep="\n  ")
+        if "--check" in sys.argv:
+            sys.exit(1)
+    no_turkish = sorted(used - turkish())
+    if no_turkish:
+        print("missing in lang/tr (add them by hand):", *no_turkish, sep="\n  ")
         if "--check" in sys.argv:
             sys.exit(1)
     for i, lang in enumerate(("uz", "ru")):

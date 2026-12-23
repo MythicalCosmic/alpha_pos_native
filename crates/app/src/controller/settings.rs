@@ -21,7 +21,10 @@ use crate::{AppWindow, Keyboard, Login, LookData, OrderState, Prefs};
 const DENSITY: [f32; 3] = [0.88, 1.0, 1.15];
 const TEXT_SIZE: [f32; 4] = [0.9, 1.0, 1.1, 1.25];
 const MOTION: [f32; 3] = [1.0, 0.6, 0.0];
-const LANGUAGES: [&str; 3] = ["uz", "ru", "en"];
+const LANGUAGES: [&str; 4] = ["uz", "ru", "en", "tr"];
+/// The on-screen keyboard's layouts (ui/components/keyboard.slint), the last one Turkish.
+const KEYBOARD_LAYOUTS: i32 = 5;
+const TURKISH_KEYBOARD: i32 = 4;
 const PIN_LENGTHS: [u32; 3] = [4, 5, 6];
 
 pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
@@ -82,7 +85,13 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     on!(app, p, on_check_server, |app, text| app.change_server(&text));
     on!(app, p, on_set_device_name, |app, name| app.change(|s| s.device_name = name.trim().to_string()));
     on!(app, p, on_set_language, |app, i| {
-        app.change(|s| s.language = LANGUAGES[(i as usize).min(2)].into());
+        let lang = LANGUAGES[(i as usize).min(LANGUAGES.len() - 1)];
+        app.change(|s| s.language = lang.into());
+        // Turkish is typed with Turkish letters (ç ğ ı İ ö ş ü).
+        if lang == "tr" {
+            app.change(|s| s.keyboard_layout = TURKISH_KEYBOARD);
+            app.ui().global::<Keyboard>().set_layout(TURKISH_KEYBOARD);
+        }
         app.retranslate();
     });
     on!(app, p, on_set_pin_length, |app, i| app.change(|s| s.pin_length = PIN_LENGTHS[(i as usize).min(2)]));
@@ -150,10 +159,10 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     on!(app, keyboard, on_key, |app, key| app.type_key(&key));
     on!(app, keyboard, on_layout_picked, |app, layout| {
         let mut s = app.settings.borrow_mut();
-        s.keyboard_layout = layout.clamp(0, 3);
+        s.keyboard_layout = layout.clamp(0, KEYBOARD_LAYOUTS - 1);
         s.save();
     });
-    keyboard.set_layout(app.settings.borrow().keyboard_layout.clamp(0, 3));
+    keyboard.set_layout(app.settings.borrow().keyboard_layout.clamp(0, KEYBOARD_LAYOUTS - 1));
 
     // "Auto" follows the clock.
     let weak = Rc::downgrade(app);
