@@ -28,6 +28,11 @@ const QUICK: [(&str, &str, &str); 9] = [
     ("Alohida qadoqlang", "Упаковать отдельно", "Pack separately"),
 ];
 
+/// The one-tap notes in the cashier's language.
+pub(super) fn quick_notes() -> ModelRc<SharedString> {
+    ModelRc::new(VecModel::from(QUICK.iter().map(|(uz, ru, en)| tr(uz, ru, en)).collect::<Vec<_>>()))
+}
+
 pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     let order = ui.global::<OrderState>();
     on!(app, order, on_open_details, |app| app.open_details());
@@ -56,7 +61,7 @@ impl App {
             let t = &s.ticket;
             d.set_draft(t.is_draft());
             d.set_single(false);
-            d.set_phone(t.phone.as_deref().map(|p| p.strip_prefix("998").unwrap_or(p).to_string()).unwrap_or_default().into());
+            d.set_phone(t.phone.as_deref().map(crate::phone::national).unwrap_or_default().into());
             d.set_name(t.customer_name.clone().into());
             d.set_address(t.address.clone().into());
             d.set_comment(t.note.clone().into());
@@ -65,7 +70,7 @@ impl App {
         }
         // The map helps the courier; a typed address is enough.
         d.set_location_required(false);
-        d.set_quick_notes(ModelRc::new(VecModel::from(QUICK.iter().map(|(uz, ru, en)| tr(uz, ru, en)).collect::<Vec<_>>())));
+        d.set_quick_notes(quick_notes());
         d.set_pick(-1);
         d.set_line_note("".into());
         d.set_error("".into());
@@ -87,7 +92,7 @@ impl App {
         // A complaint about the phone (or the missing point) goes once it is
         // being fixed; Save checks everything again.
         d.set_error("".into());
-        let Some(phone) = full_phone(text) else {
+        let Some(phone) = crate::phone::full(text) else {
             d.set_found_name("".into());
             d.set_found_note("".into());
             d.set_past_addresses(ModelRc::default());
@@ -104,7 +109,7 @@ impl App {
                 let ui = app.ui();
                 let d = ui.global::<Details>();
                 // The number was changed while the till looked: too late.
-                if full_phone(&d.get_phone()).as_deref() != Some(phone.as_str()) {
+                if crate::phone::full(&d.get_phone()).as_deref() != Some(phone.as_str()) {
                     return;
                 }
                 match res {
@@ -224,13 +229,16 @@ impl App {
     fn details_save(self: &Rc<Self>) {
         let ui = self.ui();
         let d = ui.global::<Details>();
-        let digits: String = d.get_phone().chars().filter(char::is_ascii_digit).collect();
-        let phone = match digits.len() {
-            0 => None,
-            9 => Some(format!("998{digits}")),
-            12 if digits.starts_with("998") => Some(digits),
-            _ => {
-                d.set_error(tr("Telefon raqami notoʻgʻri: 9 ta raqam kiriting", "Неверный телефон: введите 9 цифр", "That phone is not valid: type 9 digits"));
+        let typed = d.get_phone();
+        let phone = match crate::phone::full(&typed) {
+            _ if !typed.chars().any(|c| c.is_ascii_digit()) => None,
+            Some(phone) => Some(phone),
+            None => {
+                d.set_error(if crate::phone::PLAN == crate::phone::TURKEY {
+                    tr("Telefon raqami notoʻgʻri: 10 ta raqam kiriting", "Неверный телефон: введите 10 цифр", "That phone is not valid: type 10 digits")
+                } else {
+                    tr("Telefon raqami notoʻgʻri: 9 ta raqam kiriting", "Неверный телефон: введите 9 цифр", "That phone is not valid: type 9 digits")
+                });
                 return;
             }
         };
@@ -290,19 +298,9 @@ impl App {
     }
 }
 
-/// "90 123 45 67" or "+998 90 123 45 67" → "998901234567"; None until whole.
 /// What a dish row shows: its own note, or the one kept for it in the order note.
 fn shown_note(detail: &str, order_note: &str, dish: &str) -> String {
     if detail.is_empty() { alpha_pos_core::ticket::dish_note_in(order_note, dish) } else { detail.to_string() }
-}
-
-fn full_phone(text: &str) -> Option<String> {
-    let digits: String = text.chars().filter(char::is_ascii_digit).collect();
-    match digits.len() {
-        9 => Some(format!("998{digits}")),
-        12 if digits.starts_with("998") => Some(digits),
-        _ => None,
-    }
 }
 
 /// A returning customer in a line: their name, "12 orders · last 10.11",
@@ -341,9 +339,12 @@ mod tests {
 
     #[test]
     fn phones_are_whole_or_nothing() {
-        assert_eq!(full_phone("90 123 45 67").as_deref(), Some("998901234567"));
-        assert_eq!(full_phone("+998 (90) 123-45-67").as_deref(), Some("998901234567"));
-        assert_eq!(full_phone("90 123"), None);
+        use crate::phone::{TURKEY, UZBEKISTAN, full_in};
+        assert_eq!(full_in(UZBEKISTAN, "90 123 45 67").as_deref(), Some("998901234567"));
+        assert_eq!(full_in(UZBEKISTAN, "+998 (90) 123-45-67").as_deref(), Some("998901234567"));
+        assert_eq!(full_in(UZBEKISTAN, "90 123"), None);
+        assert_eq!(full_in(TURKEY, "0532 123 45 67").as_deref(), Some("905321234567"));
+        assert_eq!(full_in(TURKEY, "532 123"), None);
     }
 
     #[test]

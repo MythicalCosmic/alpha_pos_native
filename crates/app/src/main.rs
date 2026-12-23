@@ -19,6 +19,7 @@ mod i18n_tr;
 mod instance;
 mod logfile;
 mod menu;
+mod phone;
 mod receipts;
 mod snapshot;
 mod sound;
@@ -30,6 +31,9 @@ use std::time::{Duration, Instant};
 slint::include_modules!();
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // The cafe's clock and money (Istanbul at Sultan Tandir), before any
+    // thread or log line reads them.
+    brand::apply();
     let args: Vec<String> = std::env::args().collect();
     if let Some(pos) = args.iter().position(|a| a == "--drive") {
         logfile::init();

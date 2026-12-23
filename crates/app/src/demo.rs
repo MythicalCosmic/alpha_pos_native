@@ -2,6 +2,7 @@
 
 use slint::{ComponentHandle, Image, ModelRc, SharedString, VecModel};
 
+use crate::i18n::tr;
 use crate::{AppWindow, CategoryData, Icons, LineData, MemberData, OrderState, ProductData, SegmentItem, Session};
 
 pub use crate::theme::{Look, hex};
@@ -40,13 +41,25 @@ pub fn fill(ui: &AppWindow, look: Look) {
     session.set_tenant(s(crate::brand::NAME));
     session.set_staff_name(s("Dilnoza Karimova"));
     session.set_staff_initials(s("DK"));
-    session.set_staff_role(s("Kassir"));
+    session.set_staff_role(if sultan() { tr("Kassir", "Кассир", "Cashier") } else { s("Kassir") });
     session.set_clock(s("12:45"));
     session.set_calls(2);
     session.set_open_orders(7);
     session.set_online(true);
 
-    let cats: Vec<(i32, &str, Image, u32, i32)> = if shehir() {
+    let cats: Vec<(i32, &str, Image, u32, i32)> = if sultan() {
+        // Sultan Tandir's bakery: their families (placeholders until the
+        // owner's catalogue), and the shelf goods.
+        vec![
+            (1, "Non", icons.get_croissant(), 0xB07F25, 2),
+            (2, "Somsa", icons.get_croissant(), 0xC9932B, 3),
+            (3, "Pryanik", icons.get_cookie(), 0x8A5A3C, 3),
+            (4, "Patir", icons.get_croissant(), 0x9A6A2E, 1),
+            (5, "Korjik", icons.get_cookie(), 0xC0508A, 1),
+            (6, "Qurt", icons.get_package(), 0x7A6656, 1),
+            (7, "Malako", icons.get_milk(), 0x2F7FD0, 1),
+        ]
+    } else if shehir() {
         // Şehir Cafe's own menu.
         vec![
             (1, "Lavash", icons.get_sandwich(), 0xC9932B, 13),
@@ -80,18 +93,32 @@ pub fn fill(ui: &AppWindow, look: Look) {
     state.set_categories(ModelRc::new(VecModel::from(categories)));
     state.set_category(1);
 
+    let kind = |t: alpha_pos_core::model::OrderType, uz: &str| if sultan() { crate::i18n::order_type_label(t) } else { s(uz) };
     state.set_order_types(ModelRc::new(VecModel::from(vec![
-        SegmentItem { label: s("Zalda"), icon: icons.get_utensils() },
-        SegmentItem { label: s("Olib ketish"), icon: icons.get_shopping_bag() },
-        SegmentItem { label: s("Yetkazish"), icon: icons.get_bike() },
+        SegmentItem { label: kind(alpha_pos_core::model::OrderType::Hall, "Zalda"), icon: icons.get_utensils() },
+        SegmentItem { label: kind(alpha_pos_core::model::OrderType::Pickup, "Olib ketish"), icon: icons.get_shopping_bag() },
+        SegmentItem { label: kind(alpha_pos_core::model::OrderType::Delivery, "Yetkazish"), icon: icons.get_bike() },
     ])));
     // Only a kit with Smart Coin shows its member slot.
     state.set_coins_available(crate::brand::LOYALTY);
+    // The kit's own keyboard (Turkish Q at Sultan Tandir).
+    ui.global::<crate::Keyboard>().set_layout(crate::brand::KEYBOARD_LAYOUT);
 }
 
 /// The Şehir Cafe build shows Şehir's own menu.
 fn shehir() -> bool {
     crate::brand::KIT == crate::brand::Kit::Shehir
+}
+
+/// The Sultan Tandir build shows a bakery in Istanbul: lira with kuruş,
+/// Turkish phones, the till's own words in the cashier's language.
+fn sultan() -> bool {
+    crate::brand::KIT == crate::brand::Kit::Sultan
+}
+
+/// An amount in kuruş as the till shows it ("25", "42,50").
+fn tl(kurus: i64) -> String {
+    alpha_pos_core::Money(kurus).display()
 }
 
 pub fn state(ui: &AppWindow, which: State) {
@@ -112,7 +139,29 @@ pub fn state(ui: &AppWindow, which: State) {
         member_price: if member > 0 { s(&sum(member)) } else { s("") },
         initials: s(&initials(name)),
     };
-    let products = if shehir() {
+    let products = if sultan() {
+        // Placeholder names and prices (the owner's list comes later); the
+        // standard non at 25 TL and the premium at 35 TL are from their brief.
+        let mut v = vec![
+            prod(101, "Non 1", 25, 0xB07F25, "", false, 4, 0),
+            prod(102, "Non 2", 35, 0xB07F25, "", false, 0, 0),
+            prod(103, "Patir non", 60, 0xC9932B, "", false, 0, 0),
+            prod(104, "Somsa 1", 30, 0xC9932B, "", false, 3, 0),
+            prod(105, "Somsa 2", 30, 0xC9932B, "", false, 0, 0),
+            prod(106, "Somsa 3", 35, 0xC9932B, "", false, 0, 0),
+            prod(107, "Pryanik 1", 20, 0x8A5A3C, "", false, 1, 0),
+            prod(108, "Pryanik 2", 20, 0x8A5A3C, "", false, 0, 0),
+            prod(109, "Pryanik 3", 25, 0x8A5A3C, "", true, 0, 0),
+            prod(110, "Korjik", 15, 0xC0508A, "", false, 0, 0),
+            prod(111, "Qurt", 40, 0x7A6656, "", false, 0, 0),
+            prod(112, "Malako", 0, 0x2F7FD0, "", false, 1, 0),
+        ];
+        // One with kuruş: 42,50 TL.
+        if let Some(p) = v.last_mut() {
+            p.price = s(&tl(4_250));
+        }
+        v
+    } else if shehir() {
         vec![
             prod(101, "Lavash Standart (Katta)", 36_000, 0xC9932B, "", false, 0, 0),
             prod(102, "Lavash Tandir", 38_000, 0xC9932B, "", false, 2, 0),
@@ -154,7 +203,24 @@ pub fn state(ui: &AppWindow, which: State) {
         kind: s(kind),
         fresh: false,
     };
-    let lines = if busy && shehir() {
+    let tl_line = |id: i32, name: &str, detail: &str, qty: i32, kurus: i64| LineData {
+        id,
+        name: s(name),
+        detail: s(detail),
+        qty,
+        unit_price: s(&tl(kurus)),
+        total: s(&tl(kurus * qty as i64)),
+        kind: s(""),
+        fresh: false,
+    };
+    let lines = if busy && sultan() {
+        vec![
+            tl_line(1, "Non 1", "", 4, 2_500),
+            tl_line(2, "Somsa 1", "", 3, 3_000),
+            tl_line(3, "Pryanik 1", "", 1, 2_000),
+            tl_line(4, "Malako", "", 1, 4_250),
+        ]
+    } else if busy && shehir() {
         vec![
             line(1, "Lavash Tandir", "Piyozsiz", 2, 38_000, ""),
             line(2, "Lavash Halapino", "", 1, 37_000, ""),
@@ -187,7 +253,7 @@ pub fn state(ui: &AppWindow, which: State) {
     state.set_lines(ModelRc::new(VecModel::from(lines)));
     state.set_selected_line(if busy { 2 } else { -1 });
     state.set_order_type(0);
-    state.set_order_label(s("Buyurtma #128"));
+    state.set_order_label(if sultan() { s(&format!("{} #128", tr("Buyurtma", "Заказ", "Order"))) } else { s("Buyurtma #128") });
     state.set_order_tag(s(""));
     state.set_photo_mode(false);
     state.set_member(if busy && crate::brand::LOYALTY {
@@ -205,7 +271,13 @@ pub fn state(ui: &AppWindow, which: State) {
     } else {
         MemberData::default()
     });
-    if shehir() {
+    if sultan() {
+        // 100 + 90 + 20 + 42,50.
+        state.set_subtotal(s(&tl(25_250)));
+        state.set_discount(s(""));
+        state.set_coins_earn(s(""));
+        state.set_total(s(&if busy { tl(25_250) } else { "0".into() }));
+    } else if shehir() {
         state.set_subtotal(s(&sum(166_000)));
         state.set_discount(s(""));
         state.set_coins_earn(s(""));
@@ -226,7 +298,7 @@ pub fn state(ui: &AppWindow, which: State) {
 pub fn login(ui: &AppWindow, pin: bool) {
     use crate::{Login, Nav, Screen, StaffData};
     let session = ui.global::<Session>();
-    session.set_date(s("Payshanba, 12-noyabr"));
+    session.set_date(if sultan() { s(&crate::controller::demo_today()) } else { s("Payshanba, 12-noyabr") });
     let login = ui.global::<Login>();
     let person = |id: i32, name: &str, role: &str, on: bool, t: u32| StaffData {
         id,
@@ -236,22 +308,27 @@ pub fn login(ui: &AppWindow, pin: bool) {
         on_shift: on,
         tone: hex(t),
     };
+    let (cashier, manager, chef) = if sultan() {
+        (tr("Kassir", "Кассир", "Cashier").to_string(), tr("Menejer", "Менеджер", "Manager").to_string(), tr("Oshpaz", "Повар", "Chef").to_string())
+    } else {
+        ("Kassir".to_string(), "Menejer".to_string(), "Oshpaz".to_string())
+    };
     login.set_staff(ModelRc::new(VecModel::from(vec![
-        person(1, "Dilnoza Karimova", "Kassir", true, 0xC94C00),
-        person(2, "Aziz Rahimov", "Menejer", false, 0x2F6BDB),
-        person(3, "Sardor Tursunov", "Kassir", false, 0x1F9AA0),
-        person(4, "Malika Yusupova", "Kassir", false, 0x7A5AC8),
-        person(5, "Javohir Aliyev", "Oshpaz", false, 0x3E9B5B),
-        person(6, "Nilufar Saidova", "Kassir", false, 0xC0508A),
+        person(1, "Dilnoza Karimova", &cashier, true, 0xC94C00),
+        person(2, "Aziz Rahimov", &manager, false, 0x2F6BDB),
+        person(3, "Sardor Tursunov", &cashier, false, 0x1F9AA0),
+        person(4, "Malika Yusupova", &cashier, false, 0x7A5AC8),
+        person(5, "Javohir Aliyev", &chef, false, 0x3E9B5B),
+        person(6, "Nilufar Saidova", &cashier, false, 0xC0508A),
     ])));
     login.set_server(s("192.168.1.20:8000"));
     login.set_server_state(s("ok"));
-    login.set_version(s(&if shehir() { format!("v{}", env!("CARGO_PKG_VERSION")) } else { "Alpha POS 0.1.0".into() }));
+    login.set_version(s(&if shehir() || sultan() { format!("v{}", env!("CARGO_PKG_VERSION")) } else { "Alpha POS 0.1.0".into() }));
     if pin {
         login.set_picked(1);
         login.set_picked_name(s("Dilnoza Karimova"));
         login.set_picked_initials(s("DK"));
-        login.set_picked_role(s("Kassir"));
+        login.set_picked_role(s(&cashier));
         login.set_picked_tone(hex(0xC94C00));
         login.set_pin_length(2);
         ui.global::<Nav>().set_screen(Screen::Pin);
@@ -267,23 +344,39 @@ pub fn payment(ui: &AppWindow, mode: i32) {
     let pay = ui.global::<Payment>();
     let tones = pay.get_guest_tones();
     let tone = |i: usize| slint::Model::row_data(&tones, i).unwrap_or_default();
-    pay.set_methods(ModelRc::new(VecModel::from(vec![
-        MethodData { code: s("CASH"), label: s("Naqd"), tone: hex(0x0E8655), icon: icons.get_banknote() },
-        MethodData { code: s("UZCARD"), label: s("Uzcard"), tone: hex(0x2F6BDB), icon: icons.get_credit_card() },
-        MethodData { code: s("HUMO"), label: s("Humo"), tone: hex(0x1F9AA0), icon: icons.get_credit_card() },
-        MethodData { code: s("PAYME"), label: s("Payme"), tone: hex(0x00A8C6), icon: icons.get_smartphone() },
-    ])));
+    if sultan() {
+        // Their own two: cash and card, in the cashier's language.
+        pay.set_methods(ModelRc::new(VecModel::from(vec![
+            MethodData { code: s("CASH"), label: tr("Naqd", "Наличные", "Cash"), tone: hex(0x0E8655), icon: icons.get_banknote() },
+            MethodData { code: s(crate::brand::CARD), label: tr("Karta", "Карта", "Card"), tone: hex(0x2F6BDB), icon: icons.get_credit_card() },
+        ])));
+    } else {
+        pay.set_methods(ModelRc::new(VecModel::from(vec![
+            MethodData { code: s("CASH"), label: s("Naqd"), tone: hex(0x0E8655), icon: icons.get_banknote() },
+            MethodData { code: s("UZCARD"), label: s("Uzcard"), tone: hex(0x2F6BDB), icon: icons.get_credit_card() },
+            MethodData { code: s("HUMO"), label: s("Humo"), tone: hex(0x1F9AA0), icon: icons.get_credit_card() },
+            MethodData { code: s("PAYME"), label: s("Payme"), tone: hex(0x00A8C6), icon: icons.get_smartphone() },
+        ])));
+    }
     let units = |v: &[i32]| ModelRc::new(VecModel::from(v.to_vec()));
-    let (a, b, c) = if shehir() { ("Lavash Sirli", "Milliy Cola 0.5 L", "Fri") } else { ("Chizburger", "Coca-Cola 0,5", "Kartoshka fri") };
+    let (a, b, c) = if sultan() {
+        ("Somsa 1", "Malako", "Non 1")
+    } else if shehir() {
+        ("Lavash Sirli", "Milliy Cola 0.5 L", "Fri")
+    } else {
+        ("Chizburger", "Coca-Cola 0,5", "Kartoshka fri")
+    };
+    // Sultan Tandir: 2 × 30 + 2 × 42,50 + 4 × 25 = 245 TL (in kuruş below).
+    let money = |som: i64, kurus: i64| if sultan() { tl(kurus) } else { sum(som) };
     pay.set_lines(ModelRc::new(VecModel::from(vec![
-        PayLine { key: 1, name: s(a), qty: 2, total: s(&sum(72_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
-        PayLine { key: 2, name: s(b), qty: 2, total: s(&sum(18_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
-        PayLine { key: 3, name: s(c), qty: 1, total: s(&sum(16_000)), units: units(if mode == 2 { &[0] } else { &[] }) },
+        PayLine { key: 1, name: s(a), qty: 2, total: s(&money(72_000, 6_000)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
+        PayLine { key: 2, name: s(b), qty: 2, total: s(&money(18_000, 8_500)), units: units(if mode == 2 { &[0, 1] } else { &[] }) },
+        PayLine { key: 3, name: s(c), qty: if sultan() { 4 } else { 1 }, total: s(&money(16_000, 10_000)), units: units(if mode == 2 { &[0] } else { &[] }) },
     ])));
-    pay.set_order_label(s("Buyurtma #128"));
-    pay.set_items(5);
-    pay.set_subtotal(s(&sum(106_000)));
-    pay.set_total(s(&sum(106_000)));
+    pay.set_order_label(if sultan() { s(&format!("{} #128", tr("Buyurtma", "Заказ", "Order"))) } else { s("Buyurtma #128") });
+    pay.set_items(if sultan() { 8 } else { 5 });
+    pay.set_subtotal(s(&money(106_000, 24_500)));
+    pay.set_total(s(&money(106_000, 24_500)));
     pay.set_discount(s(""));
     pay.set_percent(s(""));
     pay.set_discount_mode(s("open"));
@@ -293,6 +386,52 @@ pub fn payment(ui: &AppWindow, mode: i32) {
     pay.set_split_mode(mode);
     pay.set_done(false);
     pay.set_error(s(""));
+    if sultan() {
+        // The same sheets in lira: 245 TL, halves of 122,50, a guest's 145 TL.
+        let guest = |i: usize, share: i64, method: SharedString, paid: bool, change: i64| GuestRow {
+            label: s(&format!("{}-{}", i + 1, tr("mehmon", "гость", "guest"))),
+            share: s(&tl(share)),
+            method,
+            paid,
+            empty: share == 0 && !paid,
+            change: if change > 0 { s(&tl(change)) } else { s("") },
+            tone: tone(i),
+        };
+        let quick = |v: &[i64]| ModelRc::new(VecModel::from(v.iter().map(|k| s(&tl(*k))).collect::<Vec<_>>()));
+        match mode {
+            1 => {
+                pay.set_guests(ModelRc::new(VecModel::from(vec![
+                    guest(0, 12_250, tr("Naqd", "Наличные", "Cash"), true, 7_750),
+                    guest(1, 12_250, s(""), false, 0),
+                ])));
+                pay.set_guest(1);
+                pay.set_method(s(crate::brand::CARD));
+                pay.set_entry(s(&tl(12_250)));
+                pay.set_entry_fresh(true);
+                pay.set_change(s(""));
+                pay.set_quick(ModelRc::default());
+            }
+            2 => {
+                pay.set_guests(ModelRc::new(VecModel::from(vec![guest(0, 14_500, s(""), false, 0), guest(1, 10_000, s(""), false, 0)])));
+                pay.set_guest(0);
+                pay.set_entry(s(&tl(20_000)));
+                pay.set_entry_fresh(false);
+                pay.set_change(s(&tl(5_500)));
+                pay.set_quick(quick(&[14_500, 15_000, 20_000, 50_000]));
+            }
+            _ => {
+                pay.set_guests(ModelRc::default());
+                pay.set_entry(s(&tl(24_500)));
+                pay.set_entry_fresh(true);
+                pay.set_change(s(""));
+                pay.set_quick(quick(&[24_500, 25_000, 30_000, 50_000]));
+                pay.set_can_confirm(true);
+            }
+        }
+        pay.set_all_paid(false);
+        pay.set_open(true);
+        return;
+    }
     let guest = |i: usize, share: i64, method: &str, paid: bool, change: i64| GuestRow {
         label: s(&format!("{}-mehmon", i + 1)),
         share: s(&sum(share)),
@@ -371,8 +510,14 @@ pub fn board(w: &crate::CustomerWindow, standby: bool, takeover: &str) {
     let d = w.global::<Display>();
     d.set_mode("queue".into());
     d.set_brand_upper(crate::brand::NAME.to_uppercase().into());
-    d.set_date("25 Noyabr 2026".into());
-    d.set_weekday("CHORSHANBA".into());
+    if sultan() {
+        let (date, weekday) = crate::controller::demo_board_date();
+        d.set_date(date.into());
+        d.set_weekday(weekday.into());
+    } else {
+        d.set_date("25 Noyabr 2026".into());
+        d.set_weekday("CHORSHANBA".into());
+    }
     d.set_hh("19".into());
     d.set_mm("42".into());
     d.set_ss("08".into());
@@ -389,14 +534,19 @@ pub fn note_editor(ui: &AppWindow) {
     d.set_draft(false);
     d.set_single(true);
     d.set_pick(1);
-    d.set_pick_name("Lavash katta".into());
-    d.set_line_note("Piyozsiz, Achchiq".into());
-    d.set_quick_notes(ModelRc::new(VecModel::from(
-        ["Piyozsiz", "Achchiq", "Achchiq emas", "Sousiz", "Mayonezsiz", "Pomidorsiz", "Ketchup bilan", "Muzsiz", "Alohida qadoqlang"]
-            .iter()
-            .map(|s| SharedString::from(*s))
-            .collect::<Vec<_>>(),
-    )));
+    d.set_pick_name(if sultan() { "Somsa 1".into() } else { "Lavash katta".into() });
+    if sultan() {
+        d.set_line_note(format!("{}, {}", tr("Piyozsiz", "Без лука", "No onion"), tr("Alohida qadoqlang", "Упаковать отдельно", "Pack separately")).into());
+        d.set_quick_notes(crate::controller::demo_quick_notes());
+    } else {
+        d.set_line_note("Piyozsiz, Achchiq".into());
+        d.set_quick_notes(ModelRc::new(VecModel::from(
+            ["Piyozsiz", "Achchiq", "Achchiq emas", "Sousiz", "Mayonezsiz", "Pomidorsiz", "Ketchup bilan", "Muzsiz", "Alohida qadoqlang"]
+                .iter()
+                .map(|s| SharedString::from(*s))
+                .collect::<Vec<_>>(),
+        )));
+    }
     d.set_open(true);
 }
 
@@ -414,12 +564,37 @@ pub fn kitchen_board(ui: &AppWindow) {
         items: ModelRc::new(VecModel::from(items)),
         note: note.into(),
         kind: 0,
-        kind_label: "Zalda".into(),
-        source: "Smena 1".into(),
+        kind_label: if sultan() { crate::i18n::order_type_label(alpha_pos_core::model::OrderType::Hall) } else { "Zalda".into() },
+        source: if sultan() { format!("{} 1", tr("Smena", "Смена", "Shift")).into() } else { "Smena 1".into() },
         done: false,
         can_reopen: false,
     };
-    let list = vec![
+    let list = if sultan() {
+        let no_onion = tr("Piyozsiz", "Без лука", "No onion").to_string();
+        vec![
+            t(1, "41", vec![item(1, "Somsa 1", 4, &no_onion, false), item(2, "Choy", 2, "", true)], "", 0),
+            t(2, "42", vec![item(3, "Somsa 2", 2, "", false)], "", 1),
+            t(
+                3,
+                "43",
+                vec![
+                    item(4, "Somsa 1", 10, "", false),
+                    item(5, "Somsa 3", 6, "", false),
+                    item(6, "Non 1", 8, "", false),
+                    item(7, "Patir non", 2, "", false),
+                    item(8, "Choy", 3, "", false),
+                ],
+                "",
+                2,
+            ),
+            t(4, "44", vec![item(9, "Somsa 2", 3, "", false), item(10, "Choy", 1, "", false)], "", 0),
+            t(5, "45", vec![item(11, "Somsa 1", 2, "", false)], "Tez boʻlsin", 0),
+            t(6, "46", vec![item(12, "Somsa 3", 4, "", false), item(13, "Non 2", 2, "", false)], "", 0),
+            t(7, "47", vec![item(14, "Somsa 1", 1, "", false), item(15, "Somsa 2", 1, "", false)], "", 0),
+            t(8, "48", vec![item(16, "Somsa 2", 5, "", false), item(17, "Choy", 2, "", false)], "", 0),
+        ]
+    } else {
+        vec![
         t(1, "41", vec![item(1, "Lavash katta", 2, "Piyozsiz", false), item(2, "Hot dog", 1, "", true)], "", 0),
         t(2, "42", vec![item(3, "Burger", 1, "", false)], "", 1),
         t(
@@ -445,7 +620,8 @@ pub fn kitchen_board(ui: &AppWindow) {
             t(7, "47", vec![item(16, "Smart strips 3ta BONUS", 1, "GIFT-U6FT3E", false), item(17, "Donar", 1, "", false)], "", 0)
         },
         t(8, "48", vec![item(18, "Lavash", 2, "", false), item(19, "Burger", 1, "Pomidorsiz", false), item(20, "Fri", 1, "", false)], "", 0),
-    ];
+        ]
+    };
     let k = ui.global::<KitchenView>();
     let n = 4usize;
     let mut cols: Vec<Vec<KitchenTicket>> = vec![Vec::new(); n];
@@ -465,14 +641,15 @@ pub fn pay_parts(ui: &AppWindow) {
     let p = ui.global::<Payment>();
     p.set_split_mode(0);
     p.set_tenders(ModelRc::new(VecModel::from(vec![TenderData {
-        label: "Uzcard".into(),
-        amount: "50 000".into(),
+        label: if sultan() { tr("Karta", "Карта", "Card") } else { "Uzcard".into() },
+        amount: if sultan() { "100".into() } else { "50 000".into() },
         tone: slint::Color::from_rgb_u8(0x2F, 0x6B, 0xDB),
     }])));
     p.set_method("CASH".into());
-    p.set_entry("200 000".into());
+    // Sultan Tandir: 245 TL, 100 by card, 200 in cash for the rest: 55 back.
+    p.set_entry(if sultan() { "200".into() } else { "200 000".into() });
     p.set_entry_fresh(false);
-    p.set_change("100 000".into());
+    p.set_change(if sultan() { "55".into() } else { "100 000".into() });
     p.set_status("change".into());
     p.set_left("0".into());
 }
@@ -485,12 +662,15 @@ pub fn pay_parts(ui: &AppWindow) {
 pub fn orders_board(ui: &AppWindow, telegram_status: &str) {
     use alpha_pos_core::model::{Order, OrderItem, OrderStatus, OrderType, Origin, PaymentLine};
     use alpha_pos_core::{Money, time};
-    let ago = |minutes: i64| Some(format!("{}+05:00", time::stamp(time::now() - minutes * 60)));
+    // Stamped in the cafe's local time, with its offset.
+    let ago = |minutes: i64| Some(format!("{}{}", time::stamp(time::now() - minutes * 60), time::offset_suffix()));
+    // Sultan Tandir's prices are lira: the demo's so'm figures / 1 000.
+    let price_of = |price: i64| if sultan() { Money(price / 10) } else { Money::from_sum(price) };
     let item = |id: i64, name: &str, qty: i64, price: i64, detail: &str| OrderItem {
         id,
         product_name: Some(name.into()),
         quantity: qty,
-        price: Money::from_sum(price),
+        price: price_of(price),
         detail: (!detail.is_empty()).then(|| detail.to_string()),
         ..Default::default()
     };
@@ -511,7 +691,9 @@ pub fn orders_board(ui: &AppWindow, telegram_status: &str) {
             ..Default::default()
         }
     };
-    let names: [&str; 9] = if shehir() {
+    let names: [&str; 9] = if sultan() {
+        ["Somsa 1", "Non 1", "Malako", "Somsa 2", "Patir non", "Pryanik 2", "Somsa 3", "Korjik", "Choy"]
+    } else if shehir() {
         ["Lavash Tandir", "Fri", "Milliy Cola 0.5 L", "Non Burger Sirli", "Fri katta", "Pizza Peperoni (O'rta)", "Hot Dog Shehir", "Shehir Strips (5 ta)", "Moxito mango"]
     } else {
         ["Lavash tovuqli katta", "Fri", "Coca-Cola 0,5", "Chizburger", "Kartoshka fri katta", "Pitsa Peperoni", "Hot dog", "Strips 5 ta", "Mohito"]
@@ -528,10 +710,13 @@ pub fn orders_board(ui: &AppWindow, telegram_status: &str) {
     );
     telegram.description = Some("Telegram buyurtma #412 · To'lov: naqd · Eshik qo'ng'irog'i ishlamaydi · Aziza (@aziza)".into());
     telegram.delivery_address = Some("Marhamat, Navbahor koʻchasi 7, 2-qavat\nGPS: 40.70000, 72.30000\nhttps://maps.google.com/?q=40.70000,72.30000".into());
-    telegram.phone_number = Some("998901234567".into());
+    telegram.phone_number = Some(if sultan() { "905321234567" } else { "998901234567" }.into());
+    if sultan() {
+        telegram.delivery_address = Some("Fatih, Akşemsettin Mah. 12, 3. kat\nGPS: 41.01900, 28.94000\nhttps://maps.google.com/?q=41.01900,28.94000".into());
+    }
     let mut other = order(9211, 1, Origin::Telegram, OrderType::Pickup, OrderStatus::Preparing, 13, vec![item(4, names[5], 1, 73_000, "")]);
     other.description = Some("Telegram buyurtma #409 · To'lov: karta".into());
-    other.phone_number = Some("998931231208".into());
+    other.phone_number = Some(if sultan() { "905551231208" } else { "998931231208" }.into());
     let orders = vec![
         telegram,
         order(9212, 212, Origin::Pos, OrderType::Hall, OrderStatus::Preparing, 10, vec![item(5, names[3], 1, 38_000, ""), item(6, names[4], 1, 28_000, "")]),
@@ -548,12 +733,24 @@ pub fn orders_board(ui: &AppWindow, telegram_status: &str) {
 pub fn settings_looks(ui: &AppWindow, current: Look) {
     use crate::{LookData, Nav, Prefs, Screen};
     let p = ui.global::<Prefs>();
-    let name = |l: Look| match (l, shehir()) {
-        (Look::Day, _) => "Kunduzgi",
-        (Look::Night, _) => "Tungi",
-        (Look::Saffron, true) => "Yorugʻ",
-        (Look::Saffron, false) => "Koʻmir",
-        (Look::Auto, _) => "Avto",
+    let name = |l: Look| -> SharedString {
+        if sultan() {
+            // The till's own names, in the cashier's language (a light third look).
+            return match l {
+                Look::Day => tr("Kunduzgi", "Дневная", "Day"),
+                Look::Night => tr("Tungi", "Ночная", "Night"),
+                Look::Saffron => tr("Yorugʻ", "Светлая", "Light"),
+                Look::Auto => tr("Avto", "Авто", "Auto"),
+            };
+        }
+        match (l, shehir()) {
+            (Look::Day, _) => "Kunduzgi",
+            (Look::Night, _) => "Tungi",
+            (Look::Saffron, true) => "Yorugʻ",
+            (Look::Saffron, false) => "Koʻmir",
+            (Look::Auto, _) => "Avto",
+        }
+        .into()
     };
     let looks: Vec<LookData> = Look::ALL
         .iter()
@@ -561,7 +758,7 @@ pub fn settings_looks(ui: &AppWindow, current: Look) {
             let pal = crate::theme::resolve(*l, None, 12);
             LookData {
                 key: s(l.name()),
-                name: s(name(*l)),
+                name: name(*l),
                 canvas: hex(pal.canvas),
                 surface: hex(pal.surface),
                 ink: hex(pal.ink),
@@ -581,6 +778,17 @@ pub fn settings_looks(ui: &AppWindow, current: Look) {
     ui.global::<Nav>().set_screen(Screen::Settings);
 }
 
+/// Another section of Settings (design review): its index (6 Language,
+/// 7 About), with the language the screens are drawn in picked.
+pub fn settings_section(ui: &AppWindow, section: i32) {
+    use crate::{Nav, Prefs, Screen};
+    let p = ui.global::<Prefs>();
+    let lang = crate::i18n::language();
+    p.set_language(["uz", "ru", "en", "tr"].iter().position(|l| *l == lang).unwrap_or(0) as i32);
+    p.set_section(section);
+    ui.global::<Nav>().set_screen(Screen::Settings);
+}
+
 /// The customer's screen in mirror mode: "idle", "order" or "paid" (design
 /// review). `qr`: the receipt's QR offered on it.
 pub fn mirror(w: &crate::CustomerWindow, state: &str, qr: bool) {
@@ -591,22 +799,33 @@ pub fn mirror(w: &crate::CustomerWindow, state: &str, qr: bool) {
     d.set_clock("12:45".into());
     d.set_state(state.into());
     let line = |name: &str, qty: i32, unit: i64| DisplayLine { name: s(name), qty, total: s(&sum(unit * qty as i64)) };
-    let lines = if shehir() {
+    let tl_line = |name: &str, qty: i32, kurus: i64| DisplayLine { name: s(name), qty, total: s(&tl(kurus * qty as i64)) };
+    let lines = if sultan() {
+        vec![tl_line("Non 1", 4, 2_500), tl_line("Somsa 1", 3, 3_000), tl_line("Pryanik 1", 1, 2_000), tl_line("Malako", 1, 4_250)]
+    } else if shehir() {
         vec![line("Lavash Tandir", 2, 38_000), line("Lavash Halapino", 1, 37_000), line("Fri", 1, 15_000), line("Milliy Cola 0.5 L", 2, 8_000)]
     } else {
         vec![line("Chizburger", 2, 36_000), line("Kartoshka fri, katta", 1, 18_000), line("Coca-Cola 0,5 l", 2, 9_000)]
     };
     d.set_lines(ModelRc::new(VecModel::from(lines)));
     d.set_discount("".into());
-    d.set_total(s(&sum(if shehir() { 144_000 } else { 108_000 })));
-    d.set_items("6 ta".into());
+    if sultan() {
+        d.set_total(s(&tl(25_250)));
+        d.set_items(format!("9 {}", tr("ta", "шт", "items")).into());
+    } else {
+        d.set_total(s(&sum(if shehir() { 144_000 } else { 108_000 })));
+        d.set_items("6 ta".into());
+    }
     d.set_member(false);
     d.set_paid_number("128".into());
-    d.set_paid_change(s(&sum(6_000)));
+    d.set_paid_change(if sultan() { s(&tl(4_750)) } else { s(&sum(6_000)) });
     if qr {
         d.set_join_qr(crate::controller::demo_qr("https://t.me/example_bot"));
         d.set_join_text(if crate::brand::LOYALTY {
             "Telefoningizni ayting yoki QR ni skanerlang — har xariddan tanga yigʻing".into()
+        } else if sultan() {
+            // The till's own words under a receipt QR with no caption.
+            tr("Telefoningiz bilan skanerlang", "Отсканируйте телефоном", "Scan it with your phone")
         } else {
             "Telegram orqali yetkazib berish".into()
         });
@@ -618,6 +837,15 @@ pub fn mirror(w: &crate::CustomerWindow, state: &str, qr: bool) {
 /// The licence gate over the till (design review).
 pub fn licence_gate(ui: &AppWindow, on: bool) {
     let l = ui.global::<crate::Licence>();
-    l.set_message(if on { "Litsenziya muddati tugagan. Administrator bilan bogʻlaning.".into() } else { "".into() });
+    let expired = || {
+        use crate::errors::Say;
+        alpha_pos_api::ApiError::Licence { code: "licence_expired".into(), message: "The licence has expired".into() }.say()
+    };
+    l.set_message(match (on, sultan()) {
+        (false, _) => "".into(),
+        // The words the till shows, in the cashier's language.
+        (true, true) => expired().into(),
+        (true, false) => "Litsenziya muddati tugagan. Administrator bilan bogʻlaning.".into(),
+    });
     l.set_blocked(on);
 }

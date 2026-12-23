@@ -608,7 +608,8 @@ impl App {
 
     /// The caller's orders still in play, from the board.
     fn render_caller_orders(&self, number: &str) {
-        let tail: String = digits(number).chars().rev().take(9).collect::<Vec<_>>().into_iter().rev().collect();
+        // The national digits, however the phone wrote the number.
+        let tail = crate::phone::tail(number);
         let rows: Vec<CallerOrder> = self
             .board_orders()
             .into_iter()
@@ -616,7 +617,7 @@ impl App {
             .filter(|o| !matches!(o.status, OrderStatus::Completed) || !o.is_paid)
             .filter(|o| {
                 let phone = o.phone_number.as_deref().or(o.customer.as_ref().and_then(|c| c.phone.as_deref())).unwrap_or("");
-                tail.len() == 9 && digits(phone).ends_with(&tail)
+                tail.as_ref().is_some_and(|tail| digits(phone).ends_with(tail.as_str()))
             })
             .take(5)
             .map(|o| CallerOrder {
@@ -651,7 +652,7 @@ impl App {
             Some(member) => self.attach_member(member),
             None => {
                 let phone = digits(&number);
-                self.s.borrow_mut().ticket.phone = Some(if phone.len() == 9 { format!("998{phone}") } else { phone });
+                self.s.borrow_mut().ticket.phone = Some(crate::phone::full(&phone).unwrap_or(phone));
                 self.render_ticket();
             }
         }
@@ -669,7 +670,7 @@ impl App {
         self.close_caller();
         let Some(number) = number else { return };
         let phone = digits(&number);
-        let phone = if phone.len() == 9 { format!("998{phone}") } else { phone };
+        let phone = crate::phone::full(&phone).unwrap_or(phone);
         let order = {
             let mut s = self.s.borrow_mut();
             s.ticket.phone = Some(phone.clone());
@@ -799,14 +800,10 @@ fn digits(text: &str) -> String {
     text.chars().filter(char::is_ascii_digit).collect()
 }
 
-/// "+998901234567" -> "+998 90 123 45 67".
+/// "+998901234567" -> "+998 90 123 45 67" ("+905321234567" -> "+90 532 123
+/// 45 67" in Istanbul).
 fn pretty_number(number: &str) -> String {
-    let d = digits(number);
-    match d.len() {
-        12 if d.starts_with("998") => format!("+998 {} {} {} {}", &d[3..5], &d[5..8], &d[8..10], &d[10..12]),
-        9 => format!("{} {} {} {}", &d[0..2], &d[2..5], &d[5..7], &d[7..9]),
-        _ => number.to_string(),
-    }
+    crate::phone::pretty_any(number)
 }
 
 /// The phone link's problem (it speaks English) in the cashier's language.
@@ -838,7 +835,12 @@ mod top_line_tests {
     #[test]
     fn a_saved_customer_shows_by_name_then_number() {
         assert_eq!(top_parts(Some(" Aziza "), "+998901234567"), ("Aziza".to_string(), "+998 90 123 45 67".to_string()));
-        assert_eq!(top_parts(None, "901234567"), (String::new(), "90 123 45 67".to_string()));
+        if crate::phone::PLAN == crate::phone::TURKEY {
+            assert_eq!(top_parts(None, "5321234567"), (String::new(), "532 123 45 67".to_string()));
+            assert_eq!(top_parts(None, "+905321234567"), (String::new(), "+90 532 123 45 67".to_string()));
+        } else {
+            assert_eq!(top_parts(None, "901234567"), (String::new(), "90 123 45 67".to_string()));
+        }
     }
 }
 

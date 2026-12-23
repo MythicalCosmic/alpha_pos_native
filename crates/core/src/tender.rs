@@ -6,6 +6,10 @@ use crate::money::Money;
 
 pub const CASH: &str = "CASH";
 
+/// The round amounts a customer hands over in so'm: the next 5 000, 10 000,
+/// 50 000, 100 000 or 200 000 above the bill.
+pub const SUM_STEPS: [i64; 5] = [5_000, 10_000, 50_000, 100_000, 200_000];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TenderLine {
     pub method: String,
@@ -170,21 +174,29 @@ impl Checkout {
     /// Exact, then the amounts the cafe set (so'm) that cover the bill, or
     /// the next round notes when none are set. Four at most.
     pub fn quick_amounts_with(&self, set: &[i64]) -> Vec<Money> {
+        self.quick_amounts_in(set, &SUM_STEPS)
+    }
+
+    /// The same with the cafe's own round steps (whole units of its money,
+    /// smallest first): the exact amount to the hundredth (a bill of 37,50
+    /// offers 37,50, not 37), then the amounts set, or the next multiples of
+    /// the steps above it.
+    pub fn quick_amounts_in(&self, set: &[i64], steps: &[i64]) -> Vec<Money> {
         if !self.is_cash() {
             return Vec::new();
         }
-        let due = self.remaining().tiyin() / 100;
-        if due <= 0 {
+        let due = self.remaining().tiyin();
+        if due < 100 {
             return Vec::new();
         }
         let mut out = vec![due];
         if set.iter().any(|a| *a > 0) {
-            let mut above: Vec<i64> = set.iter().copied().filter(|a| *a > due).collect();
+            let mut above: Vec<i64> = set.iter().map(|a| a.saturating_mul(100)).filter(|a| *a > due).collect();
             above.sort_unstable();
             above.dedup();
             out.extend(above.into_iter().take(3));
         } else {
-            for step in [5_000, 10_000, 50_000, 100_000, 200_000] {
+            for step in steps.iter().map(|s| s * 100).filter(|s| *s > 0) {
                 let up = (due + step - 1) / step * step;
                 if up > due && !out.contains(&up) {
                     out.push(up);
@@ -194,7 +206,7 @@ impl Checkout {
                 }
             }
         }
-        out.into_iter().map(Money::from_sum).collect()
+        out.into_iter().map(Money).collect()
     }
 
     pub fn set_entry(&mut self, amount: Money) {
@@ -352,6 +364,28 @@ mod tests {
         assert_eq!(round.quick_amounts(), vec![sum(50_000), sum(100_000), sum(200_000)]);
         let card = Checkout::new(sum(50_000), "UZCARD");
         assert!(card.quick_amounts().is_empty());
+    }
+
+    #[test]
+    fn quick_amounts_in_lira_keep_the_kurus() {
+        // Turkish notes: 5, 10, 20, 50, 100, 200 TL.
+        let steps = [5, 10, 20, 50, 100, 200];
+        let c = Checkout::new(Money(3_750), CASH);
+        assert_eq!(c.quick_amounts_in(&[], &steps), vec![Money(3_750), sum(40), sum(50), sum(100)], "37,50 is offered exactly, not 37");
+        let small = Checkout::new(Money(750), CASH);
+        assert_eq!(small.quick_amounts_in(&[], &steps), vec![Money(750), sum(10), sum(20), sum(50)]);
+        let whole = Checkout::new(sum(25), CASH);
+        assert_eq!(whole.quick_amounts_in(&[], &steps), vec![sum(25), sum(30), sum(40), sum(50)]);
+        // The cafe's own amounts (whole lira) above a bill with kuruş.
+        assert_eq!(c.quick_amounts_in(&[50, 37, 100], &steps), vec![Money(3_750), sum(50), sum(100)]);
+        // Less than one lira left: nothing to offer.
+        let crumbs = Checkout::new(Money(50), CASH);
+        assert!(crumbs.quick_amounts_in(&[], &steps).is_empty());
+        // The exact amount pays it and the change is exact.
+        let mut pay = Checkout::new(Money(3_750), CASH);
+        pay.set_entry(sum(50));
+        assert_eq!(pay.change(), Money(1_250));
+        assert!(pay.can_confirm());
     }
 
     #[test]

@@ -487,16 +487,18 @@ impl App {
             tr("logo.png topildi", "Найден logo.png", "logo.png found")
         } else if has_logo {
             let owner = crate::brand::receipt_logo_owner();
-            format!(
-                "{} {}",
+            // The cafe's name is in it: Turkish has no table line for it.
+            let note = if crate::i18n::language() == "tr" {
+                format!("{owner} logosu. Kendi logonuzu kullanmak için logo.png dosyasını şu klasöre koyun:")
+            } else {
                 tr(
                     &format!("{owner} logosi. Oʻzingiznikini qoʻyish uchun logo.png ni shu papkaga joylang:"),
                     &format!("Логотип {owner}. Чтобы поставить свой, положите logo.png в папку:"),
                     &format!("The {owner} logo. To use your own, put logo.png in:"),
-                ),
-                config::dir().display()
-            )
-            .into()
+                )
+                .to_string()
+            };
+            format!("{note} {}", config::dir().display()).into()
         } else {
             format!(
                 "{} {}",
@@ -554,7 +556,9 @@ impl App {
         let mut printer = printer;
         printer.profile.font_scale *= self.settings.borrow().receipt.scale;
         let sheet = self.sheet();
-        let doc = receipts::receipt(&receipts::sample_order(), &sheet.context(Some(alpha_pos_core::Money::from_sum(4_000)), true));
+        // The sample's change: 4 000 so'm, or 2,50 TL in Istanbul.
+        let change = if crate::brand::CURRENCY.cents { alpha_pos_core::Money(250) } else { alpha_pos_core::Money::from_sum(4_000) };
+        let doc = receipts::receipt(&receipts::sample_order(), &sheet.context(Some(change), true));
         let bitmap = printer.preview(&doc);
         let rgba = bitmap.to_rgba();
         let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba, bitmap.width, bitmap.height);

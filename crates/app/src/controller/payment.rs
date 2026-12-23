@@ -245,7 +245,7 @@ impl App {
         let pay = ui.global::<Payment>();
         let s = self.s.borrow();
         let Some(c) = s.checkout.as_ref() else { return };
-        let label_of = |code: &str| s.methods.iter().find(|m| m.code == code).map_or(code.to_string(), |m| m.label.clone());
+        let label_of = |code: &str| crate::brand::method_name(code, &s.methods);
         let due = s.ticket.total().after_discount(s.pay_pct);
         pay.set_total(due.display().into());
         pay.set_subtotal(s.ticket.subtotal().display().into());
@@ -282,7 +282,8 @@ impl App {
         );
         pay.set_change(if c.change() > Money::ZERO { c.change().display().into() } else { "".into() });
         let set = self.settings.borrow().quick_cash.clone();
-        pay.set_quick(ModelRc::new(VecModel::from(c.quick_amounts_with(&set).into_iter().map(|m| SharedString::from(m.display())).collect::<Vec<_>>())));
+        let quick = c.quick_amounts_in(&set, crate::brand::CASH_STEPS);
+        pay.set_quick(ModelRc::new(VecModel::from(quick.into_iter().map(|m| SharedString::from(m.display())).collect::<Vec<_>>())));
         pay.set_can_confirm(c.can_confirm() || c.total.is_zero());
         pay.set_can_split(c.current() > Money::ZERO && c.current() < c.remaining());
         let hint = match c.problem() {
@@ -320,7 +321,7 @@ impl App {
     fn pay_quick(&self, i: usize) {
         self.with_checkout(|c| {
             let set = self.settings.borrow().quick_cash.clone();
-            if let Some(m) = c.quick_amounts_with(&set).get(i).copied() {
+            if let Some(m) = c.quick_amounts_in(&set, crate::brand::CASH_STEPS).get(i).copied() {
                 c.set_entry(m);
             }
         });

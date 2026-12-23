@@ -143,7 +143,11 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         demo::fill(&ui, demo::Look::Day);
         demo::state(&ui, demo::State::Busy);
         let session = ui.global::<crate::Session>();
-        session.set_shift_label("Smena #229 · 12.11.2026 19:21 dan beri".into());
+        session.set_shift_label(if crate::brand::KIT == crate::brand::Kit::Sultan {
+            format!("{} #229 · 12.11.2026 19:21", crate::i18n::tr("Smena", "Смена", "Shift")).into()
+        } else {
+            "Smena #229 · 12.11.2026 19:21 dan beri".into()
+        });
         session.set_menu_open(true);
         settle();
         let _ = ui.window().take_snapshot()?;
@@ -270,6 +274,17 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         let path = format!("{dir}/settings-looks-day-{tag}.png");
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
+        // Settings → Language and → About.
+        for (name, section) in [("settings-language", 6), ("settings-about", 7)] {
+            demo::settings_section(&ui, section);
+            settle();
+            let _ = ui.window().take_snapshot()?;
+            settle();
+            let shot = ui.window().take_snapshot()?;
+            let path = format!("{dir}/{name}-day-{tag}.png");
+            save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
+            println!("{path}");
+        }
         ui.global::<crate::Nav>().set_screen(crate::Screen::Order);
     }
     // The licence gate.

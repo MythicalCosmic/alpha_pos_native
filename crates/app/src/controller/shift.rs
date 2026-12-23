@@ -31,8 +31,9 @@ use crate::{AppWindow, CountRow, ExpenseRow, Icons, MethodTotal, RecipientRow, S
 
 /// Typing past this is a slip of the finger, not money.
 const MAX_SUM: i64 = 99_999_999;
-/// A cash count this close to what the till expects is right (coins).
-const SLACK: Money = Money::from_sum(1_000);
+/// A cash count this close to what the till expects is right (coins):
+/// 1 000 so'm, or a lira in Istanbul.
+const SLACK: Money = crate::brand::CASH_SLACK;
 /// Wrong PINs before the confirmation gives up.
 const PIN_TRIES: u32 = 3;
 /// Best sellers on the report.
@@ -208,8 +209,9 @@ impl App {
             v.set_open(false);
             return;
         };
-        // Shift totals read in whole so'm (an average can carry tiyin).
-        let money = |m: Option<Money>| m.map_or_else(|| "—".to_string(), |m| whole(m).display());
+        // Shift totals read in whole so'm (an average can carry tiyin); lira
+        // keep their kuruş.
+        let money = |m: Option<Money>| m.map_or_else(|| "—".to_string(), |m| crate::brand::shown(m).display());
         v.set_title(format!("{} #{}", tr("Smena", "Смена", "Shift"), shift.id).into());
         let started = shift.start_time.as_deref().and_then(time::parse);
         let who = shift.user.as_ref().and_then(|u| u.name.clone()).unwrap_or_default();
@@ -260,11 +262,15 @@ impl App {
         ];
         v.set_stats(ModelRc::new(VecModel::from(stats)));
 
-        let parts = [
+        let mut parts = vec![
             (tr("Naqd", "Наличные", "Cash"), shift.cash_collected, CASH),
             (tr("Karta", "Карта", "Card"), shift.card_collected, "UZCARD"),
             ("Payme".into(), shift.payme_collected, "PAYME"),
         ];
+        // Sultan Tandir takes cash and card only: no Payme line.
+        if !crate::brand::PAYME {
+            parts.retain(|p| p.2 != "PAYME");
+        }
         let sum: i64 = parts.iter().map(|p| p.1.map_or(0, |m| m.tiyin())).sum();
         v.set_methods(ModelRc::new(VecModel::from(
             parts
@@ -1178,12 +1184,6 @@ fn shift_breakdown(till: &alpha_pos_api::Till, shift: &Shift) -> Result<Breakdow
     let orders = till.shift_orders(cashier, from, true)?;
     let mine: Vec<_> = orders.iter().filter(|o| report::in_shift(o, cashier, from, to)).collect();
     Ok(report::breakdown(&mine, TOP))
-}
-
-/// Rounded to a whole so'm, half up.
-fn whole(m: Money) -> Money {
-    let t = m.tiyin();
-    Money::from_sum(if t >= 0 { (t + 50) / 100 } else { (t - 50) / 100 })
 }
 
 /// The keypad's effect on a whole-sum amount: digits, "000" and "back".

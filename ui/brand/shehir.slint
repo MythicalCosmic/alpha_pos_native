@@ -25,6 +25,12 @@ export global Brand {
     out property <bool> ready-voice: true;
     out property <image> app-icon: @image-url("../../assets/brand/shehir/app-icon.png");
     out property <string> window-title: "Şehir Cafe";
+    // The money word after an amount, and the phone field's example (Uzbekistan).
+    out property <string> currency: @tr("sum");
+    out property <string> phone-hint: "90 123 45 67";
+    out property <string> cash-hint: "50 000, 100 000, 200 000";
+    // The shift's count speaks of Uzcard, Humo and Payme.
+    out property <bool> payme: true;
 }
 
 // Their colours, from the artboards.

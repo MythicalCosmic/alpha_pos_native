@@ -495,6 +495,21 @@ impl App {
 
 pub(crate) use orders::demo_board;
 
+/// Today as the top bar shows it, in the cashier's language (design review).
+pub(crate) fn demo_today() -> String {
+    today_long()
+}
+
+/// The hall board's date and weekday, in the cashier's language (design review).
+pub(crate) fn demo_board_date() -> (String, String) {
+    board_date()
+}
+
+/// The dish notes' one-tap chips, in the cashier's language (design review).
+pub(crate) fn demo_quick_notes() -> slint::ModelRc<slint::SharedString> {
+    details::quick_notes()
+}
+
 /// A QR as the customer display draws it (design review).
 pub(crate) fn demo_qr(text: &str) -> slint::Image {
     display::qr(text)
@@ -530,7 +545,7 @@ fn sync_rows<T: Clone + PartialEq + 'static>(model: &VecModel<T>, rows: Vec<T>) 
 fn method_tone(code: &str) -> slint::Color {
     hex(match code {
         CASH => 0x0E8655,
-        "UZCARD" => 0x2F6BDB,
+        "UZCARD" | crate::brand::CARD => 0x2F6BDB,
         "HUMO" => 0x1F9AA0,
         "PAYME" => 0x00A8C6,
         _ => 0x7A5AC8,
@@ -543,10 +558,10 @@ fn mask_phone(phone: &str) -> String {
     crate::receipts::pretty_phone(phone)
 }
 
-/// Seconds since 1970 in Tashkent (UTC+5, no daylight saving), without a
-/// time-zone database.
+/// Seconds since 1970 counted in the cafe's local time (Tashkent UTC+5, or
+/// Istanbul UTC+3; neither has daylight saving), without a time-zone database.
 fn local_secs() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) + 5 * 3600
+    alpha_pos_core::time::local(alpha_pos_core::time::now()).max(0) as u64
 }
 
 /// "Payshanba, 12-noyabr" / "Четверг, 12 ноября" / "Thursday, 12 November" /

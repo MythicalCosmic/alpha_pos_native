@@ -244,7 +244,7 @@ impl App {
         let tone = |i: usize| tones.row_data(i % tones.row_count().max(1)).unwrap_or_default();
         let s = self.s.borrow();
         let sp = self.split.borrow();
-        let label_of = |code: &str| s.methods.iter().find(|m| m.code == code).map_or(code.to_string(), |m| m.label.clone());
+        let label_of = |code: &str| crate::brand::method_name(code, &s.methods);
         let lines: Vec<PayLine> = s
             .ticket
             .lines

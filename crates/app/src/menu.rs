@@ -219,6 +219,12 @@ pub fn fold(text: &str) -> String {
 /// A fitting icon for a category name, in Uzbek, Russian or English.
 pub fn icon_for(name: &str, icons: &Icons) -> Image {
     let n = fold(name);
+    // A bakery's bread before anything a cafe sells ("Non 1" is bread there).
+    if crate::brand::KIT == crate::brand::Kit::Sultan
+        && let Some(icon) = bakery_icon(&n, icons)
+    {
+        return icon;
+    }
     let has = |words: &[&str]| words.iter().any(|w| n.contains(w));
     if has(&["burger", "burg"]) {
         icons.get_beef()
@@ -253,6 +259,22 @@ pub fn icon_for(name: &str, icons: &Icons) -> Image {
     } else {
         icons.get_utensils()
     }
+}
+
+/// Sultan Tandir's bakery goods: bread and somsa, sweets, milk, packets.
+fn bakery_icon(n: &str, icons: &Icons) -> Option<Image> {
+    let has = |words: &[&str]| words.iter().any(|w| n.contains(w));
+    Some(if has(&["non", "nan", "patir", "somsa", "samsa", "ekmek", "simit", "bread"]) {
+        icons.get_croissant()
+    } else if has(&["pryanik", "korjik", "pechen", "kurabiye", "cookie"]) {
+        icons.get_cookie()
+    } else if has(&["malako", "moloko", "sut", "süt", "milk"]) {
+        icons.get_milk()
+    } else if has(&["qurt", "kurt"]) {
+        icons.get_package()
+    } else {
+        return None;
+    })
 }
 
 /// "Dilnoza Karimova" -> "DK"; "Burger" -> "BU".

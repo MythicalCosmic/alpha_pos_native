@@ -17,9 +17,16 @@ use super::App;
 use crate::i18n::tr;
 use crate::{AppWindow, Details, MapTile, MapView};
 
-/// The restaurant: Marhamat, Andijan region.
-pub const HOME: (f64, f64) = (40.4986, 72.3330);
-const HOME_ZOOM: i32 = 15;
+/// The restaurant: Marhamat, Andijan region. Sultan Tandir is in Istanbul
+/// (its own point is not known yet): the old city, a view of the whole town.
+pub const HOME: (f64, f64) = match crate::brand::KIT {
+    crate::brand::Kit::Sultan => (41.0082, 28.9784),
+    crate::brand::Kit::Shehir | crate::brand::Kit::SmartFood => (40.4986, 72.3330),
+};
+const HOME_ZOOM: i32 = match crate::brand::KIT {
+    crate::brand::Kit::Sultan => 12,
+    crate::brand::Kit::Shehir | crate::brand::Kit::SmartFood => 15,
+};
 const PICKED_ZOOM: i32 = 17;
 const MIN_ZOOM: i32 = 10;
 const MAX_ZOOM: i32 = 19;
@@ -283,8 +290,12 @@ mod tests {
     #[test]
     fn marhamat_is_on_its_tile() {
         // The restaurant at zoom 15 sits on tile 22967 / 12345 (OpenStreetMap numbering).
-        let (x, y) = world(HOME, 15, 256.0);
+        let (x, y) = world((40.4986, 72.3330), 15, 256.0);
         assert_eq!(((x / 256.0) as i64, (y / 256.0) as i64), (22967, 12345));
+        // The map opens on the cafe's town: Istanbul's old city for Sultan Tandir.
+        let (x, y) = world(HOME, 15, 256.0);
+        let tile = ((x / 256.0) as i64, (y / 256.0) as i64);
+        assert_eq!(tile, if crate::brand::KIT == crate::brand::Kit::Sultan { (19021, 12284) } else { (22967, 12345) });
     }
 
     #[test]

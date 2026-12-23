@@ -13,10 +13,17 @@ pub fn esc(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
-/// "125 000 so‘m".
+/// "125 000 so‘m" (whole so'm), or "7,50 TL" where the cafe's money shows
+/// its hundredths (`alpha_pos_core::money::currency`).
 pub fn money(m: Money) -> String {
-    let whole = Money::from_sum((m.tiyin() + 50).div_euclid(100));
-    format!("{} so‘m", whole.display())
+    let currency = alpha_pos_core::money::currency();
+    let shown = if currency.cents { m } else { Money::from_sum((m.tiyin() + 50).div_euclid(100)) };
+    format!("{} {}", shown.display(), currency.word)
+}
+
+/// An amount in the CSV: whole so'm ("25000"), or lira with kuruş ("7.50").
+fn csv_amount(m: Money) -> String {
+    if alpha_pos_core::money::currency().cents { m.to_wire() } else { (m.tiyin() / 100).to_string() }
 }
 
 fn count(n: i64) -> String {
@@ -53,7 +60,7 @@ fn totals(lines: &mut Vec<String>, s: &Summary) {
 /// A day: who worked, the totals, payments and order types.
 pub fn day(title: &str, day: Day, s: &Summary) -> String {
     let mut lines = vec![format!("<b>📊 {} — {}</b>", esc(title), day.label())];
-    lines.push("<i>07:00–03:00 · Asia/Tashkent</i>".into());
+    lines.push(format!("<i>07:00–03:00 · {}</i>", time::zone_name()));
     lines.push(String::new());
     lines.push(format!("<b>👥 Bugun ishlagan kassirlar ({})</b>", s.cashiers.len()));
     cashier_rows(&mut lines, &s.cashiers);
@@ -154,9 +161,10 @@ pub fn csv(orders: &[&Order]) -> Vec<u8> {
         let safe = if s.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{s}") } else { s.to_string() };
         format!("\"{}\"", safe.replace('"', "\"\""))
     };
-    let mut out = String::from("\u{feff}order_id,display_id,created_at,paid_at,status,is_paid,total_uzs,cashier,order_type,payments\n");
+    let total = format!("total_{}", alpha_pos_core::money::currency().code.to_lowercase());
+    let mut out = format!("\u{feff}order_id,display_id,created_at,paid_at,status,is_paid,{total},cashier,order_type,payments\n");
     for o in orders {
-        let payments: Vec<String> = report::split_payments(o).into_iter().map(|(m, a)| format!("{m}:{}", a.tiyin() / 100)).collect();
+        let payments: Vec<String> = report::split_payments(o).into_iter().map(|(m, a)| format!("{m}:{}", csv_amount(a))).collect();
         out.push_str(&format!(
             "{},{},{},{},{},{},{},{},{},{}\n",
             o.id,
@@ -165,7 +173,7 @@ pub fn csv(orders: &[&Order]) -> Vec<u8> {
             cell(o.paid_at.as_deref().unwrap_or("")),
             report::status_label(o),
             o.is_paid,
-            o.total_amount.tiyin() / 100,
+            csv_amount(o.total_amount),
             cell(&report::cashier(o).1),
             cell(&format!("{:?}", o.order_type).to_uppercase()),
             cell(&payments.join(" ")),

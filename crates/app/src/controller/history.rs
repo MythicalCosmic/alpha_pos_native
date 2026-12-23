@@ -32,8 +32,9 @@ impl App {
     /// Loads the history of `phone` (digits) into the History panel.
     pub(super) fn load_history(self: &Rc<Self>, phone: &str) {
         let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
-        let phone = if digits.len() == 9 { format!("998{digits}") } else { digits };
-        if phone.len() < 9 {
+        // A national number gets the cafe's country code (998, or 90 in Istanbul).
+        let phone = crate::phone::full(&digits).unwrap_or(digits);
+        if phone.len() < crate::phone::PLAN.national {
             return;
         }
         if self.history.borrow().phone == phone {
@@ -85,7 +86,7 @@ impl App {
                 });
             }
             if let Some(m) = s.total_spent {
-                parts.push(format!("{} {}", m.display(), tr("soʻm", "сум", "sum")));
+                parts.push(format!("{} {}", m.display(), crate::brand::currency()));
             }
             h.set_summary(parts.join(" · ").into());
             h.set_known(true);

@@ -21,6 +21,13 @@ export global Brand {
     out property <bool> ready-voice: false;
     out property <image> app-icon: @image-url("../../assets/brand/sultan/app-icon.png");
     out property <string> window-title: "Sultan Tandir";
+    // Istanbul: Turkish lira (with kuruş) and Turkish phones (+90).
+    out property <string> currency: "TL";
+    out property <string> phone-hint: "532 123 45 67";
+    // Quick cash amounts' example: Turkish notes.
+    out property <string> cash-hint: "50, 100, 200";
+    // Cash and card only: no Uzcard, Humo or Payme on the shift's count.
+    out property <bool> payme: false;
 }
 
 // Their colours, from the logo.
@@ -341,7 +348,7 @@ export component MirrorCover inherits Rectangle {
             }
         }
         if Display.paid-change != "": Text {
-            text: @tr("Change") + ": " + Display.paid-change;
+            text: @tr("Change") + ": " + Display.paid-change + " " + Brand.currency;
             color: Theme.dark ? Sultan.gold : Sultan.crust;
             font-size: 34px;
             font-weight: 800;

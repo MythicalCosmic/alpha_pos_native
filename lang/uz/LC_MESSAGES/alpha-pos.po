@@ -1388,3 +1388,9 @@ msgstr "Raqam tayyor boʻlganda buyurtma raqamlari ekranida ovozli eʼlon"
 
 msgid "by Alpha POS"
 msgstr "Alpha POS tomonidan"
+
+msgid "The cash in the drawer and the card terminal's day report."
+msgstr "Kassadagi naqd pul va karta terminalining kunlik hisoboti."
+
+msgid "Tap a row, then type the amount on the keypad. Cash is required; the card is optional. The till compares it afterwards."
+msgstr "Qatorni tanlang va summani klaviaturada yozing. Naqd pul majburiy; karta ixtiyoriy. Kassa keyin solishtiradi."

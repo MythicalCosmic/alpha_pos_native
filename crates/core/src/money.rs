@@ -1,9 +1,43 @@
-//! Money as an exact integer count of tiyin (1/100 so'm). The till sends
-//! decimal strings such as "25000.00"; floats are never used, so totals match
-//! the server to the tiyin.
+//! Money as an exact integer count of tiyin (1/100 so'm, or kuruş: 1/100 of
+//! a lira). The till sends decimal strings such as "25000.00"; floats are
+//! never used, so totals match the server to the tiyin.
 
 use std::fmt;
 use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
+use std::sync::RwLock;
+
+/// The cafe's money, where no screen language is at hand (the owner's
+/// Telegram reports): its code, the word after an amount, and whether its
+/// hundredths are shown. So'm by default, shown whole; a cafe's build sets
+/// its own once at start-up (`set_currency`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Currency {
+    /// ISO 4217: "UZS", "TRY".
+    pub code: &'static str,
+    /// After an amount: "so‘m", "TL".
+    pub word: &'static str,
+    /// Hundredths are real money and shown ("7,50" lira); so'm read whole.
+    pub cents: bool,
+}
+
+/// The Uzbek so'm (the default): totals read in whole so'm.
+pub const UZS: Currency = Currency { code: "UZS", word: "so‘m", cents: false };
+/// The Turkish lira: kuruş are shown ("7,50 TL").
+pub const TRY: Currency = Currency { code: "TRY", word: "TL", cents: true };
+
+static CURRENCY: RwLock<Currency> = RwLock::new(UZS);
+
+/// Sets the cafe's money (once, at start-up).
+pub fn set_currency(currency: Currency) {
+    if let Ok(mut c) = CURRENCY.write() {
+        *c = currency;
+    }
+}
+
+/// The cafe's money.
+pub fn currency() -> Currency {
+    CURRENCY.read().map(|c| *c).unwrap_or(UZS)
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Money(pub i64);
@@ -85,6 +119,12 @@ impl Money {
             out.push_str(&format!(",{:02}", abs % 100));
         }
         out
+    }
+
+    /// Rounded to a whole so'm (or lira), half up: an average can carry tiyin.
+    pub fn whole(self) -> Money {
+        let t = self.0;
+        Money::from_sum(if t >= 0 { (t + 50) / 100 } else { (t - 50) / 100 })
     }
 
     /// The bill after a pay-time percentage discount, exactly as the server
@@ -205,6 +245,26 @@ mod tests {
         assert_eq!(Money(125_050).display(), "1\u{a0}250,50");
         assert_eq!(Money(-600_000).display(), "−6\u{a0}000");
         assert_eq!(Money::ZERO.display(), "0");
+        // Lira and kuruş: a comma before the kuruş, whole amounts as they are.
+        assert_eq!(Money(750).display(), "7,50");
+        assert_eq!(Money(2_500).display(), "25");
+        assert_eq!(Money(-1_205).display(), "−12,05");
+    }
+
+    #[test]
+    fn whole_rounds_half_up() {
+        assert_eq!(Money(12_350).whole(), Money::from_sum(124));
+        assert_eq!(Money(12_349).whole(), Money::from_sum(123));
+        assert_eq!(Money(-12_350).whole(), Money::from_sum(-124));
+        assert_eq!(Money::from_sum(25).whole(), Money::from_sum(25));
+    }
+
+    #[test]
+    fn the_cafes_money_is_so_m_unless_set() {
+        // Unit tests never set it (it is process-wide): the default stands.
+        assert_eq!(currency(), UZS);
+        assert!(!UZS.cents && TRY.cents);
+        assert_eq!(TRY.word, "TL");
     }
 
     #[test]

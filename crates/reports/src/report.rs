@@ -1,24 +1,25 @@
 //! The numbers in an owner report, worked out from the till's orders.
 //!
 //! Rules kept from Smart POS so owners see the same figures:
-//! - A business day D runs from 07:00 on D to 03:00 the next morning, Tashkent
-//!   time. Orders stamped 03:00–06:59 belong to no business day.
+//! - A business day D runs from 07:00 on D to 03:00 the next morning, the
+//!   cafe's local time (`time::utc_offset`). Orders stamped 03:00–06:59
+//!   belong to no business day.
 //! - Sales are orders that are paid and not cancelled.
 //! - Payments: non-cash tenders count first, cash gets what is left of the
 //!   total (a cash tender includes the change handed back).
 
 use alpha_pos_core::Money;
 use alpha_pos_core::model::{Order, OrderStatus, OrderType};
-use alpha_pos_core::time::{self, TASHKENT};
+use alpha_pos_core::time;
 
-/// A business day, as days since 1970-01-01 in Tashkent.
+/// A business day, as days since 1970-01-01 in the cafe's local time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Day(pub i64);
 
 impl Day {
     /// The business day `unix` belongs to, if any.
     pub fn of(unix: i64) -> Option<Day> {
-        let local = unix + TASHKENT;
+        let local = time::local(unix);
         let (day, hour) = (local.div_euclid(86_400), local.rem_euclid(86_400) / 3600);
         match hour {
             7.. => Some(Day(day)),
@@ -29,14 +30,14 @@ impl Day {
 
     /// The latest business day at `now`: before 07:00 that is yesterday's.
     pub fn latest(now: i64) -> Day {
-        let local = now + TASHKENT;
+        let local = time::local(now);
         let (day, hour) = (local.div_euclid(86_400), local.rem_euclid(86_400) / 3600);
         Day(if hour < 7 { day - 1 } else { day })
     }
 
     /// When it starts and ends, as Unix seconds [start, end).
     pub fn span(self) -> (i64, i64) {
-        let midnight = self.0 * 86_400 - TASHKENT;
+        let midnight = self.0 * 86_400 - time::utc_offset();
         (midnight + 7 * 3600, midnight + 86_400 + 3 * 3600)
     }
 
@@ -46,7 +47,7 @@ impl Day {
 
     /// "11.11.2026".
     pub fn label(self) -> String {
-        time::dmy(self.0 * 86_400 - TASHKENT + 12 * 3600)
+        time::dmy(self.0 * 86_400 - time::utc_offset() + 12 * 3600)
     }
 
     /// "2026-11-11", for files and settings.
@@ -65,7 +66,7 @@ pub fn scheduled_day(now: i64, daily_time: &str) -> Option<Day> {
     if !(3..=23).contains(&h) || !(0..=59).contains(&m) {
         return None;
     }
-    let local = now + TASHKENT;
+    let local = time::local(now);
     let (day, secs) = (local.div_euclid(86_400), local.rem_euclid(86_400));
     if secs < 3 * 3600 || secs < h * 3600 + m * 60 {
         return None;
@@ -95,8 +96,17 @@ pub struct Summary {
 }
 
 impl Summary {
+    /// The average ticket: whole so'm, or to the kuruş where the cafe's
+    /// money shows its hundredths.
     pub fn average(&self) -> Money {
-        if self.paid > 0 { Money::from_sum(((self.total.tiyin() / 100) as f64 / self.paid as f64).round() as i64) } else { Money::ZERO }
+        if self.paid <= 0 {
+            return Money::ZERO;
+        }
+        if alpha_pos_core::money::currency().cents {
+            Money((self.total.tiyin() as f64 / self.paid as f64).round() as i64)
+        } else {
+            Money::from_sum(((self.total.tiyin() / 100) as f64 / self.paid as f64).round() as i64)
+        }
     }
 }
 

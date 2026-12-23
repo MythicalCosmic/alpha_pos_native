@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Details, NoteLine, Keyboard } from "../state.slint";
 import { Button, ButtonKind, Pressable, Card, Divider } from "../components/basics.slint";
+import { Brand } from "@brand";
 
 component Input inherits Rectangle {
     in-out property <string> text;
@@ -207,7 +208,7 @@ export component DetailsSheet inherits Rectangle {
                     width: right.width;
                     spacing: 10px;
                     Label { text: @tr("Customer phone"); }
-                    Input { text <=> Details.phone; placeholder: "90 123 45 67"; edited(t) => { Details.phone-edited(t); } }
+                    Input { text <=> Details.phone; placeholder: Brand.phone-hint; edited(t) => { Details.phone-edited(t); } }
                     // A customer who ordered before: their name and history.
                     if Details.found-name != "" || Details.found-note != "": HorizontalLayout {
                         spacing: 8px;

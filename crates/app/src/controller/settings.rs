@@ -368,6 +368,12 @@ impl App {
         let lang = self.settings.borrow().language.clone();
         i18n::set_language(&lang);
         i18n::select_ui_language(&lang);
+        // The cafe's own payment methods are named in the new language.
+        if let Some(own) = crate::brand::payment_methods()
+            && !self.s.borrow().methods.is_empty()
+        {
+            self.s.borrow_mut().methods = own;
+        }
         self.render_order_types();
         self.render_ticket();
         self.render_board();

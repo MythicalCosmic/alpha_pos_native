@@ -308,7 +308,8 @@ impl Default for Settings {
             }
             .into(),
             accent: String::new(),
-            language: "uz".into(),
+            // The cafe's language (Turkish in Istanbul, Uzbek elsewhere).
+            language: crate::brand::LANGUAGE.into(),
             pin_length: 4,
             photo_tiles: false,
             columns: 0,
@@ -327,7 +328,7 @@ impl Default for Settings {
             receipt: ReceiptDesign::default(),
             operator: false,
             keyboard: true,
-            keyboard_layout: 0,
+            keyboard_layout: crate::brand::KEYBOARD_LAYOUT,
             // This cafe's update channel (a manifest on its cloud server).
             update_url: crate::brand::UPDATE_URL.into(),
             order_labels: Vec::new(),
@@ -512,6 +513,25 @@ mod tests {
         let first = d.pin_hash.clone();
         d.set_pin("1234");
         assert_ne!(first, d.pin_hash, "a new salt each time");
+    }
+
+    #[test]
+    fn a_fresh_install_speaks_the_cafes_language_and_old_settings_keep_theirs() {
+        let fresh = Settings::default();
+        assert_eq!(fresh.language, crate::brand::LANGUAGE);
+        assert_eq!(fresh.keyboard_layout, crate::brand::KEYBOARD_LAYOUT);
+        if crate::brand::KIT == crate::brand::Kit::Sultan {
+            assert_eq!((fresh.language.as_str(), fresh.keyboard_layout), ("tr", 4), "Türkçe and the Turkish Q keyboard");
+        } else {
+            assert_eq!((fresh.language.as_str(), fresh.keyboard_layout), ("uz", 0));
+        }
+        // Settings written before keep the language and keyboard chosen then.
+        let mut old = serde_json::to_value(Settings::default()).unwrap();
+        old["language"] = serde_json::json!("ru");
+        old["keyboard_layout"] = serde_json::json!(1);
+        let (s, intact) = Settings::parse(old.to_string().as_bytes());
+        assert!(intact);
+        assert_eq!((s.language.as_str(), s.keyboard_layout), ("ru", 1));
     }
 
     #[test]

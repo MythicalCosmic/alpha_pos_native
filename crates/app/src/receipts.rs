@@ -177,7 +177,7 @@ pub fn shift_report(r: &ShiftReport, design: &ReceiptDesign, methods: &[PaymentM
     section(&mut doc, tr("SAVDO", "ПРОДАЖИ", "SALES").to_string());
     doc.pair(tr("Tushum", "Выручка", "Revenue").to_string(), money(shift.total_revenue), Style::NORMAL.large().heavy());
     doc.pair(tr("Buyurtmalar", "Заказы", "Orders").to_string(), shift.total_orders.map_or("—".into(), |n| n.to_string()), Style::NORMAL);
-    doc.pair(tr("Oʻrtacha chek", "Средний чек", "Average ticket").to_string(), money(shift.avg_ticket.map(whole)), Style::NORMAL);
+    doc.pair(tr("Oʻrtacha chek", "Средний чек", "Average ticket").to_string(), money(shift.avg_ticket.map(crate::brand::shown)), Style::NORMAL);
     if let Some(n) = shift.items_sold {
         doc.pair(tr("Sotilgan taomlar", "Продано блюд", "Dishes sold").to_string(), n.to_string(), Style::NORMAL);
     }
@@ -203,7 +203,10 @@ pub fn shift_report(r: &ShiftReport, design: &ReceiptDesign, methods: &[PaymentM
             doc.pair(format!("  {}", method_label(code, methods)), amount.display(), Style::NORMAL.small());
         }
     }
-    doc.pair("Payme", money(shift.payme_collected), Style::NORMAL);
+    // Payme is Uzbek: Sultan Tandir in Istanbul takes cash and card only.
+    if crate::brand::PAYME {
+        doc.pair("Payme", money(shift.payme_collected), Style::NORMAL);
+    }
 
     if let Some(b) = r.breakdown.filter(|b| b.orders > 0) {
         section(&mut doc, tr("BUYURTMA TURLARI", "ТИПЫ ЗАКАЗОВ", "ORDER TYPES").to_string());
@@ -317,12 +320,6 @@ fn duration(minutes: i64) -> String {
     if h > 0 { format!("{h} {hs} {m} {ms}") } else { format!("{m} {ms}") }
 }
 
-/// Rounded to a whole so'm, half up (an average can carry tiyin).
-fn whole(m: Money) -> Money {
-    let t = m.tiyin();
-    Money::from_sum(if t >= 0 { (t + 50) / 100 } else { (t - 50) / 100 })
-}
-
 fn origin_label(o: Origin) -> String {
     match o {
         Origin::Pos => tr("Kassa", "Касса", "Till").to_string(),
@@ -334,25 +331,24 @@ fn origin_label(o: Origin) -> String {
 
 /// A sample paid order, for the receipt designer's preview.
 pub fn sample_order() -> Order {
-    let item = |id: i64, name: &str, qty: i64, price: i64| OrderItem {
+    let item = |id: i64, name: &str, qty: i64, price: Money| OrderItem {
         id,
         product_name: Some(name.into()),
         quantity: qty,
-        price: Money::from_sum(price),
+        price,
         ..Default::default()
     };
-    // The cafe's own kind of order (Şehir Cafe's menu at Şehir).
-    let (items, total) = match crate::brand::KIT {
-        crate::brand::Kit::Shehir => {
-            (vec![item(1, "Lavash Tandir", 2, 38_000), item(2, "Fri", 1, 15_000), item(3, "Milliy Cola 0.5 L", 1, 8_000)], 99_000)
-        }
-        crate::brand::Kit::Sultan => {
-            (vec![item(1, "Tandir non", 4, 6_000), item(2, "Samsa go'shtli", 3, 12_000), item(3, "Choy", 2, 5_000)], 70_000)
-        }
+    let som = Money::from_sum;
+    // The cafe's own kind of order (Şehir Cafe's menu at Şehir; a bakery in
+    // Istanbul, in lira with placeholder prices, one with kuruş).
+    let items = match crate::brand::KIT {
+        crate::brand::Kit::Shehir => vec![item(1, "Lavash Tandir", 2, som(38_000)), item(2, "Fri", 1, som(15_000)), item(3, "Milliy Cola 0.5 L", 1, som(8_000))],
+        crate::brand::Kit::Sultan => vec![item(1, "Non 1", 4, som(25)), item(2, "Somsa 1", 3, som(30)), item(3, "Choy", 1, Money(750))],
         crate::brand::Kit::SmartFood => {
-            (vec![item(1, "Lavash tovuqli katta", 2, 32_000), item(2, "Kartoshka fri", 1, 18_000), item(3, "Coca-Cola 0,5 l", 1, 14_000)], 96_000)
+            vec![item(1, "Lavash tovuqli katta", 2, som(32_000)), item(2, "Kartoshka fri", 1, som(18_000)), item(3, "Coca-Cola 0,5 l", 1, som(14_000))]
         }
     };
+    let total: Money = items.iter().map(|i| i.price * i.quantity).sum();
     Order {
         id: 1,
         display_id: Some(serde_json::json!(128)),
@@ -360,20 +356,15 @@ pub fn sample_order() -> Order {
         order_origin: Origin::Pos,
         status: OrderStatus::Completed,
         is_paid: true,
-        phone_number: Some("998901234567".into()),
-        total_amount: Money::from_sum(total),
+        phone_number: Some(if crate::phone::PLAN == crate::phone::TURKEY { "905321234567" } else { "998901234567" }.into()),
+        total_amount: total,
         items,
-        payments: vec![alpha_pos_core::model::PaymentLine { method: "CASH".into(), amount: Money::from_sum(total) }],
+        payments: vec![alpha_pos_core::model::PaymentLine { method: "CASH".into(), amount: total }],
         cashier: Some(alpha_pos_core::model::Ref { id: Some(1), name: Some("Dilnoza".into()), phone: None }),
-        created_at: Some(format!("{}T12:40:00+05:00", today_iso())),
+        // 12:40 today, the cafe's local time.
+        created_at: Some(format!("{}T12:40:00{}", time::iso_date(time::now()), time::offset_suffix())),
         ..Default::default()
     }
-}
-
-fn today_iso() -> String {
-    let d = time::dmy(time::now());
-    let parts: Vec<&str> = d.split('.').collect();
-    format!("{}-{}-{}", parts[2], parts[1], parts[0])
 }
 
 // --- pieces -------------------------------------------------------------------
@@ -478,7 +469,7 @@ fn totals(doc: &mut Doc, order: &Order) {
     doc.row(
         vec![
             Cell::fill(tr("Jami", "Итого", "Total").to_string()),
-            Cell::fit(format!("{} {}", order.total_amount.display(), tr("soʻm", "сум", "sum"))).right().heavy(),
+            Cell::fit(format!("{} {}", order.total_amount.display(), crate::brand::currency())).right().heavy(),
         ],
         Style::NORMAL.xlarge().bold(),
     );
@@ -538,20 +529,17 @@ fn footer(doc: &mut Doc, order: &Order, ctx: &Context) {
 }
 
 fn method_label(code: &str, methods: &[PaymentMethod]) -> String {
-    methods.iter().find(|m| m.code == code).map(|m| m.label.clone()).filter(|l| !l.is_empty()).unwrap_or_else(|| match code {
-        "CASH" => tr("Naqd", "Наличные", "Cash").to_string(),
-        other => other.to_string(),
-    })
+    crate::brand::method_name(code, methods)
 }
 
 fn kind_label(t: OrderType) -> String {
     crate::i18n::order_type_label(t).to_string()
 }
 
-/// "998901234567" -> "+998 90 123 45 67".
+/// "998901234567" -> "+998 90 123 45 67" ("905321234567" -> "+90 532 123 45 67"
+/// in Istanbul).
 pub fn pretty_phone(phone: &str) -> String {
-    let d: String = phone.chars().filter(char::is_ascii_digit).collect();
-    if d.len() == 12 && d.starts_with("998") { format!("+998 {} {} {} {}", &d[3..5], &d[5..8], &d[8..10], &d[10..12]) } else { phone.to_string() }
+    crate::phone::pretty(phone)
 }
 
 
@@ -592,14 +580,21 @@ mod tests {
         assert_eq!(split_address("Marhamat\n2-qavat"), ("Marhamat, 2-qavat".to_string(), None));
     }
 
-    /// `ALPHA_POS_RECEIPT_PREVIEW=<folder>`: writes a paid receipt and a
-    /// delivery bill, with the built-in logo, as the printer would print them.
+    /// `ALPHA_POS_RECEIPT_PREVIEW=<folder>`: writes a paid receipt, a
+    /// delivery bill and the shift's Z report, with the built-in logo, as the
+    /// printer would print them (`ALPHA_POS_LANG=tr` for Turkish; run this
+    /// test alone, the language is process-wide).
     #[test]
     fn previews_for_a_person_to_look_at() {
         let Some(dir) = std::env::var_os("ALPHA_POS_RECEIPT_PREVIEW") else { return };
+        crate::brand::apply();
+        if let Ok(lang) = std::env::var("ALPHA_POS_LANG") {
+            crate::i18n::set_language(&lang);
+        }
         let logo = Gray::from_png(crate::brand::RECEIPT_LOGO).unwrap();
         let design = ReceiptDesign::default();
-        let ctx = Context { design: &design, methods: &[], logo: Some(&logo), change: Some(Money::from_sum(4_000)), member: crate::brand::LOYALTY };
+        let change = if crate::brand::CURRENCY.cents { Money(250) } else { Money::from_sum(4_000) };
+        let ctx = Context { design: &design, methods: &[], logo: Some(&logo), change: Some(change), member: crate::brand::LOYALTY };
         let paid = sample_order();
         let mut delivery = sample_order();
         delivery.order_type = OrderType::Delivery;
@@ -609,11 +604,59 @@ mod tests {
             Some("Marhamat, Navbahor koʻchasi 7, 2-qavat\nGPS: 40.70000, 72.30000\nhttps://maps.google.com/?q=40.70000,72.30000".into());
         delivery.description = Some("Domofon 25, eshik oldida qoldiring".into());
         let telegram = telegram_order();
+        // A shift's Z report: the cafe's money (kuruş in Istanbul), its methods.
+        let tl = crate::brand::CURRENCY.cents;
+        let m = |som: i64, kurus: i64| if tl { Money(kurus) } else { Money::from_sum(som) };
+        let shift = Shift {
+            id: 12,
+            user: Some(alpha_pos_core::model::Ref { id: Some(1), name: Some("Dilnoza".into()), phone: None }),
+            start_time: paid.created_at.clone(),
+            total_orders: Some(48),
+            total_revenue: Some(m(4_312_000, 431_250)),
+            cash_collected: Some(m(2_912_000, 291_250)),
+            card_collected: Some(m(1_400_000, 140_000)),
+            payme_collected: Some(Money::ZERO),
+            expenses_total: Some(m(50_000, 5_000)),
+            expected_cash: Some(m(2_862_000, 286_250)),
+            avg_ticket: Some(m(89_833, 8_984)),
+            items_sold: Some(131),
+            cancelled_count: Some(1),
+            cancelled_amount: Some(m(25_000, 2_500)),
+            ..Default::default()
+        };
+        let card = if tl { crate::brand::CARD } else { "UZCARD" };
+        let counted = [(CASH.to_string(), m(2_862_000, 286_200)), (card.to_string(), m(1_400_000, 140_000))];
+        let breakdown = Breakdown {
+            orders: 48,
+            listed: m(4_312_000, 431_250),
+            charged: m(4_312_000, 431_250),
+            by_method: vec![(CASH.into(), m(2_912_000, 291_250)), (card.into(), m(1_400_000, 140_000))],
+            by_type: vec![(OrderType::Pickup, 40, m(3_512_000, 351_250)), (OrderType::Hall, 8, m(800_000, 80_000))],
+            top: paid.items.iter().map(|i| (i.name(), i.quantity * 12, i.price * i.quantity * 12)).collect(),
+            ..Default::default()
+        };
+        let methods = crate::brand::payment_methods().unwrap_or_default();
+        let z = shift_report(
+            &ShiftReport {
+                kind: ReportKind::Z,
+                shift: &shift,
+                expenses: &[],
+                counted: &counted,
+                expected_cash: shift.expected_cash,
+                note: "",
+                recounts: 0,
+                breakdown: Some(&breakdown),
+                printed_by: "Dilnoza",
+            },
+            &design,
+            &methods,
+        );
         let docs = [
             ("receipt-paid", receipt(&paid, &ctx)),
             ("receipt-delivery", receipt(&delivery, &ctx)),
             ("receipt-telegram", online_receipt(&telegram, &ctx)),
             ("kitchen-telegram", kitchen(&telegram, "", &|_| true, false).unwrap()),
+            ("shift-z-report", z),
         ];
         for (name, doc) in docs {
             let bitmap =

@@ -1388,3 +1388,9 @@ msgstr "Голосовое объявление на табло номеров, 
 
 msgid "by Alpha POS"
 msgstr "от Alpha POS"
+
+msgid "The cash in the drawer and the card terminal's day report."
+msgstr "Наличные в кассе и дневной отчёт терминала."
+
+msgid "Tap a row, then type the amount on the keypad. Cash is required; the card is optional. The till compares it afterwards."
+msgstr "Выберите строку и введите сумму на клавиатуре. Наличные обязательны; карта — по желанию. Касса сверит потом."

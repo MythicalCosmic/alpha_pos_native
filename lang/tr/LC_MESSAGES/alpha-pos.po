@@ -1267,7 +1267,7 @@ msgid "Z report when a shift closes"
 msgstr "Vardiya kapanınca Z raporu"
 
 msgid "change"
-msgstr "para üstü"
+msgstr "üstü"
 
 msgid "coins"
 msgstr "coin"
@@ -1388,3 +1388,9 @@ msgstr "Numara hazır olduğunda sipariş numaraları ekranında sesli anons"
 
 msgid "by Alpha POS"
 msgstr "Alpha POS tarafından"
+
+msgid "The cash in the drawer and the card terminal's day report."
+msgstr "Çekmecedeki nakit ve kart terminalinin gün sonu raporu."
+
+msgid "Tap a row, then type the amount on the keypad. Cash is required; the card is optional. The till compares it afterwards."
+msgstr "Bir satıra dokunun, sonra tutarı tuş takımında yazın. Nakit zorunlu; kart isteğe bağlı. Kasa sonra karşılaştırır."

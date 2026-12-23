@@ -3,6 +3,8 @@ and `alpha-pos --drive` (README.md, "Testing without a screen").
 
     python tools/fake-till.py [port]          (default 18100, loopback only)
     python tools/fake-till.py [port] shehir   (Şehir Cafe's menu, for its edition)
+    python tools/fake-till.py [port] sultan   (Sultan Tandir: a bakery in Istanbul,
+                                               lira with kuruş, UTC+3, +90 phones)
     ALPHA_POS_SERVER=http://127.0.0.1:18100 alpha-pos ...
 
 It answers the routes the app calls with the till's {success, data}
@@ -25,11 +27,25 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-TZ = timezone(timedelta(hours=5))
 LOCK = threading.Lock()
 # Şehir Cafe's menu and orders (their edition: no Smart Coin, Telegram orders
 # carrying the cloud's number in their note).
 SHEHIR = len(sys.argv) > 2 and sys.argv[2] == "shehir"
+# Sultan Tandir's bakery in Istanbul: lira with kuruş, Istanbul time, Turkish
+# phones; the payment methods stay the till server's four seeded ones (the
+# Sultan edition shows only cash and card whatever the till lists).
+SULTAN = len(sys.argv) > 2 and sys.argv[2] == "sultan"
+TZ = timezone(timedelta(hours=3 if SULTAN else 5))
+
+
+def cents(amount):
+    """'42.50' -> 4250 (kuruş or tiyin)."""
+    return round(float(amount) * 100)
+
+
+def money(c):
+    """4250 -> '42.50'."""
+    return f"{c // 100}.{c % 100:02d}"
 
 
 def now_iso(minutes_ago=0):
@@ -121,13 +137,38 @@ if SHEHIR:
         13: [("Fri", 15000), ("Fri katta", 28000), ("Non", 4000)],
     }
 
+if SULTAN:
+    # Placeholder names and prices (the owner's catalogue comes later); the
+    # standard non at 25 TL and the premium at 35 TL are from their brief.
+    CATEGORIES = [
+        (1, "Non", "#B07F25"),
+        (2, "Somsa", "#C9932B"),
+        (3, "Pryanik", "#8A5A3C"),
+        (4, "Patir", "#9A6A2E"),
+        (5, "Korjik", "#C0508A"),
+        (6, "Qurt", "#7A6656"),
+        (7, "Malako", "#2F7FD0"),
+        (8, "Ichimliklar", "#3E9B5B"),
+    ]
+    DISHES = {
+        1: [("Non 1", 25), ("Non 2", 35)],
+        2: [("Somsa 1", 30), ("Somsa 2", 30), ("Somsa 3", 35)],
+        3: [("Pryanik 1", 20), ("Pryanik 2", 20), ("Pryanik 3", 22.5)],
+        4: [("Patir non", 60)],
+        5: [("Korjik", 15)],
+        6: [("Qurt", 40)],
+        7: [("Malako", 42.5)],
+        8: [("Choy", 7.5), ("Ayran", 12.5), ("Suv 0,5 l", 10)],
+    }
+
 PRODUCTS = []
 _pid = 100
 for cat, items in DISHES.items():
     color = next(c[2] for c in CATEGORIES if c[0] == cat)
     for name, price in items:
         _pid += 1
-        PRODUCTS.append({"id": _pid, "name": name, "price": f"{price}.00", "colors": [color], "category_id": cat, "is_instant": cat in (8, 12)})
+        PRODUCTS.append({"id": _pid, "name": name, "price": money(cents(price)), "colors": [color], "category_id": cat,
+                         "is_instant": cat in ((7, 8) if SULTAN else (8, 12))})
 PRODUCT_BY_ID = {p["id"]: p for p in PRODUCTS}
 
 METHODS = [
@@ -155,14 +196,14 @@ def make_order(lines, status, paid, minutes_ago, kind="HALL", origin="POS", phon
     for name, qty, ready in lines:
         p = product_by_name(name)
         _next_item[0] += 1
-        price = int(float(p["price"]))
+        price = cents(p["price"])
         total += price * qty
         items.append({"id": _next_item[0], "product": {"id": p["id"], "name": p["name"]}, "product_id": p["id"], "product_name": p["name"],
-                      "category_id": p["category_id"], "quantity": qty, "price": p["price"], "subtotal": f"{price * qty}.00",
+                      "category_id": p["category_id"], "quantity": qty, "price": p["price"], "subtotal": money(price * qty),
                       "detail": None, "is_ready": ready})
     order = {"id": oid, "display_id": oid - 1100, "order_type": kind, "order_origin": origin, "status": status, "is_paid": paid,
-             "phone_number": phone, "delivery_address": address, "description": note, "total_amount": f"{total}.00",
-             "payments": [{"method": "CASH", "amount": f"{total}.00"}] if paid else [],
+             "phone_number": phone, "delivery_address": address, "description": note, "total_amount": money(total),
+             "payments": [{"method": "CASH", "amount": money(total)}] if paid else [],
              "cashier": {"id": cashier, "name": "Dilnoza Karimova"}, "items": items,
              "created_at": now_iso(minutes_ago), "paid_at": now_iso(minutes_ago) if paid else None}
     ORDERS[oid] = order
@@ -192,9 +233,24 @@ def seed_shehir():
             o["display_id"] = 1
 
 
+def seed_sultan():
+    make_order([("Somsa 1", 4, False), ("Choy", 2, False)], "OPEN", False, 2, kind="DELIVERY", phone="+905321234567",
+               address="Fatih, Akşemsettin Mah. 12, 3. kat", note="Kapıda ödeme")
+    make_order([("Non 1", 10, False), ("Non 2", 4, False)], "PREPARING", False, 6, kind="PICKUP", phone="+905551231208")
+    make_order([("Somsa 2", 3, True), ("Ayran", 2, False)], "PREPARING", True, 9)
+    make_order([("Patir non", 2, False), ("Malako", 1, False)], "PREPARING", False, 12, kind="PICKUP", phone="+902125551234")
+    make_order([("Somsa 3", 6, True), ("Pryanik 3", 2, True)], "READY", True, 18)
+    make_order([("Korjik", 4, True), ("Qurt", 1, True)], "READY", True, 24, kind="PICKUP")
+    for i in range(14):
+        make_order([(random.choice(PRODUCTS)["name"], random.randint(1, 3), True)], "COMPLETED", True, 40 + i * 9)
+    make_order([("Pryanik 1", 3, False)], "CANCELLED", False, 95)
+
+
 def seed():
     if SHEHIR:
         return seed_shehir()
+    if SULTAN:
+        return seed_sultan()
     make_order([("Chizburger", 2, False), ("Kartoshka fri", 1, False), ("Coca-Cola 0,5 l", 2, False)], "OPEN", False, 2, origin="QR")
     make_order([("Pitsa Pepperoni", 1, False), ("Sezar salat", 1, False)], "OPEN", False, 4, kind="DELIVERY", origin="TELEGRAM",
                phone="+998901234567", address="Chilonzor 9-kvartal, 12-uy, 45-xonadon", note="⚡ Tezroq iltimos")
@@ -221,6 +277,12 @@ SHIFT = {"id": 229, "uuid": "shift-229", "status": "OPEN", "user": {"id": 44, "n
 
 EXPENSES = [{"id": 1, "amount": "60000.00", "comment": "Non", "category": "Mahsulot", "recipient_supplier": "Non sexi", "created_at": now_iso(200)},
             {"id": 2, "amount": "25000.00", "comment": "Taksi", "category": "Transport", "recipient_user": "Sardor Tursunov", "created_at": now_iso(90)}]
+if SULTAN:
+    # The same shift in lira, with kuruş, and no Payme.
+    SHIFT.update({"total_revenue": "2846.50", "cash_collected": "1832.50", "card_collected": "1014.00", "payme_collected": "0.00",
+                  "expenses_total": "85.00", "expected_cash": "1747.50", "cancelled_amount": "65.00", "avg_ticket": "74.91"})
+    EXPENSES = [{"id": 1, "amount": "60.00", "comment": "Un", "category": "Mahsulot", "recipient_supplier": "Un deposu", "created_at": now_iso(200)},
+                {"id": 2, "amount": "25.00", "comment": "Taksi", "category": "Transport", "recipient_user": "Sardor Tursunov", "created_at": now_iso(90)}]
 EXPENSE_CATEGORIES = [{"id": 1, "name": "Mahsulot", "sort_order": 1}, {"id": 2, "name": "Transport", "sort_order": 2},
                       {"id": 3, "name": "Xo'jalik", "sort_order": 3}, {"id": 4, "name": "Avans", "sort_order": 4}]
 COURIERS = [{"pk": 1, "name": "Bekzod", "phone": "+998901112233", "vehicle": "Damas", "online": True},
@@ -235,10 +297,10 @@ def user_for(uid):
 
 
 def recompute(order):
-    total = sum(int(float(i["price"])) * i["quantity"] for i in order["items"])
+    total = sum(cents(i["price"]) * i["quantity"] for i in order["items"])
     for i in order["items"]:
-        i["subtotal"] = f"{int(float(i['price'])) * i['quantity']}.00"
-    order["total_amount"] = f"{total}.00"
+        i["subtotal"] = money(cents(i["price"]) * i["quantity"])
+    order["total_amount"] = money(total)
 
 
 def chef_orders():

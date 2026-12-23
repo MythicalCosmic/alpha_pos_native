@@ -681,7 +681,7 @@ fn load(till: &Till) -> Result<Vec<Order>, ApiError> {
 /// keeps it, for a day the kitchen screen is down.
 /// An order's detail panel on the board.
 fn order_detail(order: &Order, methods: &[alpha_pos_core::model::PaymentMethod]) -> OrderDetail {
-    let label_of = |code: &str| methods.iter().find(|m| m.code == code).map_or(code.to_string(), |m| m.label.clone());
+    let label_of = |code: &str| crate::brand::method_name(code, methods);
     let subtotal: Money = order.items.iter().map(|i| i.price * i.quantity).sum();
     let discount = subtotal - order.total_amount;
     let ready = order.items.iter().filter(|i| i.is_ready).count();

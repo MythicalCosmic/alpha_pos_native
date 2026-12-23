@@ -8,7 +8,7 @@ Windows PCs.
   icons and translations are built in.
 - The UI uses [Slint](https://slint.dev). It draws on the GPU, or entirely
   in software on PCs without working OpenGL.
-- Languages: Uzbek (Latin), Russian and English.
+- Languages: Uzbek (Latin), Russian, English and Turkish.
 
 ## What it does
 
@@ -17,7 +17,8 @@ Windows PCs.
     of a dish;
   - dish notes with one-tap chips ("Piyozsiz", "Achchiq"…), dine-in,
     takeaway and delivery (customer, address, comment);
-  - the on-screen keyboard (Uzbek Latin, Russian, Uzbek Cyrillic, English).
+  - the on-screen keyboard (Uzbek Latin, Russian, Uzbek Cyrillic, English,
+    Turkish Q).
 - **Payment**:
   - split tenders, cash change, discount codes;
   - a retry after a lost answer never charges twice;
@@ -140,10 +141,18 @@ A kit is everything that makes the till that cafe's:
 - its colours and looks (`theme::palette`), its name, its update channel
   (Şehir, Sultan: none) and whether it runs Smart Coin (only Smart Food: elsewhere no
   member, coin or gift appears and the till is never asked about them);
-- its installer (`crates/setup/ui/kit-<kit>.slint`): name, colours, icon.
+- its installer (`crates/setup/ui/kit-<kit>.slint`): name, colours, icon;
+- its place (`brand.rs`): Sultan Tandir is in Istanbul, so its build keeps
+  Istanbul time (UTC+3, `alpha_pos_core::time::set_utc_offset` at start-up),
+  shows Turkish lira with kuruş ("7,50 TL"), reads +90 phones (05XX…, 5XX…,
+  +90…), takes cash and card only (CASH "Nakit", CARD "Kart", whatever the
+  till server lists), opens the delivery map on Istanbul and starts a fresh
+  install in Turkish with the Turkish keyboard. The other kits are in
+  Uzbekistan (UTC+5, so'm, +998, the till server's own methods), as before.
 
 `tools/fake-till.py 18100 shehir` serves Şehir Cafe's menu for `--drive`
-runs of their build.
+runs of their build; `tools/fake-till.py 18100 sultan` a bakery in Istanbul
+(lira with kuruş, UTC+3, +90 phones).
 
 Natively on Windows, with no Visual Studio: Rust for the
 `x86_64-pc-windows-gnullvm` host plus llvm-mingw (its clang links and builds

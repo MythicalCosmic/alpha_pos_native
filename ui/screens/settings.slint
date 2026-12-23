@@ -414,7 +414,7 @@ component PaymentsSection inherits VerticalLayout {
             Field {
                 width: 300px * Theme.content-scale;
                 text: Prefs.quick-cash;
-                placeholder: "50 000, 100 000, 200 000";
+                placeholder: Brand.cash-hint;
                 accepted(t) => { Prefs.set-quick-cash(t); }
             }
         }

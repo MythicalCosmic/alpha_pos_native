@@ -554,7 +554,7 @@ export component PaymentSheet inherits Rectangle {
                         }
                         Rectangle { horizontal-stretch: 1; }
                         if Payment.status != "ok": Text {
-                            text: (Payment.status == "due" ? Payment.left : Payment.change) + " " + @tr("sum");
+                            text: (Payment.status == "due" ? Payment.left : Payment.change) + " " + Brand.currency;
                             color: Payment.status == "due" ? Theme.warning : Theme.accent-text;
                             font-size: Theme.fs-title + 4px;
                             font-weight: 850;
