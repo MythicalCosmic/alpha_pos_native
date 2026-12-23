@@ -333,6 +333,13 @@ mod tests {
     use alpha_pos_core::model::{ClientStats, Order, Ref};
 
     #[test]
+    fn every_quick_note_has_turkish() {
+        for (_, _, en) in QUICK {
+            assert!(crate::i18n::turkish("", en).is_some(), "add {en:?} to crates/app/src/i18n_tr.rs");
+        }
+    }
+
+    #[test]
     fn phones_are_whole_or_nothing() {
         assert_eq!(full_phone("90 123 45 67").as_deref(), Some("998901234567"));
         assert_eq!(full_phone("+998 (90) 123-45-67").as_deref(), Some("998901234567"));

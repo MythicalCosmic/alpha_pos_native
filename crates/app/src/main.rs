@@ -15,6 +15,7 @@ mod demo;
 mod errors;
 mod harness;
 mod i18n;
+mod i18n_tr;
 mod instance;
 mod logfile;
 mod menu;

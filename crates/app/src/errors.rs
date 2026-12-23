@@ -288,6 +288,12 @@ mod tests {
     }
 
     #[test]
+    fn every_server_answer_has_turkish() {
+        let missing: Vec<_> = EXACT.iter().filter(|(_, uz, _)| crate::i18n::turkish(uz, "\0").is_none()).map(|(en, _, _)| *en).collect();
+        assert!(missing.is_empty(), "add their Uzbek to BY_UZ in crates/app/src/i18n_tr.rs: {missing:?}");
+    }
+
+    #[test]
     fn no_english_reaches_the_cashier() {
         crate::i18n::set_language("uz");
         assert_eq!(say(&refused(400, "Order already paid")), "Buyurtma allaqachon toʻlangan");
