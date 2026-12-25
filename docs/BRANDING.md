@@ -259,7 +259,15 @@ use the till's generic brand screens, which are lighter than Şehir Cafe's
 green sign-in panel and splash; everything else (logo, name, colours, money,
 language, payments, receipt) is the same.
 
-To check that a change to the till moves no pixel of the built-in brands:
+To check that a change to the till moves no pixel of a built-in brand (it
+builds the kit from `main` and from the working tree, draws both at the same
+moment and compares every picture):
+
+```
+tools/kit-regression.sh sultan            # or smartfood, shehir; a commit as 2nd argument
+```
+
+or by hand, with two builds:
 
 ```
 alpha-pos --snapshot before/        # with the old build
