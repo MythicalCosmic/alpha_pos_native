@@ -181,14 +181,16 @@ def truthy(v):
 
 # --- engine.json ---------------------------------------------------------------------
 
-def write_engine(phase, message=""):
+def write_engine(phase, message="", **handoff):
+    """engine.json as 1.0.51 writes it; a restart or an update hands it on
+    with `restarting` / `updating` (+ `update_version`) and phase stopping."""
     with LOCK:
         RUN["phase"], RUN["message"] = phase, message
         body = {
-            "schema": 1, "pid": os.getpid(), "version": S["version"], "headless": True,
+            "schema": 1, "pid": os.getpid(), "version": S["version"], "headless": True, "mode": "headless",
             "control_port": ARGS.control_port, "pos_port": ARGS.pos_port,
             "started_at": datetime.fromtimestamp(STARTED, TZ).isoformat(timespec="seconds"),
-            "phase": phase, "message": message, "updated_at": now_iso(),
+            "phase": phase, "message": message, "updated_at": now_iso(), **handoff,
         }
         tmp = STATE_FILE.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(body, indent=1), encoding="utf-8")
@@ -266,12 +268,15 @@ def boot_phases(gen):
     write_engine("ready", "")
 
 
-def restart(reason):
+def restart(reason, updating_to=""):
     log("INFO", "desktop.engine", f"restart asked: {reason}")
     with LOCK:
         RUN["gen"] += 1
         gen = RUN["gen"]
-    write_engine("stopping", reason)
+    if updating_to:
+        write_engine("stopping", reason, updating=True, update_version=updating_to)
+    else:
+        write_engine("stopping", reason, restarting=True)
     time.sleep(1)
     # A boot still going notices the new generation and ends; then this one.
     with BOOT:
@@ -378,7 +383,7 @@ def run_update():
     u.update(active=False, phase="idle", progress=0, message="", available=None)
     S.update(version=target, updated_at=now_iso(), updated_to=target)
     save_state()
-    restart(f"update to {target}")
+    restart(f"update to {target}", updating_to=target)
 
 
 def tunnel_status():
@@ -403,27 +408,44 @@ def full_push():
     p.update(state="done", message="")
 
 
-def setup_from_install_code(code="", role="main", *_):
-    code = str(code).strip().upper()
-    if not CODE.match(code):
-        return no("INSTALL_CODE_UNKNOWN: that is not an install code")
-    if code.startswith("USED"):
-        return no("INSTALL_CODE_USED: this install code was already used")
-    if code.startswith("OLD0"):
-        return no("INSTALL_CODE_EXPIRED: this install code has expired")
-    if code.startswith("NONE"):
-        return no("INSTALL_CODE_UNKNOWN: no such install code")
+def refuse(code, error, **kw):
+    return {"ok": False, "code": code, "error": error, **kw}
+
+
+def setup_from_install_code(code="", role="main", options=None, *_):
+    """As 1.0.51 answers it: refusals carry a `code` (its report's list)."""
+    code = re.sub(r"[\s_-]", "", str(code)).upper()
+    if len(code) != 12 or any(c not in "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" for c in code):
+        return refuse("INSTALL_CODE_INVALID", "That is not an install code.")
+    code = f"{code[:4]}-{code[4:8]}-{code[8:]}"
+    if role not in ("main", "terminal"):
+        return refuse("ROLE_INVALID", "role must be main or terminal")
+    if not ready():
+        return refuse("DATABASE_NOT_READY", "The database is still starting.", retryable=True)
     tenant = {"shehir": "Şehir Cafe", "sultan": "Sultan Tandir"}.get(ARGS.kit, "Smart Food")
+    if role == "main" and S["license"]["status"] == "ACTIVE":
+        return refuse("ALREADY_REGISTERED", "This till server is already set up.", already_configured=True, tenant={"name": S["license"].get("org_name") or tenant})
+    if code.startswith("USED"):
+        return refuse("INSTALL_CODE_USED", "This install code was already used.")
+    if code.startswith("EXPD"):
+        return refuse("INSTALL_CODE_EXPIRED", "This install code has expired.")
+    if code.startswith("ZZZZ"):
+        return refuse("INSTALL_CODE_UNKNOWN", "No such install code.")
+    if code.startswith("RATE"):
+        return refuse("RATE_LIMITED", "Too many attempts.", retry_after=60)
+    log("INFO", "desktop.install", f"install code for till {(options or {}).get('till_version', '?')}")
     branch = tenant.lower().replace(" ", "-").replace("ş", "s") + "-main"
     c = S["config"]
     c.update(CLOUD_SYNC_URL=f"https://{branch}.example.invalid/api/sync", BRANCH_ID=branch, CLOUD_SYNC_TOKEN=secrets.token_hex(16), SYNC_ENABLED="True")
     S["license"].update(status="ACTIVE", org_name=tenant, plan="Enterprise", email="owner@example.invalid", balance="1250000.00")
     save_state()
     log("INFO", "desktop.install", f"install code {code[:4]}-…: {tenant}, branch {branch}, role {role}")
-    answer = ok(restart_required=True, tenant={"id": 8, "name": tenant}, license={"status": "ACTIVE", "plan": "Enterprise"},
-                cloud={"sync_url": c["CLOUD_SYNC_URL"], "branch_id": branch}, region={"language": "tr" if ARGS.kit == "sultan" else "uz"})
+    answer = ok(role=role, restart_required=True, tenant={"id": 8, "name": tenant}, license={"status": "ACTIVE", "plan": "Enterprise"},
+                cloud={"sync_url": c["CLOUD_SYNC_URL"], "branch_id": branch, "sync_enabled": True},
+                region={"language": "tr" if ARGS.kit == "sultan" else "uz"}, applied=["license", "cloud", "region"], message="Set up")
     if ARGS.brand_url:
         answer["brand_pack_url"] = ARGS.brand_url
+        answer["brand_pack"] = {"url": ARGS.brand_url, "sha256": "", "version": 1}
     return answer
 
 
@@ -437,14 +459,19 @@ def dispatch(method, args):
         return ok()
     if method == "engine_info":
         lan = lan_ip()
-        return ok(version=S["version"], data_dir=str(DATA), headless=True, pos_url=f"http://127.0.0.1:{ARGS.pos_port}", phase=RUN["phase"], message=RUN["message"],
-                  uptime_s=int(time.time() - STARTED), lan_addresses=[f"http://{lan}:{ARGS.pos_port}"] if lan != "127.0.0.1" else [])
+        local = f"http://127.0.0.1:{ARGS.pos_port}"
+        return ok(version=S["version"], data_dir=str(DATA), headless=True, mode="headless", install_mode="one-app", pid=os.getpid(),
+                  pos_url=f"http://{lan}:{ARGS.pos_port}" if lan != "127.0.0.1" else local, local_pos_url=local, pos_port=ARGS.pos_port,
+                  control_port=ARGS.control_port, started_at=datetime.fromtimestamp(STARTED, TZ).isoformat(timespec="seconds"),
+                  hostname=socket.gethostname(), discovery={"port": ARGS.udp_port, "answering": ready()}, stopping=RUN["phase"] == "stopping",
+                  phase=RUN["phase"], message=RUN["message"], uptime_s=int(time.time() - STARTED),
+                  lan_addresses=[f"http://{lan}:{ARGS.pos_port}"] if lan != "127.0.0.1" else [])
     if method == "engine_shutdown":
         threading.Timer(0.3, shutdown, args=(a[0] or "asked",)).start()
-        return ok()
+        return ok(stopping=True, restart=False, pid=os.getpid())
     if method == "engine_restart":
         threading.Thread(target=restart, args=(a[0] or "asked",), daemon=True).start()
-        return ok()
+        return ok(stopping=True, restart=True, pid=os.getpid())
     if method == "setup_from_install_code":
         return setup_from_install_code(*args)
     if method == "server_status":

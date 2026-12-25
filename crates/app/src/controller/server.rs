@@ -108,6 +108,27 @@ pub(super) fn size(bytes: i64) -> String {
     }
 }
 
+/// "1250000.00" -> "1 250 000", "1250.5" -> "1 250.50": an amount as the
+/// control center sends it, readable; anything else as it is.
+pub(super) fn money(raw: &str) -> String {
+    let raw = raw.trim();
+    let (int, frac) = raw.split_once('.').unwrap_or((raw, ""));
+    let digits = int.trim_start_matches('-');
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) || !frac.bytes().all(|b| b.is_ascii_digit()) {
+        return raw.to_string();
+    }
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push(' ');
+        }
+        out.push(c);
+    }
+    let frac = frac.trim_end_matches('0');
+    let sign = if int.starts_with('-') { "-" } else { "" };
+    if frac.is_empty() { format!("{sign}{out}") } else { format!("{sign}{out}.{frac:0<2}") }
+}
+
 /// 8100 -> "2 h 15 min".
 fn uptime(secs: i64) -> String {
     let (h, m) = (secs / 3600, (secs % 3600) / 60);
@@ -777,7 +798,7 @@ impl App {
             (tr("Tashkilot", "Организация", "Organisation"), text(&l, "/org_name")),
             (tr("Tarif", "Тариф", "Plan"), text(&l, "/plan")),
             (tr("Toʻlangan muddat", "Оплачено до", "Paid until"), when(&text(&l, "/expires_at"))),
-            (tr("Balans", "Баланс", "Balance"), Some(text(&l, "/balance")).filter(|b| !b.is_empty()).map(|b| format!("{b} UZS")).unwrap_or_default()),
+            (tr("Balans", "Баланс", "Balance"), Some(text(&l, "/balance")).filter(|b| !b.is_empty()).map(|b| format!("{} UZS", money(&b))).unwrap_or_default()),
             (tr("Oxirgi tekshiruv", "Последняя проверка", "Last check"), when(&text(&l, "/last_heartbeat_at"))),
             (tr("Email", "Email", "Email"), text(&l, "/email")),
             (tr("Boshqaruv markazi", "Центр управления", "Control center"), text(&l, "/control_center_url")),
@@ -1734,7 +1755,7 @@ pub(super) fn parse_plans(data: &Value) -> Vec<Plan> {
             let note = Some(pick(&["description", "desc", "summary"])).filter(|v| !v.is_empty()).unwrap_or_else(|| {
                 p.get("features").and_then(Value::as_array).map(|f| f.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" · ")).unwrap_or_default()
             });
-            Plan { id, name, price: if price.is_empty() { String::new() } else { format!("{price} {currency}") }, note }
+            Plan { id, name, price: if price.is_empty() { String::new() } else { format!("{} {currency}", money(&price)) }, note }
         })
         .collect()
 }
@@ -1758,13 +1779,23 @@ mod tests {
     }
 
     #[test]
+    fn amounts_are_grouped() {
+        assert_eq!(money("1250000.00"), "1 250 000");
+        assert_eq!(money("290000"), "290 000");
+        assert_eq!(money("1250.5"), "1 250.50");
+        assert_eq!(money("-4500"), "-4 500");
+        assert_eq!(money("999"), "999");
+        assert_eq!(money("n/a"), "n/a");
+    }
+
+    #[test]
     fn plans_are_read_leniently() {
         let plans = parse_plans(&json!({"plans": [
             {"id": 3, "name": "Enterprise", "price": "900000", "currency": "UZS", "features": ["5 tills", "cloud"]},
             {"plan_id": "pro", "title": "Pro"},
         ]}));
         assert_eq!(plans.len(), 2);
-        assert_eq!((plans[0].id.as_str(), plans[0].name.as_str(), plans[0].price.as_str(), plans[0].note.as_str()), ("3", "Enterprise", "900000 UZS", "5 tills · cloud"));
+        assert_eq!((plans[0].id.as_str(), plans[0].name.as_str(), plans[0].price.as_str(), plans[0].note.as_str()), ("3", "Enterprise", "900 000 UZS", "5 tills · cloud"));
         assert_eq!((plans[1].id.as_str(), plans[1].name.as_str(), plans[1].price.as_str()), ("pro", "Pro", ""));
         assert_eq!(parse_plans(&json!([{"name": "Solo"}]))[0].id, "Solo");
         assert!(parse_plans(&json!({"nothing": 1})).is_empty());
