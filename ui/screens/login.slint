@@ -4,6 +4,7 @@ import { Login, Session, StaffData, Keyboard } from "../state.slint";
 import { Button, ButtonKind, IconButton, Tag, Avatar, Pressable } from "../components/basics.slint";
 import { PadKey } from "../components/keypad.slint";
 import { LoginBrandPanel } from "@brand";
+import { Engine } from "../engine.slint";
 
 // Every login step sits in this frame: on the left the brand panel (the
 // cafe, a big clock and the date, the till it talks to: the brand kit's),
@@ -315,6 +316,43 @@ export component ConnectScreen inherits LoginFrame {
                 kind: ButtonKind.ghost;
                 h: Theme.control-h-l;
                 clicked => { Login.back(); }
+            }
+        }
+        // Or find the main till on the network instead of typing it.
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: Engine.searching ? @tr("Looking for tills on this network…") : @tr("Find the main till");
+                icon: Icons.wifi;
+                h: Theme.control-h-l;
+                enabled: !Engine.searching;
+                clicked => { Engine.search(); }
+            }
+        }
+        if Engine.searched && !Engine.searching && Engine.found.length == 0: Text {
+            text: @tr("No till answered on this network. Check that the main till is on, or type its address.");
+            color: Theme.text-3;
+            font-size: Theme.fs-body;
+            wrap: word-wrap;
+        }
+        for t in Engine.found: Pressable {
+            height: 64px * Theme.density;
+            border-radius: Theme.radius-l;
+            background: self.pressed ? Theme.accent-soft : Theme.surface;
+            border-width: 1px;
+            border-color: Theme.line;
+            clicked => { Login.connect(t.address); }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                Image { source: Icons.server; colorize: Theme.success; width: 22px; image-fit: contain; }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text { text: t.name != "" ? t.name : t.address; color: Theme.text; font-size: Theme.fs-title; font-weight: 750; overflow: elide; }
+                    Text { text: t.address + (t.version != "" ? "  ·  v" + t.version : ""); color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+                }
             }
         }
     }

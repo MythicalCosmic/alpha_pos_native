@@ -1394,3 +1394,429 @@ msgstr "Çekmecedeki nakit ve kart terminalinin gün sonu raporu."
 
 msgid "Tap a row, then type the amount on the keypad. Cash is required; the card is optional. The till compares it afterwards."
 msgstr "Bir satıra dokunun, sonra tutarı tuş takımında yazın. Nakit zorunlu; kart isteğe bağlı. Kasa sonra karşılaştırır."
+
+msgid "A full copy of the till's data. The server also makes one by itself before every update. A restore puts a copy back over today's data."
+msgstr "Kasa verilerinin tam bir kopyası. Sunucu her güncellemeden önce kendisi de bir tane alır. Geri yükleme, kopyayı bugünkü verilerin yerine koyar."
+
+msgid "A main till runs the till server: this till starts it and keeps it running. Its settings are in Settings → Server control."
+msgstr "Ana kasada kasa sunucusu çalışır: bu kasa onu başlatır ve çalışır durumda tutar. Ayarları Ayarlar → Sunucu yönetimi bölümündedir."
+
+msgid "A restart takes about a minute; the tills wait for it. A stopped server takes no orders until it is started again."
+msgstr "Yeniden başlatma yaklaşık bir dakika sürer; kasalar bekler. Durdurulan sunucu yeniden başlatılana kadar sipariş almaz."
+
+msgid "A terminal works with the main till of this restaurant over the network."
+msgstr "Terminal, bu restoranın ana kasasıyla ağ üzerinden çalışır."
+
+msgid "Admin panel sign-in"
+msgstr "Yönetim paneli girişi"
+
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+msgid "After the computer starts this takes up to a minute. The till opens by itself."
+msgstr "Bilgisayar açıldıktan sonra bu bir dakikaya kadar sürer. Kasa kendiliğinden açılır."
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "An order is paid"
+msgstr "Sipariş ödendiğinde"
+
+msgid "An order is recorded"
+msgstr "Sipariş kaydedildiğinde"
+
+msgid "Another till in this restaurant keeps the orders. This one connects to it over the network."
+msgstr "Siparişleri bu restorandaki başka bir kasa tutar. Bu kasa ona ağ üzerinden bağlanır."
+
+msgid "Apply the code"
+msgstr "Kodu uygula"
+
+msgid "Ask for this plan"
+msgstr "Bu paketi iste"
+
+msgid "Back up now"
+msgstr "Şimdi yedekle"
+
+msgid "Backing up…"
+msgstr "Yedekleniyor…"
+
+msgid "Backups"
+msgstr "Yedekler"
+
+msgid "Branch"
+msgstr "Şube"
+
+msgid "Branch token"
+msgstr "Şube anahtarı"
+
+msgid "Change the plan"
+msgstr "Paketi değiştir"
+
+msgid "Check now"
+msgstr "Şimdi kontrol et"
+
+msgid "Cloud server address"
+msgstr "Bulut sunucusu adresi"
+
+msgid "Cloud sync"
+msgstr "Bulut eşitleme"
+
+msgid "Connect it to the control center"
+msgstr "Kontrol merkezine bağlayın"
+
+msgid "Copies on this computer"
+msgstr "Bu bilgisayardaki kopyalar"
+
+msgid "Current"
+msgstr "Mevcut"
+
+msgid "Danger zone"
+msgstr "Tehlikeli bölge"
+
+msgid "Deactivate"
+msgstr "Devre dışı bırak"
+
+msgid "Delete everything"
+msgstr "Her şeyi sil"
+
+msgid "Details"
+msgstr "Ayrıntılar"
+
+msgid "Discard"
+msgstr "Vazgeç"
+
+msgid "Email"
+msgstr "E-posta"
+
+msgid "Empty the database"
+msgstr "Veritabanını boşalt"
+
+msgid "Errors"
+msgstr "Hatalar"
+
+msgid "Errors only"
+msgstr "Yalnızca hatalar"
+
+msgid "Everything"
+msgstr "Hepsi"
+
+msgid "Fetch changes"
+msgstr "Değişiklikleri al"
+
+msgid "Fetch everything again"
+msgstr "Her şeyi yeniden al"
+
+msgid "Find the main till"
+msgstr "Ana kasayı bul"
+
+msgid "Fiscal"
+msgstr "Mali"
+
+msgid "Fiscal receipts"
+msgstr "Mali fişler"
+
+msgid "For support"
+msgstr "Destek için"
+
+msgid "For technicians. Most changes work at once; the server says when one needs a restart."
+msgstr "Teknisyenler için. Çoğu değişiklik hemen geçerli olur; yeniden başlatma gerekirse sunucu söyler."
+
+msgid "From the cloud server"
+msgstr "Bulut sunucusundan"
+
+msgid "Hide"
+msgstr "Gizle"
+
+msgid "Hide details"
+msgstr "Ayrıntıları gizle"
+
+msgid "How does this computer work in the restaurant?"
+msgstr "Bu bilgisayar restoranda nasıl çalışıyor?"
+
+msgid "How it stands"
+msgstr "Durum"
+
+msgid "How sales are registered with the tax service. Live registers every sale; Test and Sandbox are for trying it out."
+msgstr "Satışların vergi dairesine nasıl bildirildiği. Canlı her satışı bildirir; Test ve Deneme ortamı denemek içindir."
+
+msgid "Info"
+msgstr "Bilgi"
+
+msgid "Install"
+msgstr "Kur"
+
+msgid "It keeps this restaurant's orders, menu and staff, and serves the other tills and the waiters' phones."
+msgstr "Bu restoranın siparişlerini, menüsünü ve personelini tutar; diğer kasalara ve garsonların telefonlarına hizmet eder."
+
+msgid "Last errors"
+msgstr "Son hatalar"
+
+msgid "Lets Alpha POS support reach this till server through a secure tunnel to help you. Switch it off when they are done."
+msgstr "Alpha POS desteğinin size yardım etmek için bu kasa sunucusuna güvenli bir tünelle bağlanmasına izin verir. İş bitince kapatın."
+
+msgid "Licence"
+msgstr "Lisans"
+
+msgid "Live"
+msgstr "Canlı"
+
+msgid "Loading…"
+msgstr "Yükleniyor…"
+
+msgid "Logs"
+msgstr "Kayıtlar"
+
+msgid "Looking for tills on this network…"
+msgstr "Bu ağdaki kasalar aranıyor…"
+
+msgid "Main till"
+msgstr "Ana kasa"
+
+msgid "Messages straight from this computer to the owner's Telegram: each order as it is recorded and paid, and the shift report. Nothing goes through the cloud."
+msgstr "Bu bilgisayardan doğrudan işletme sahibinin Telegram'ına mesajlar: her sipariş kaydedildiğinde ve ödendiğinde, bir de vardiya raporu. Hiçbir şey buluttan geçmez."
+
+msgid "No backups yet"
+msgstr "Henüz yedek yok"
+
+msgid "No errors recently"
+msgstr "Son zamanlarda hata yok"
+
+msgid "No till answered on this network. Check that the main till is on, or type its address."
+msgstr "Bu ağda hiçbir kasa yanıt vermedi. Ana kasanın açık olduğunu kontrol edin veya adresini yazın."
+
+msgid "No till server on this computer"
+msgstr "Bu bilgisayarda kasa sunucusu yok"
+
+msgid "Nothing here"
+msgstr "Burada bir şey yok"
+
+msgid "Off: nobody can connect from outside"
+msgstr "Kapalı: dışarıdan kimse bağlanamaz"
+
+msgid "Off: nothing leaves this till"
+msgstr "Kapalı: bu kasadan hiçbir şey çıkmaz"
+
+msgid "On: support can reach the server"
+msgstr "Açık: destek sunucuya ulaşabilir"
+
+msgid "Or type its address"
+msgstr "Ya da adresini yazın"
+
+msgid "Owner audit bot"
+msgstr "Sahip denetim botu"
+
+msgid "Owner's chats, separated by commas"
+msgstr "Sahibin sohbetleri, virgülle ayrılmış"
+
+msgid "Owner's email"
+msgstr "Sahibin e-postası"
+
+msgid "Password"
+msgstr "Şifre"
+
+msgid "Pick a plan and type the owner's email: the till is registered with the control center."
+msgstr "Bir paket seçin ve sahibin e-postasını yazın: kasa kontrol merkezine kaydedilir."
+
+msgid "Pick a plan: the request goes to Alpha POS, who switches it."
+msgstr "Bir paket seçin: istek Alpha POS'a gider, paketi onlar değiştirir."
+
+msgid "Read these out, or send a photo of this page, when support asks."
+msgstr "Destek istediğinde bunları okuyun veya bu sayfanın fotoğrafını gönderin."
+
+msgid "Records waiting to reach the cloud server. Records that failed too often wait in «stuck»; Cloud sync sends them again."
+msgstr "Bulut sunucusuna ulaşmayı bekleyen kayıtlar. Çok kez başarısız olan kayıtlar «takılanlar»da bekler; Bulut eşitleme onları yeniden gönderir."
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Register"
+msgstr "Kaydet"
+
+msgid "Register this till"
+msgstr "Bu kasayı kaydet"
+
+msgid "Remote support"
+msgstr "Uzaktan destek"
+
+msgid "Resend stuck records"
+msgstr "Takılanları yeniden gönder"
+
+msgid "Restart the server"
+msgstr "Sunucuyu yeniden başlat"
+
+msgid "Restore"
+msgstr "Geri yükle"
+
+msgid "Run a test"
+msgstr "Test et"
+
+msgid "Sandbox"
+msgstr "Deneme ortamı"
+
+msgid "Saved; type a new one to change it"
+msgstr "Kayıtlı; değiştirmek için yenisini yazın"
+
+msgid "Search again"
+msgstr "Yeniden ara"
+
+msgid "Send a test message"
+msgstr "Deneme mesajı gönder"
+
+msgid "Send everything again"
+msgstr "Her şeyi yeniden gönder"
+
+msgid "Send messages"
+msgstr "Mesaj gönder"
+
+msgid "Sends and fetches every few seconds"
+msgstr "Birkaç saniyede bir gönderir ve alır"
+
+msgid "Sends this till's orders and shifts to the restaurant's cloud server and brings menu changes back."
+msgstr "Bu kasanın siparişlerini ve vardiyalarını restoranın bulut sunucusuna gönderir, menü değişikliklerini geri getirir."
+
+msgid "Server control"
+msgstr "Sunucu yönetimi"
+
+msgid "Server settings"
+msgstr "Sunucu ayarları"
+
+msgid "Set up by hand"
+msgstr "Elle kur"
+
+msgid "Set up this till"
+msgstr "Bu kasayı kurun"
+
+msgid "Shift report as"
+msgstr "Vardiya raporu biçimi"
+
+msgid "Show"
+msgstr "Göster"
+
+msgid "Show the plans"
+msgstr "Paketleri göster"
+
+msgid "Show the settings"
+msgstr "Ayarları göster"
+
+msgid "Start the till server"
+msgstr "Kasa sunucusunu başlat"
+
+msgid "Start working"
+msgstr "Çalışmaya başla"
+
+msgid "Starting the database"
+msgstr "Veritabanı başlatılıyor"
+
+msgid "Starting the server"
+msgstr "Sunucu başlatılıyor"
+
+msgid "Starting…"
+msgstr "Başlatılıyor…"
+
+msgid "Stop the server"
+msgstr "Sunucuyu durdur"
+
+msgid "Support"
+msgstr "Destek"
+
+msgid "Support may connect"
+msgstr "Destek bağlanabilir"
+
+msgid "Sync now"
+msgstr "Şimdi eşitle"
+
+msgid "Sync on"
+msgstr "Eşitleme açık"
+
+msgid "Sync queue"
+msgstr "Eşitleme kuyruğu"
+
+msgid "Tap the till that keeps this restaurant's orders."
+msgstr "Bu restoranın siparişlerini tutan kasaya dokunun."
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "Test the connection"
+msgstr "Bağlantıyı dene"
+
+msgid "Text"
+msgstr "Metin"
+
+msgid "The bot"
+msgstr "Bot"
+
+msgid "The first admin the server made on this computer, for the admin panel in a browser."
+msgstr "Sunucunun bu bilgisayarda oluşturduğu ilk yönetici; tarayıcıdaki yönetim paneli için."
+
+msgid "The restaurant's subscription with Alpha POS. The till server checks it with the control center every few hours."
+msgstr "Restoranın Alpha POS aboneliği. Kasa sunucusu bunu birkaç saatte bir kontrol merkezinde denetler."
+
+msgid "The server needs a restart for the saved changes."
+msgstr "Kaydedilen değişiklikler için sunucu yeniden başlatılmalı."
+
+msgid "The server program"
+msgstr "Sunucu programı"
+
+msgid "The shift report"
+msgstr "Vardiya raporu"
+
+msgid "The till server"
+msgstr "Kasa sunucusu"
+
+msgid "The till server is not running"
+msgstr "Kasa sunucusu çalışmıyor"
+
+msgid "The till server is restarting. Orders are safe; the till carries on by itself."
+msgstr "Kasa sunucusu yeniden başlıyor. Siparişler güvende; kasa kendiliğinden devam eder."
+
+msgid "The till server runs on the main till ({}). Its settings are in Settings → Server control there."
+msgstr "Kasa sunucusu ana kasada çalışır ({}). Ayarları oradadır: Ayarlar → Sunucu yönetimi."
+
+msgid "These cannot be undone. Make a backup first."
+msgstr "Bunlar geri alınamaz. Önce yedek alın."
+
+msgid "This computer is a terminal"
+msgstr "Bu bilgisayar bir terminal"
+
+msgid "This computer keeps the orders: the till server runs here. Other tills and the waiters' phones connect to it."
+msgstr "Siparişleri bu bilgisayar tutar: kasa sunucusu burada çalışır. Diğer kasalar ve garsonların telefonları ona bağlanır."
+
+msgid "This computer's part"
+msgstr "Bu bilgisayarın görevi"
+
+msgid "This till (the app)"
+msgstr "Bu kasa (uygulama)"
+
+msgid "To go on, type {}"
+msgstr "Devam etmek için {} yazın"
+
+msgid "Type the install code from the Alpha POS control center. It sets up cloud sync, the licence and the restaurant's look in one go."
+msgstr "Alpha POS kontrol merkezindeki kurulum kodunu yazın. Bulut eşitlemeyi, lisansı ve restoranın görünümünü tek seferde kurar."
+
+msgid "Updates come from Alpha POS, checked and signed. The server restarts by itself to install one; orders are kept."
+msgstr "Güncellemeler Alpha POS'tan, denetlenmiş ve imzalı gelir. Sunucu kurmak için kendiliğinden yeniden başlar; siparişler korunur."
+
+msgid "Updating the database"
+msgstr "Veritabanı güncelleniyor"
+
+msgid "Version"
+msgstr "Sürüm"
+
+msgid "Warnings"
+msgstr "Uyarılar"
+
+msgid "What the till server wrote down. Tap a line to read all of it."
+msgstr "Kasa sunucusunun kaydettikleri. Tamamını okumak için bir satıra dokunun."
+
+msgid "Working…"
+msgstr "Çalışıyor…"
+
+msgid "Your PIN"
+msgstr "PIN'iniz"
+
+msgid "{} changed, not saved yet"
+msgstr "{} değişti, henüz kaydedilmedi"
+
+msgid "Later"
+msgstr "Sonra"

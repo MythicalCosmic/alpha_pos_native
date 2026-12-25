@@ -1,0 +1,288 @@
+// The till server ("engine") as the till shows it: its start-up, the
+// first-run wizard and Settings → Server. Rust fills these globals in and
+// answers their callbacks (crates/app/src/controller/{engine,wizard,server}.rs).
+
+// One line of facts: a label, its value, and how it stands.
+export struct Fact {
+    label: string,
+    value: string,
+    // "ok", "warn", "bad" or "" (just information)
+    tone: string,
+}
+
+// A line of the till server's log.
+export struct LogLine {
+    time: string,
+    // "ERROR", "WARNING", "INFO"…
+    level: string,
+    // "error", "warning" or "info", for the colour
+    kind: string,
+    source: string,
+    // The first line of the message, and all of it.
+    text: string,
+    full: string,
+}
+
+// A till found on the network.
+export struct FoundTill {
+    name: string,
+    address: string,
+    version: string,
+}
+
+export struct BackupRow {
+    name: string,
+    when: string,
+    size: string,
+}
+
+export struct PlanRow {
+    name: string,
+    price: string,
+    note: string,
+    current: bool,
+}
+
+// One setting of the server's configuration (Settings → Server → Advanced).
+export struct ConfigRow {
+    // The group it is shown under ("" = same as the one above).
+    group: string,
+    key: string,
+    value: string,
+    secret: bool,
+    // The values it can take, for a choice (and which one it is); empty = typed.
+    choices: [string],
+    choice: int,
+    changed: bool,
+}
+
+// --- Start-up -------------------------------------------------------------------
+
+// A main till starts its till server and shows how far it got until the
+// server answers; then the sign-in.
+export global Engine {
+    // The start-up screen is up.
+    in-out property <bool> startup: false;
+    // 0 starting, 1 database, 2 updating the database, 3 server, 4 ready.
+    in-out property <int> step: 0;
+    in-out property <string> title;
+    in-out property <string> detail;
+    in-out property <string> elapsed;
+    // Something went wrong: the message, «Try again» and «Details».
+    in-out property <bool> failed: false;
+    in-out property <string> problem;
+    // A restart asked for in Settings: the start-up screen says so.
+    in-out property <bool> restarting: false;
+    in-out property <bool> details-open: false;
+    in-out property <[LogLine]> details;
+    in-out property <string> details-note;
+    callback retry();
+    callback show-details();
+    callback hide-details();
+    // Leave it and type the till's address (a terminal, another server).
+    callback other-address();
+
+    // Settings → Till connection: what this PC is (0 main till, 1 terminal),
+    // how its own server stands, and the tills found on the network.
+    in-out property <int> role: 0;
+    in-out property <string> summary;
+    in-out property <[FoundTill]> found;
+    in-out property <bool> searching: false;
+    in-out property <bool> searched: false;
+    callback set-role(int);
+    callback search();
+    callback use-found(int);
+}
+
+// --- First-run wizard --------------------------------------------------------------
+
+export global Wizard {
+    in-out property <bool> open: false;
+    // 0 main till or terminal, 1 install code (main), 2 find the till
+    // (terminal), 3 done.
+    in-out property <int> step: 0;
+    in-out property <bool> busy: false;
+    in-out property <string> busy-text;
+    in-out property <string> error;
+    // Main till: the server is installed on this PC; how it stands.
+    in-out property <bool> engine-installed: true;
+    in-out property <string> engine-note;
+    in-out property <string> code;
+    // Terminal: the tills that answered, and a typed address.
+    in-out property <[FoundTill]> found;
+    in-out property <bool> searching: false;
+    in-out property <string> address;
+    // Done: what was set up.
+    in-out property <string> done-title;
+    in-out property <string> done-text;
+    // The installer already chose the role (no way back to that step).
+    in-out property <bool> role-fixed: false;
+    // 4: the licence, when it is not active yet (set up by hand).
+    in-out property <[PlanRow]> plans;
+    in-out property <int> plan: -1;
+    callback pick-main();
+    callback pick-terminal();
+    callback apply-code(string);
+    callback by-hand();
+    callback search();
+    callback use-found(int);
+    callback use-address(string);
+    callback back();
+    callback finish();
+    callback pick-plan(int);
+    callback register(string);
+    callback later();
+    // The licence screen on a main till: set this till up again.
+    callback set-up-again();
+}
+
+// --- Settings → Server -------------------------------------------------------------
+
+export global ServerPanel {
+    // This PC runs the server (a main till); a terminal shows where it is.
+    in-out property <bool> main-till: true;
+    in-out property <string> main-address;
+    // The control API answers (until a call says it does not).
+    in-out property <bool> reachable: true;
+    in-out property <bool> installed: false;
+    in-out property <string> down-note;
+    // What runs now ("" = nothing): the button that is busy.
+    in-out property <string> busy;
+
+    // Status.
+    in-out property <string> headline;
+    in-out property <string> headline-tone;
+    in-out property <[Fact]> status;
+    in-out property <[Fact]> queue;
+    in-out property <[LogLine]> recent-errors;
+    callback refresh();
+    callback start-engine();
+
+    // Cloud sync.
+    in-out property <string> sync-url;
+    in-out property <string> sync-branch;
+    in-out property <bool> sync-token-set: false;
+    in-out property <bool> sync-enabled: false;
+    in-out property <[Fact]> sync-facts;
+    in-out property <string> push-note;
+    callback save-sync(string, string, string);
+    callback set-sync-enabled(bool);
+    callback test-cloud();
+    callback sync-now();
+    callback pull();
+    callback full-push();
+    callback resend-failed();
+    callback full-pull();
+
+    // Licence.
+    in-out property <bool> licence-active: false;
+    in-out property <string> licence-state;
+    in-out property <[Fact]> licence;
+    in-out property <string> licence-warning;
+    in-out property <[PlanRow]> plans;
+    in-out property <int> plan: -1;
+    in-out property <string> licence-email;
+    callback check-licence();
+    callback load-plans();
+    callback pick-plan(int);
+    callback register(string);
+    callback change-plan();
+    callback deactivate();
+
+    // Backups.
+    in-out property <[BackupRow]> backups;
+    in-out property <string> backup-folder;
+    callback backup-now();
+    callback restore(int);
+    callback list-backups();
+
+    // Updates: the till's own are on Prefs; the server's here.
+    in-out property <[Fact]> engine-update;
+    in-out property <string> engine-available;
+    in-out property <bool> engine-updating: false;
+    in-out property <float> engine-progress: 0;
+    in-out property <string> engine-update-note;
+    callback check-engine-update();
+    callback install-engine-update();
+
+    // Support.
+    in-out property <bool> tunnel-on: false;
+    in-out property <[Fact]> tunnel;
+    in-out property <[Fact]> ids;
+    callback set-tunnel(bool);
+
+    // Logs.
+    in-out property <int> log-source: 0; // 0 everything, 1 errors only
+    in-out property <int> log-level: 0;  // 0 all, 1 errors, 2 warnings, 3 info
+    in-out property <[LogLine]> logs;
+    in-out property <string> log-counts;
+    in-out property <int> log-picked: -1;
+    in-out property <[string]> export-places;
+    callback load-logs();
+    callback set-log-source(int);
+    callback set-log-level(int);
+    callback pick-log(int);
+    callback export-logs(int);
+
+    // Fiscal.
+    in-out property <int> fiscal-mode: 0; // off, mock, sandbox, live
+    in-out property <[Fact]> fiscal;
+    callback set-fiscal-mode(int);
+    callback test-fiscal();
+
+    // Owner audit bot (the server's own Telegram messages to the owner).
+    in-out property <bool> audit-on: false;
+    in-out property <bool> audit-recorded: true;
+    in-out property <bool> audit-paid: true;
+    in-out property <bool> audit-shift: true;
+    in-out property <int> audit-format: 0; // TXT, Markdown
+    in-out property <bool> audit-token-set: false;
+    in-out property <string> audit-chats;
+    in-out property <[Fact]> audit;
+    callback save-audit-token(string);
+    callback save-audit-chats(string);
+    callback set-audit(string, bool);
+    callback set-audit-format(int);
+    callback test-audit();
+
+    // Advanced.
+    in-out property <[ConfigRow]> config;
+    in-out property <int> config-changed: 0;
+    in-out property <bool> restart-needed: false;
+    in-out property <string> admin-email;
+    in-out property <string> admin-password;
+    in-out property <bool> admin-shown: false;
+    callback load-config();
+    callback edit-config(string, string);
+    callback save-config();
+    callback discard-config();
+    callback show-admin();
+    callback restart-engine();
+    callback stop-engine();
+    callback flush-database();
+    callback factory-reset();
+
+    // A question before something disruptive (restart, re-pull, live fiscal).
+    in-out property <bool> ask-open: false;
+    in-out property <string> ask-title;
+    in-out property <string> ask-text;
+    in-out property <string> ask-yes;
+    callback ask-answer(bool);
+
+    // Something dangerous: the word typed (stage 0), then the manager's PIN
+    // (stage 1).
+    in-out property <bool> danger-open: false;
+    in-out property <int> danger-stage: 0;
+    in-out property <string> danger-title;
+    in-out property <string> danger-text;
+    in-out property <string> danger-word;
+    in-out property <string> danger-yes;
+    in-out property <int> danger-pin: 0;
+    in-out property <string> danger-error;
+    in-out property <bool> danger-ready: false;
+    callback danger-typed(string);
+    callback danger-digit(string);
+    callback danger-erase();
+    callback danger-confirm();
+    callback danger-cancel();
+}

@@ -34,7 +34,7 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     on!(app, login, on_submit, |app| app.submit());
     on!(app, login, on_back, |app| app.back());
     on!(app, login, on_connect, |app, text| app.connect(&text));
-    on!(app, login, on_open_connect, |app| app.ui().global::<Nav>().set_screen(Screen::Connect));
+    on!(app, login, on_open_connect, |app| app.open_connect());
     on!(app, login, on_reload_staff, |app| app.check_server());
     on!(app, login, on_open_shift_yes, |app| app.open_shift_yes());
     on!(app, login, on_open_shift_no, |app| app.open_shift_no());
@@ -69,6 +69,12 @@ impl App {
                     Err(e) => {
                         login.set_server_state("fail".into());
                         login.set_server_error(e.say().into());
+                        // An unregistered or lapsed licence refuses even the staff
+                        // list: the licence screen says so (and, on a main till,
+                        // offers to set it up) instead of "does not answer".
+                        if matches!(e, ApiError::Licence { .. }) {
+                            app.fail(&e);
+                        }
                     }
                 }
             },
@@ -113,6 +119,10 @@ impl App {
                     l.set_warning(warning.into());
                     if was_blocked || by_hand {
                         app.toast(&tr("Litsenziya faol", "Лицензия активна", "The licence is active"), "good");
+                    }
+                    // The staff list was refused while it was blocked.
+                    if was_blocked && app.s.borrow().user.is_none() {
+                        app.check_server();
                     }
                     app.licence_tick.stop();
                 }
@@ -198,8 +208,10 @@ impl App {
                         {
                             let mut st = app.settings.borrow_mut();
                             st.server = server.clone();
+                            st.server_role = crate::config::role_of(&server).into();
                             st.save();
                         }
+                        app.render_role();
                         app.set_till(till);
                         login.set_server(server.trim_start_matches("http://").into());
                         app.check_server();

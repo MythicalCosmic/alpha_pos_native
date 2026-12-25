@@ -20,6 +20,10 @@
 //!   history  a customer's usual dishes and last order
 //!   diagnostics  Settings → Status: everything checked in one go
 //!   printing receipts, kitchen tickets and the online-order print queue
+//!   engine   a main till's own till server: started, watched, the start-up
+//!            screen; main till or terminal
+//!   wizard   the first-run wizard (main till or terminal, install code)
+//!   server   Settings → Till server: the server's control center
 
 use crate::errors::Say;
 use std::cell::RefCell;
@@ -57,6 +61,7 @@ mod calls;
 mod details;
 mod diagnostics;
 mod display;
+mod engine;
 mod history;
 mod kitchen;
 mod login;
@@ -67,11 +72,13 @@ mod payment;
 mod printers;
 mod printing;
 mod reports;
+mod server;
 mod settings;
 mod shift;
 mod split;
 mod ticket;
 mod updates;
+mod wizard;
 
 thread_local! {
     /// The running app, for events that arrive from other threads.
@@ -198,6 +205,9 @@ pub struct App {
     display: RefCell<display::DisplayState>,
     updates: RefCell<updates::UpdateState>,
     map: RefCell<map::MapState>,
+    engine: RefCell<engine::EngineWatch>,
+    wizard: RefCell<wizard::WizardState>,
+    server: RefCell<server::ServerState>,
     board_rows: Rc<VecModel<OrderRow>>,
     /// The active board's three columns: new, preparing, ready.
     board_cols: [Rc<VecModel<OrderRow>>; 3],
@@ -213,6 +223,7 @@ pub struct App {
     kitchen_soon: Timer,
     toast_timer: Timer,
     clock: Timer,
+    engine_tick: Timer,
 }
 
 impl App {
@@ -280,6 +291,9 @@ impl App {
             display: RefCell::new(display::DisplayState::default()),
             updates: RefCell::new(updates::UpdateState::default()),
             map: RefCell::new(map::MapState::default()),
+            engine: RefCell::new(engine::EngineWatch::default()),
+            wizard: RefCell::new(wizard::WizardState::default()),
+            server: RefCell::new(server::ServerState::default()),
             board_rows: Rc::new(VecModel::default()),
             board_cols: [Rc::new(VecModel::default()), Rc::new(VecModel::default()), Rc::new(VecModel::default())],
             board_tick: Timer::default(),
@@ -294,6 +308,7 @@ impl App {
             kitchen_soon: Timer::default(),
             toast_timer: Timer::default(),
             clock: Timer::default(),
+            engine_tick: Timer::default(),
         });
         CURRENT.with(|c| *c.borrow_mut() = Rc::downgrade(&app));
         crate::worker::on_crash(|| with_app(|app| app.job_crashed()));
@@ -308,6 +323,13 @@ impl App {
         });
         app.show_cafe_name();
         ui.global::<crate::OrderState>().set_coins_available(crate::brand::smart_coin());
+        // A fresh install asks what this PC is; a main till starts and
+        // watches its own till server (the start-up screen covers its boot).
+        if app.wants_wizard() {
+            app.open_wizard();
+        } else {
+            app.start_engine_watch();
+        }
         app.check_server();
         app.apply_customer_display();
         app
@@ -358,6 +380,9 @@ impl App {
         history::bind(self, ui);
         diagnostics::bind(self, ui);
         split::bind(self, ui);
+        engine::bind(self, ui);
+        wizard::bind(self, ui);
+        server::bind(self, ui);
         ui.global::<Session>().set_kitchen_mode(self.is_kitchen());
         settings::bind(self, ui);
         shift::bind(self, ui);
@@ -390,6 +415,11 @@ impl App {
                 self.render_prefs();
                 self.render_printers();
                 self.render_receipt_editor();
+                self.render_engine_summary();
+                let section = self.ui().global::<crate::Prefs>().get_section();
+                if section >= server::FIRST {
+                    self.server_opened(section);
+                }
             }
             _ => {}
         }

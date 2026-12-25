@@ -6,12 +6,18 @@
 //   alpha-pos --relaunch           a restart (crash, software drawing, update):
 //                                  waits for the closing till instead of
 //                                  bringing it to the front
-// ALPHA_POS_SERVER=http://host:port overrides the till address (development).
+//   alpha-pos --drive-server <dir> <user> <pin>
+//                                  drives the first-run wizard, a main till's
+//                                  start-up and Settings → Till server against
+//                                  tools/fake-engine.py, headless
+// ALPHA_POS_SERVER=http://host:port overrides the till address (development);
+// ALPHA_POS_ENGINE_DATA / ALPHA_POS_ENGINE_EXE where the till server lives.
 
 mod brand;
 mod config;
 mod controller;
 mod demo;
+mod engine;
 mod errors;
 mod harness;
 mod i18n;
@@ -35,6 +41,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // thread or log line reads them.
     brand::apply();
     let args: Vec<String> = std::env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--drive-server") {
+        logfile::init();
+        let dir = args.get(pos + 1).cloned().unwrap_or_else(|| "drive-server".into());
+        return harness::run_server(&dir, &args);
+    }
     if let Some(pos) = args.iter().position(|a| a == "--drive") {
         logfile::init();
         let dir = args.get(pos + 1).cloned().unwrap_or_else(|| "drive".into());

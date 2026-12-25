@@ -1,0 +1,1023 @@
+// Settings → Server: the till server's control center as native touch
+// screens (what the old «Alpha POS» window had): Status, Cloud sync, Licence,
+// Backups, Updates, Support, Logs, Fiscal, Owner audit bot, Advanced.
+// Sections 20–29 of Prefs.section; the settings rail shows these while one
+// is open. Managers and admins only; dangerous actions ask for a typed word
+// and the manager's PIN (ServerDialogs, over everything in app.slint).
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Prefs, Keyboard } from "../state.slint";
+import { ServerPanel, Fact, LogLine, BackupRow, PlanRow, ConfigRow } from "../engine.slint";
+import { Button, ButtonKind, Pressable, Divider, Segmented, Switch } from "../components/basics.slint";
+import { EmptyState } from "../components/status.slint";
+import { PadKey } from "../components/keypad.slint";
+import { BusyBar } from "startup.slint";
+
+// --- The rail -------------------------------------------------------------------
+
+component RailItem inherits Pressable {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active;
+    height: 42px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: root.active ? Theme.accent-soft : (root.pressed ? Theme.sunken : (root.hovered ? Theme.sunken.with-alpha(60%) : transparent));
+    animate background { duration: Theme.quick; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 12px;
+        Image {
+            source: root.icon;
+            colorize: root.active ? Theme.accent-text : Theme.text-2;
+            width: 18px * Theme.density;
+            image-fit: contain;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: root.active ? Theme.accent-text : Theme.text;
+            font-size: Theme.fs-body;
+            font-weight: root.active ? 700 : 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// The settings rail while a Server section is open: back to Settings, then
+// the server's sections.
+export component ServerRail inherits VerticalLayout {
+    spacing: 2px;
+    Pressable {
+        height: 40px;
+        border-radius: Theme.radius-m;
+        background: self.pressed ? Theme.sunken : transparent;
+        clicked => { Prefs.pick-section(0); }
+        HorizontalLayout {
+            padding-left: 8px;
+            spacing: 8px;
+            Image { source: Icons.chevron-left; colorize: Theme.accent-text; width: 18px * Theme.density; image-fit: contain; }
+            Text { text: @tr("Settings"); color: Theme.accent-text; font-size: Theme.fs-body; font-weight: 700; vertical-alignment: center; }
+        }
+    }
+    Text {
+        text: @tr("Server control");
+        color: Theme.text;
+        font-size: Theme.fs-headline;
+        font-weight: 800;
+        height: 40px;
+        x: 12px;
+        vertical-alignment: center;
+    }
+    RailItem { label: @tr("Status"); icon: Icons.gauge; active: Prefs.section == 20; clicked => { Prefs.pick-section(20); } }
+    RailItem { label: @tr("Cloud sync"); icon: Icons.cloud; active: Prefs.section == 21; clicked => { Prefs.pick-section(21); } }
+    RailItem { label: @tr("Licence"); icon: Icons.badge-check; active: Prefs.section == 22; clicked => { Prefs.pick-section(22); } }
+    RailItem { label: @tr("Backups"); icon: Icons.archive; active: Prefs.section == 23; clicked => { Prefs.pick-section(23); } }
+    RailItem { label: @tr("Updates"); icon: Icons.arrow-down; active: Prefs.section == 24; clicked => { Prefs.pick-section(24); } }
+    RailItem { label: @tr("Support"); icon: Icons.circle-help; active: Prefs.section == 25; clicked => { Prefs.pick-section(25); } }
+    RailItem { label: @tr("Logs"); icon: Icons.scroll-text; active: Prefs.section == 26; clicked => { Prefs.pick-section(26); } }
+    RailItem { label: @tr("Fiscal"); icon: Icons.receipt; active: Prefs.section == 27; clicked => { Prefs.pick-section(27); } }
+    RailItem { label: @tr("Owner audit bot"); icon: Icons.send; active: Prefs.section == 28; clicked => { Prefs.pick-section(28); } }
+    RailItem { label: @tr("Advanced"); icon: Icons.sliders-horizontal; active: Prefs.section == 29; clicked => { Prefs.pick-section(29); } }
+    Rectangle { vertical-stretch: 1; }
+}
+
+// --- Building blocks ----------------------------------------------------------------
+
+component Section inherits VerticalLayout {
+    in property <string> title;
+    in property <string> note;
+    spacing: 12px;
+    VerticalLayout {
+        spacing: 3px;
+        Text { text: root.title; color: Theme.text; font-size: Theme.fs-title + 1px; font-weight: 750; wrap: word-wrap; }
+        if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    }
+    @children
+}
+
+component Dot inherits Rectangle {
+    in property <string> tone;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background: root.tone == "ok" ? Theme.success : root.tone == "warn" ? Theme.warning : root.tone == "bad" ? Theme.danger : Theme.line-strong;
+}
+
+// Facts as label · value rows, a dot for how each stands.
+component Facts inherits VerticalLayout {
+    in property <[Fact]> facts;
+    spacing: 0px;
+    for f[i] in root.facts: VerticalLayout {
+        if i > 0: Divider { }
+        HorizontalLayout {
+            spacing: 12px;
+            min-height: 38px * Theme.density;
+            VerticalLayout { alignment: center; Dot { tone: f.tone; } }
+            Text { width: 230px * Theme.content-scale; text: f.label; color: Theme.text-2; font-size: Theme.fs-small + 0.5px; vertical-alignment: center; wrap: word-wrap; }
+            Text {
+                horizontal-stretch: 1;
+                text: f.value;
+                color: f.tone == "bad" ? Theme.danger : Theme.text;
+                font-size: Theme.fs-small + 0.5px;
+                font-weight: 650;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+component Banner inherits Rectangle {
+    in property <string> text;
+    // "warn", "bad", "ok" or "" (information)
+    in property <string> tone;
+    border-radius: Theme.radius-m;
+    background: root.tone == "bad" ? Theme.danger-soft : root.tone == "warn" ? Theme.warning-soft : root.tone == "ok" ? Theme.success-soft : Theme.info-soft;
+    height: label.preferred-height + 22px;
+    label := Text {
+        x: 14px;
+        width: parent.width - 28px;
+        text: root.text;
+        color: root.tone == "bad" ? Theme.danger : root.tone == "warn" ? Theme.warning : root.tone == "ok" ? Theme.success : Theme.info;
+        font-size: Theme.fs-small + 0.5px;
+        font-weight: 650;
+        wrap: word-wrap;
+    }
+}
+
+// A text setting: saved on Enter and when the field loses the focus.
+component SField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> secret: false;
+    callback accepted(string);
+    property <string> at-focus;
+    height: 48px * Theme.density;
+    border-radius: Theme.radius-m;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line-strong;
+    if input.text == "": Text {
+        x: 12px;
+        width: parent.width - 24px;
+        text: root.placeholder;
+        color: Theme.text-3;
+        font-size: Theme.fs-body;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    input := TextInput {
+        x: 12px;
+        width: parent.width - 24px;
+        changed has-focus => {
+            Keyboard.focused = self.has-focus;
+            if (self.has-focus) {
+                Keyboard.hidden = false;
+                Keyboard.field-bottom = self.absolute-position.y + self.height;
+                root.at-focus = self.text;
+            } else if (self.text != root.at-focus) {
+                root.at-focus = self.text;
+                root.accepted(self.text);
+            }
+        }
+        input-type: root.secret ? InputType.password : InputType.text;
+        text <=> root.text;
+        color: Theme.text;
+        font-size: Theme.fs-body;
+        single-line: true;
+        vertical-alignment: center;
+        accepted => {
+            root.at-focus = self.text;
+            root.accepted(self.text);
+        }
+    }
+}
+
+component Labeled inherits VerticalLayout {
+    in property <string> label;
+    spacing: 6px;
+    Text { text: root.label; color: Theme.text-2; font-size: Theme.fs-small; font-weight: 650; }
+    @children
+}
+
+component ToggleRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> note;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    spacing: 16px;
+    min-height: 54px * Theme.density;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.label; color: Theme.text; font-size: Theme.fs-body; font-weight: 650; wrap: word-wrap; }
+        if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    }
+    VerticalLayout { alignment: center; Switch { on: root.on; enabled: root.enabled; toggled(v) => { root.toggled(v); } } }
+}
+
+// A log line: time, level, the first line; tapped, all of it.
+component LogItem inherits Pressable {
+    in property <LogLine> line;
+    in property <bool> open;
+    press-scale: false;
+    border-radius: Theme.radius-s;
+    background: root.open ? Theme.sunken : (root.pressed ? Theme.sunken.with-alpha(60%) : transparent);
+    min-height: 34px * Theme.density;
+    VerticalLayout {
+        padding: 6px;
+        spacing: 4px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text { width: 70px * Theme.content-scale; text: root.line.time; color: Theme.text-3; font-size: Theme.fs-caption + 0.5px; vertical-alignment: center; }
+            Rectangle {
+                width: 66px * Theme.content-scale;
+                height: 22px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 11px;
+                background: root.line.kind == "error" ? Theme.danger-soft : root.line.kind == "warning" ? Theme.warning-soft : Theme.sunken;
+                Text { text: root.line.level; color: root.line.kind == "error" ? Theme.danger : root.line.kind == "warning" ? Theme.warning : Theme.text-3; font-size: 10.5px * Theme.font-scale; font-weight: 750; }
+            }
+            Text { horizontal-stretch: 1; text: root.line.text; color: Theme.text; font-size: Theme.fs-small; vertical-alignment: center; overflow: elide; }
+        }
+        if root.open: Text { text: root.line.source + "\n" + root.line.full; color: Theme.text-2; font-size: Theme.fs-caption + 0.5px; wrap: word-wrap; }
+    }
+}
+
+// The server does not answer: what that means here, and a way out.
+component Down inherits VerticalLayout {
+    spacing: 14px;
+    padding-top: 30px;
+    alignment: start;
+    EmptyState {
+        height: 170px;
+        icon: Icons.server;
+        title: ServerPanel.installed ? @tr("The till server is not running") : @tr("No till server on this computer");
+        text: ServerPanel.down-note;
+    }
+    if ServerPanel.installed: HorizontalLayout {
+        alignment: center;
+        Button {
+            text: ServerPanel.busy == "start" ? @tr("Starting…") : @tr("Start the till server");
+            icon: Icons.power;
+            kind: ButtonKind.primary;
+            h: Theme.control-h-l;
+            enabled: ServerPanel.busy == "";
+            clicked => { ServerPanel.start-engine(); }
+        }
+    }
+}
+
+component Busy inherits Button {
+    in property <string> job;
+    in property <string> label;
+    in property <string> busy-label: @tr("Working…");
+    text: ServerPanel.busy == root.job ? root.busy-label : root.label;
+    enabled: ServerPanel.busy == "";
+}
+
+// --- Pages -----------------------------------------------------------------------
+
+component StatusPage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("Till server");
+        note: @tr("It keeps this restaurant's orders, menu and staff, and serves the other tills and the waiters' phones.");
+        HorizontalLayout {
+            spacing: 12px;
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 56px * Theme.density;
+                border-radius: Theme.radius-l;
+                background: ServerPanel.headline-tone == "ok" ? Theme.success-soft : ServerPanel.headline-tone == "bad" ? Theme.danger-soft : Theme.warning-soft;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    spacing: 12px;
+                    VerticalLayout { alignment: center; Dot { tone: ServerPanel.headline-tone; width: 14px; height: 14px; border-radius: 7px; } }
+                    Text { text: ServerPanel.headline; color: Theme.text; font-size: Theme.fs-title; font-weight: 750; vertical-alignment: center; overflow: elide; }
+                }
+            }
+            Busy { job: "refresh"; label: @tr("Refresh"); busy-label: @tr("Checking…"); icon: Icons.refresh-cw; kind: ButtonKind.ink; h: 56px * Theme.density; clicked => { ServerPanel.refresh(); } }
+        }
+        Facts { facts: ServerPanel.status; }
+    }
+    Section {
+        title: @tr("Sync queue");
+        note: @tr("Records waiting to reach the cloud server. Records that failed too often wait in «stuck»; Cloud sync sends them again.");
+        Facts { facts: ServerPanel.queue; }
+    }
+    Section {
+        title: @tr("Last errors");
+        if ServerPanel.recent-errors.length == 0: Text { text: @tr("No errors recently"); color: Theme.success; font-size: Theme.fs-small + 0.5px; font-weight: 650; }
+        for l in ServerPanel.recent-errors: LogItem { line: l; open: true; }
+    }
+}
+
+component CloudPage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("Cloud sync");
+        note: @tr("Sends this till's orders and shifts to the restaurant's cloud server and brings menu changes back.");
+        ToggleRow {
+            label: @tr("Sync on");
+            note: ServerPanel.sync-enabled ? @tr("Sends and fetches every few seconds") : @tr("Off: nothing leaves this till");
+            on: ServerPanel.sync-enabled;
+            enabled: ServerPanel.busy == "";
+            toggled(v) => { ServerPanel.set-sync-enabled(v); }
+        }
+        Labeled {
+            label: @tr("Cloud server address");
+            url := SField { text: ServerPanel.sync-url; placeholder: "https://…/api/sync"; }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Labeled {
+                horizontal-stretch: 1;
+                label: @tr("Branch");
+                branch := SField { text: ServerPanel.sync-branch; placeholder: "main"; }
+            }
+            Labeled {
+                horizontal-stretch: 1;
+                label: @tr("Branch token");
+                token := SField { secret: true; placeholder: ServerPanel.sync-token-set ? @tr("Saved; type a new one to change it") : @tr("From the cloud server"); }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Busy {
+                job: "save";
+                label: @tr("Save");
+                icon: Icons.check;
+                kind: ButtonKind.primary;
+                clicked => {
+                    ServerPanel.save-sync(url.text, branch.text, token.text);
+                    token.text = "";
+                }
+            }
+        }
+    }
+    Section {
+        title: @tr("How it stands");
+        Facts { facts: ServerPanel.sync-facts; }
+        if ServerPanel.push-note != "": Banner { text: ServerPanel.push-note; tone: ""; }
+        HorizontalLayout {
+            spacing: 10px;
+            Busy { horizontal-stretch: 1; job: "test"; label: @tr("Test the connection"); icon: Icons.wifi; clicked => { ServerPanel.test-cloud(); } }
+            Busy { horizontal-stretch: 1; job: "sync"; label: @tr("Sync now"); icon: Icons.refresh-cw; kind: ButtonKind.ink; clicked => { ServerPanel.sync-now(); } }
+            Busy { horizontal-stretch: 1; job: "pull"; label: @tr("Fetch changes"); icon: Icons.arrow-down; clicked => { ServerPanel.pull(); } }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Busy { horizontal-stretch: 1; job: "resend"; label: @tr("Resend stuck records"); icon: Icons.rotate-cw; clicked => { ServerPanel.resend-failed(); } }
+            Busy { horizontal-stretch: 1; job: "push"; label: @tr("Send everything again"); icon: Icons.cloud-upload; clicked => { ServerPanel.full-push(); } }
+            Busy { horizontal-stretch: 1; job: "replay"; label: @tr("Fetch everything again"); icon: Icons.history; clicked => { ServerPanel.full-pull(); } }
+        }
+    }
+}
+
+component PlanCard inherits Pressable {
+    in property <PlanRow> plan;
+    in property <bool> picked;
+    border-radius: Theme.radius-l;
+    background: root.picked ? Theme.accent-soft : Theme.surface;
+    border-width: root.picked ? 2px : 1px;
+    border-color: root.picked ? Theme.accent : Theme.line;
+    min-height: 70px * Theme.density;
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: root.plan.name; color: Theme.text; font-size: Theme.fs-title; font-weight: 750; }
+                if root.plan.current: Rectangle {
+                    width: cur.preferred-width + 16px;
+                    height: 22px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 11px;
+                    background: Theme.success-soft;
+                    cur := Text { text: @tr("Current"); color: Theme.success; font-size: Theme.fs-caption; font-weight: 750; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if root.plan.note != "": Text { text: root.plan.note; color: Theme.text-2; font-size: Theme.fs-small; wrap: word-wrap; }
+        }
+        Text { text: root.plan.price; color: Theme.text; font-size: Theme.fs-body; font-weight: 700; vertical-alignment: center; }
+    }
+}
+
+component LicencePage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("Licence");
+        note: @tr("The restaurant's subscription with Alpha POS. The till server checks it with the control center every few hours.");
+        Rectangle {
+            height: 56px * Theme.density;
+            border-radius: Theme.radius-l;
+            background: ServerPanel.licence-active ? Theme.success-soft : Theme.warning-soft;
+            HorizontalLayout {
+                padding-left: 16px;
+                spacing: 12px;
+                Image { source: ServerPanel.licence-active ? Icons.badge-check : Icons.triangle-alert; colorize: ServerPanel.licence-active ? Theme.success : Theme.warning; width: 22px * Theme.density; image-fit: contain; }
+                Text { text: ServerPanel.licence-state; color: Theme.text; font-size: Theme.fs-title; font-weight: 750; vertical-alignment: center; }
+            }
+        }
+        if ServerPanel.licence-warning != "": Banner { text: ServerPanel.licence-warning; tone: "warn"; }
+        Facts { facts: ServerPanel.licence; }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Busy { job: "beat"; label: @tr("Check now"); busy-label: @tr("Checking…"); icon: Icons.refresh-cw; kind: ButtonKind.ink; clicked => { ServerPanel.check-licence(); } }
+            if ServerPanel.licence-active: Busy { job: "deactivate"; label: @tr("Deactivate"); icon: Icons.power; kind: ButtonKind.ghost; clicked => { ServerPanel.deactivate(); } }
+        }
+    }
+    Section {
+        title: ServerPanel.licence-active ? @tr("Change the plan") : @tr("Register this till");
+        note: ServerPanel.licence-active ? @tr("Pick a plan: the request goes to Alpha POS, who switches it.") : @tr("Pick a plan and type the owner's email: the till is registered with the control center.");
+        if ServerPanel.plans.length == 0: HorizontalLayout {
+            alignment: start;
+            Busy { job: "plans"; label: @tr("Show the plans"); busy-label: @tr("Loading…"); icon: Icons.list; clicked => { ServerPanel.load-plans(); } }
+        }
+        for p[i] in ServerPanel.plans: PlanCard {
+            plan: p;
+            picked: ServerPanel.plan == i;
+            clicked => { ServerPanel.pick-plan(i); }
+        }
+        if !ServerPanel.licence-active: VerticalLayout {
+            spacing: 12px;
+            Labeled {
+                label: @tr("Owner's email");
+                email := SField { text: ServerPanel.licence-email; placeholder: "owner@example.com"; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                Busy {
+                    job: "register";
+                    label: @tr("Register");
+                    icon: Icons.arrow-right;
+                    kind: ButtonKind.primary;
+                    enabled: ServerPanel.busy == "" && ServerPanel.plan >= 0;
+                    clicked => { ServerPanel.register(email.text); }
+                }
+            }
+        }
+        if ServerPanel.licence-active && ServerPanel.plans.length > 0: HorizontalLayout {
+            alignment: start;
+            Busy {
+                job: "plan";
+                label: @tr("Ask for this plan");
+                icon: Icons.arrow-right;
+                kind: ButtonKind.primary;
+                enabled: ServerPanel.busy == "" && ServerPanel.plan >= 0 && !ServerPanel.plans[ServerPanel.plan].current;
+                clicked => { ServerPanel.change-plan(); }
+            }
+        }
+    }
+}
+
+component BackupsPage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("Backups");
+        note: @tr("A full copy of the till's data. The server also makes one by itself before every update. A restore puts a copy back over today's data.");
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Busy { job: "backup"; label: @tr("Back up now"); busy-label: @tr("Backing up…"); icon: Icons.archive; kind: ButtonKind.primary; h: Theme.control-h-l; clicked => { ServerPanel.backup-now(); } }
+            Busy { job: "list"; label: @tr("Refresh"); icon: Icons.refresh-cw; h: Theme.control-h-l; clicked => { ServerPanel.list-backups(); } }
+        }
+        if ServerPanel.busy == "backup" || ServerPanel.busy == "restore": BusyBar { }
+        if ServerPanel.backup-folder != "": Text { text: ServerPanel.backup-folder; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+    }
+    Section {
+        title: @tr("Copies on this computer");
+        if ServerPanel.backups.length == 0: Text { text: @tr("No backups yet"); color: Theme.text-3; font-size: Theme.fs-body; }
+        for b[i] in ServerPanel.backups: VerticalLayout {
+            if i > 0: Divider { }
+            HorizontalLayout {
+                spacing: 12px;
+                min-height: 58px * Theme.density;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text { text: b.when; color: Theme.text; font-size: Theme.fs-body; font-weight: 700; }
+                    Text { text: b.name + "  ·  " + b.size; color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("Restore");
+                        icon: Icons.rotate-ccw;
+                        kind: ButtonKind.ghost;
+                        enabled: ServerPanel.busy == "";
+                        clicked => { ServerPanel.restore(i); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component UpdatesPage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("This till (the app)");
+        note: @tr("The address where new versions are published (an update manifest). Empty means no automatic updates.");
+        Facts { facts: [{ label: @tr("Version"), value: Prefs.version, tone: "" }]; }
+        HorizontalLayout {
+            spacing: 10px;
+            url := SField {
+                horizontal-stretch: 1;
+                text: Prefs.update-url;
+                placeholder: "https://…/alpha-pos/latest.json";
+                accepted(t) => { Prefs.set-update-url(t); }
+            }
+            Button {
+                text: Prefs.update-state == "checking" ? @tr("Checking…") : @tr("Check");
+                icon: Icons.refresh-cw;
+                enabled: Prefs.update-state != "checking" && Prefs.update-state != "downloading";
+                clicked => {
+                    Prefs.set-update-url(url.text);
+                    Prefs.check-update();
+                }
+            }
+        }
+        if Prefs.update-note != "": Text { text: Prefs.update-note; color: Prefs.update-state == "failed" ? Theme.danger : Theme.text-2; font-size: Theme.fs-small + 0.5px; wrap: word-wrap; }
+        if Prefs.update-state == "downloading": Rectangle {
+            height: 8px;
+            border-radius: 4px;
+            background: Theme.sunken;
+            Rectangle { x: 0px; width: parent.width * Prefs.update-progress; height: parent.height; border-radius: 4px; background: Theme.accent; }
+        }
+        if Prefs.update-state == "available": HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Download and install") + " " + Prefs.update-version;
+                icon: Icons.arrow-down;
+                kind: ButtonKind.primary;
+                clicked => { Prefs.install-update(); }
+            }
+        }
+    }
+    Section {
+        title: @tr("The till server");
+        note: @tr("Updates come from Alpha POS, checked and signed. The server restarts by itself to install one; orders are kept.");
+        if !ServerPanel.reachable: Banner { text: ServerPanel.down-note; tone: "warn"; }
+        Facts { facts: ServerPanel.engine-update; }
+        if ServerPanel.engine-update-note != "": Text { text: ServerPanel.engine-update-note; color: Theme.text-2; font-size: Theme.fs-small + 0.5px; wrap: word-wrap; }
+        if ServerPanel.engine-updating: Rectangle {
+            height: 8px;
+            border-radius: 4px;
+            background: Theme.sunken;
+            Rectangle { x: 0px; width: parent.width * ServerPanel.engine-progress; height: parent.height; border-radius: 4px; background: Theme.accent; }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Busy { job: "engine-check"; label: @tr("Check"); busy-label: @tr("Checking…"); icon: Icons.refresh-cw; enabled: ServerPanel.reachable && ServerPanel.busy == "" && !ServerPanel.engine-updating; clicked => { ServerPanel.check-engine-update(); } }
+            if ServerPanel.engine-available != "": Busy {
+                job: "engine-install";
+                label: @tr("Install") + " " + ServerPanel.engine-available;
+                icon: Icons.arrow-down;
+                kind: ButtonKind.primary;
+                enabled: ServerPanel.busy == "" && !ServerPanel.engine-updating;
+                clicked => { ServerPanel.install-engine-update(); }
+            }
+        }
+    }
+}
+
+component SupportPage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("Remote support");
+        note: @tr("Lets Alpha POS support reach this till server through a secure tunnel to help you. Switch it off when they are done.");
+        ToggleRow {
+            label: @tr("Support may connect");
+            note: ServerPanel.tunnel-on ? @tr("On: support can reach the server") : @tr("Off: nobody can connect from outside");
+            on: ServerPanel.tunnel-on;
+            enabled: ServerPanel.busy == "";
+            toggled(v) => { ServerPanel.set-tunnel(v); }
+        }
+        Facts { facts: ServerPanel.tunnel; }
+    }
+    Section {
+        title: @tr("For support");
+        note: @tr("Read these out, or send a photo of this page, when support asks.");
+        Facts { facts: ServerPanel.ids; }
+    }
+}
+
+component LogsPage inherits VerticalLayout {
+    spacing: 16px;
+    Section {
+        title: @tr("Logs");
+        note: @tr("What the till server wrote down. Tap a line to read all of it.");
+        HorizontalLayout {
+            spacing: 10px;
+            Segmented {
+                width: 300px * Theme.content-scale;
+                items: [{ label: @tr("Everything") }, { label: @tr("Errors only") }];
+                current: ServerPanel.log-source;
+                picked(i) => { ServerPanel.set-log-source(i); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Busy { job: "logs"; label: @tr("Refresh"); busy-label: @tr("Loading…"); icon: Icons.refresh-cw; clicked => { ServerPanel.load-logs(); } }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Segmented {
+                horizontal-stretch: 1;
+                items: [{ label: @tr("All") }, { label: @tr("Errors") }, { label: @tr("Warnings") }, { label: @tr("Info") }];
+                current: ServerPanel.log-level;
+                picked(i) => { ServerPanel.set-log-level(i); }
+            }
+        }
+        if ServerPanel.log-counts != "": Text { text: ServerPanel.log-counts; color: Theme.text-3; font-size: Theme.fs-small; }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            for place[i] in ServerPanel.export-places: Button {
+                text: place;
+                icon: i == 0 ? Icons.monitor : Icons.usb;
+                enabled: ServerPanel.busy == "";
+                clicked => { ServerPanel.export-logs(i); }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 2px;
+        if ServerPanel.logs.length == 0: Text { text: @tr("Nothing here"); color: Theme.text-3; font-size: Theme.fs-body; }
+        for l[i] in ServerPanel.logs: LogItem {
+            line: l;
+            open: ServerPanel.log-picked == i;
+            clicked => { ServerPanel.pick-log(ServerPanel.log-picked == i ? -1 : i); }
+        }
+    }
+}
+
+component FiscalPage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("Fiscal receipts");
+        note: @tr("How sales are registered with the tax service. Live registers every sale; Test and Sandbox are for trying it out.");
+        Segmented {
+            items: [{ label: @tr("Off") }, { label: @tr("Test") }, { label: @tr("Sandbox") }, { label: @tr("Live") }];
+            current: ServerPanel.fiscal-mode;
+            picked(i) => { ServerPanel.set-fiscal-mode(i); }
+        }
+        Facts { facts: ServerPanel.fiscal; }
+        HorizontalLayout {
+            alignment: start;
+            Busy { job: "fiscal-test"; label: @tr("Run a test"); icon: Icons.receipt; kind: ButtonKind.ink; clicked => { ServerPanel.test-fiscal(); } }
+        }
+    }
+}
+
+component AuditPage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("Owner audit bot");
+        note: @tr("Messages straight from this computer to the owner's Telegram: each order as it is recorded and paid, and the shift report. Nothing goes through the cloud.");
+        ToggleRow {
+            label: @tr("Send messages");
+            on: ServerPanel.audit-on;
+            enabled: ServerPanel.busy == "";
+            toggled(v) => { ServerPanel.set-audit("enabled", v); }
+        }
+        Divider { }
+        ToggleRow { label: @tr("An order is recorded"); on: ServerPanel.audit-recorded; enabled: ServerPanel.busy == ""; toggled(v) => { ServerPanel.set-audit("order_recorded", v); } }
+        Divider { }
+        ToggleRow { label: @tr("An order is paid"); on: ServerPanel.audit-paid; enabled: ServerPanel.busy == ""; toggled(v) => { ServerPanel.set-audit("order_paid", v); } }
+        Divider { }
+        ToggleRow { label: @tr("The shift report"); on: ServerPanel.audit-shift; enabled: ServerPanel.busy == ""; toggled(v) => { ServerPanel.set-audit("shift_reports", v); } }
+        HorizontalLayout {
+            spacing: 16px;
+            Text { horizontal-stretch: 1; text: @tr("Shift report as"); color: Theme.text; font-size: Theme.fs-body; font-weight: 650; vertical-alignment: center; }
+            Segmented {
+                width: 280px * Theme.content-scale;
+                items: [{ label: @tr("Text") }, { label: "Markdown" }];
+                current: ServerPanel.audit-format;
+                picked(i) => { ServerPanel.set-audit-format(i); }
+            }
+        }
+    }
+    Section {
+        title: @tr("The bot");
+        Labeled {
+            label: @tr("Bot token from @BotFather");
+            SField {
+                secret: true;
+                placeholder: ServerPanel.audit-token-set ? @tr("Saved; type a new one to change it") : "123456:ABC…";
+                accepted(t) => {
+                    ServerPanel.save-audit-token(t);
+                    self.text = "";
+                }
+            }
+        }
+        Labeled {
+            label: @tr("Owner's chats, separated by commas");
+            SField { text: ServerPanel.audit-chats; placeholder: "-1001234567890, @owner"; accepted(t) => { ServerPanel.save-audit-chats(t); } }
+        }
+        Facts { facts: ServerPanel.audit; }
+        HorizontalLayout {
+            alignment: start;
+            Busy { job: "audit-test"; label: @tr("Send a test message"); icon: Icons.send; kind: ButtonKind.ink; clicked => { ServerPanel.test-audit(); } }
+        }
+    }
+}
+
+// A choice setting as buttons side by side, a typed one as a field.
+component ConfigChoice inherits VerticalLayout {
+    in property <ConfigRow> item;
+    spacing: 4px;
+    if root.item.group != "": Text { height: 40px; vertical-alignment: bottom; text: root.item.group; color: Theme.text; font-size: Theme.fs-body + 1px; font-weight: 750; }
+    HorizontalLayout {
+        spacing: 12px;
+        min-height: 52px * Theme.density;
+        VerticalLayout {
+            width: 280px * Theme.content-scale;
+            alignment: center;
+            Text { text: root.item.key; color: root.item.changed ? Theme.accent-text : Theme.text-2; font-size: Theme.fs-small; font-weight: root.item.changed ? 750 : 600; wrap: word-wrap; }
+        }
+        if root.item.choices.length > 0: HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+            for c[j] in root.item.choices: Pressable {
+                height: 44px * Theme.density;
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-m;
+                background: j == root.item.choice ? Theme.accent-soft : Theme.sunken;
+                border-width: j == root.item.choice ? 2px : 0px;
+                border-color: Theme.accent;
+                clicked => { ServerPanel.edit-config(root.item.key, c); }
+                Text { text: c; color: j == root.item.choice ? Theme.accent-text : Theme.text-2; font-size: Theme.fs-small + 0.5px; font-weight: 700; }
+            }
+        }
+        if root.item.choices.length == 0: SField {
+            horizontal-stretch: 1;
+            text: root.item.value;
+            secret: root.item.secret;
+            placeholder: root.item.secret ? @tr("Saved; type a new one to change it") : "";
+            accepted(t) => { ServerPanel.edit-config(root.item.key, t); }
+        }
+    }
+}
+
+component AdvancedPage inherits VerticalLayout {
+    spacing: 24px;
+    Section {
+        title: @tr("Server settings");
+        note: @tr("For technicians. Most changes work at once; the server says when one needs a restart.");
+        if ServerPanel.restart-needed: Banner { text: @tr("The server needs a restart for the saved changes."); tone: "warn"; }
+        if ServerPanel.config.length == 0: HorizontalLayout {
+            alignment: start;
+            Busy { job: "config"; label: @tr("Show the settings"); busy-label: @tr("Loading…"); icon: Icons.sliders-horizontal; clicked => { ServerPanel.load-config(); } }
+        }
+        for r in ServerPanel.config: ConfigChoice { item: r; }
+        if ServerPanel.config.length > 0: HorizontalLayout {
+            spacing: 10px;
+            Text {
+                horizontal-stretch: 1;
+                text: ServerPanel.config-changed > 0 ? @tr("{} changed, not saved yet", ServerPanel.config-changed) : "";
+                color: Theme.accent-text;
+                font-size: Theme.fs-small;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Button { text: @tr("Discard"); kind: ButtonKind.ghost; enabled: ServerPanel.config-changed > 0 && ServerPanel.busy == ""; clicked => { ServerPanel.discard-config(); } }
+            Busy { job: "save-config"; label: @tr("Save"); icon: Icons.check; kind: ButtonKind.primary; enabled: ServerPanel.config-changed > 0 && ServerPanel.busy == ""; clicked => { ServerPanel.save-config(); } }
+        }
+    }
+    Section {
+        title: @tr("Admin panel sign-in");
+        note: @tr("The first admin the server made on this computer, for the admin panel in a browser.");
+        Facts {
+            facts: [
+                { label: @tr("Email"), value: ServerPanel.admin-email, tone: "" },
+                { label: @tr("Password"), value: ServerPanel.admin-shown ? ServerPanel.admin-password : "••••••••", tone: "" },
+            ];
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button { text: ServerPanel.admin-shown ? @tr("Hide") : @tr("Show"); icon: ServerPanel.admin-shown ? Icons.eye-off : Icons.eye; clicked => { ServerPanel.show-admin(); } }
+        }
+    }
+    Section {
+        title: @tr("The server program");
+        note: @tr("A restart takes about a minute; the tills wait for it. A stopped server takes no orders until it is started again.");
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Busy { job: "restart"; label: @tr("Restart the server"); icon: Icons.rotate-cw; kind: ButtonKind.ink; clicked => { ServerPanel.restart-engine(); } }
+            Busy { job: "stop"; label: @tr("Stop the server"); icon: Icons.power; clicked => { ServerPanel.stop-engine(); } }
+        }
+    }
+    Section {
+        title: @tr("Danger zone");
+        note: @tr("These cannot be undone. Make a backup first.");
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Busy { job: "flush"; label: @tr("Empty the database"); icon: Icons.database; kind: ButtonKind.danger; clicked => { ServerPanel.flush-database(); } }
+            Busy { job: "reset"; label: @tr("Delete everything"); icon: Icons.trash-2; kind: ButtonKind.danger; clicked => { ServerPanel.factory-reset(); } }
+        }
+    }
+}
+
+// --- The pages, as Settings shows them ----------------------------------------------
+
+component Locked inherits Rectangle {
+    height: 160px;
+    EmptyState {
+        icon: Icons.lock;
+        title: @tr("Managers only");
+        text: @tr("Ask a manager to sign in to change this");
+    }
+}
+
+component TerminalNote inherits VerticalLayout {
+    padding-top: 30px;
+    EmptyState {
+        height: 200px;
+        icon: Icons.monitor-smartphone;
+        title: @tr("This computer is a terminal");
+        text: @tr("The till server runs on the main till ({}). Its settings are in Settings → Server control there.", ServerPanel.main-address);
+    }
+}
+
+export component ServerPages inherits VerticalLayout {
+    property <int> s: Prefs.section;
+    if !Prefs.can-manage: Locked { }
+    if Prefs.can-manage && !ServerPanel.main-till: TerminalNote { }
+    if Prefs.can-manage && ServerPanel.main-till && !ServerPanel.reachable && root.s != 24 && root.s != 26: Down { }
+    if Prefs.can-manage && ServerPanel.main-till && ServerPanel.reachable && root.s == 20: StatusPage { }
+    if Prefs.can-manage && ServerPanel.main-till && ServerPanel.reachable && root.s == 21: CloudPage { }
+    if Prefs.can-manage && ServerPanel.main-till && ServerPanel.reachable && root.s == 22: LicencePage { }
+    if Prefs.can-manage && ServerPanel.main-till && ServerPanel.reachable && root.s == 23: BackupsPage { }
+    if Prefs.can-manage && ServerPanel.main-till && root.s == 24: UpdatesPage { }
+    if Prefs.can-manage && ServerPanel.main-till && ServerPanel.reachable && root.s == 25: SupportPage { }
+    if Prefs.can-manage && ServerPanel.main-till && root.s == 26: LogsPage { }
+    if Prefs.can-manage && ServerPanel.main-till && ServerPanel.reachable && root.s == 27: FiscalPage { }
+    if Prefs.can-manage && ServerPanel.main-till && ServerPanel.reachable && root.s == 28: AuditPage { }
+    if Prefs.can-manage && ServerPanel.main-till && ServerPanel.reachable && root.s == 29: AdvancedPage { }
+}
+
+// --- Questions over everything ----------------------------------------------------
+
+component Dialog inherits Rectangle {
+    in property <length> card-height;
+    background: Theme.scrim;
+    TouchArea { }
+    card := Rectangle {
+        width: min(root.width - 32px, 560px * Theme.zoom);
+        height: min(root.height - 32px, root.card-height);
+        x: (root.width - self.width) / 2;
+        // Above the on-screen keyboard while a word is typed.
+        y: Keyboard.up ? max(16px, Keyboard.top - self.height - 16px) : (root.height - self.height) / 2;
+        animate y { duration: Theme.base; }
+        border-radius: Theme.radius-xl;
+        background: Theme.surface;
+        drop-shadow-blur: Theme.shadow-blur * 2;
+        drop-shadow-color: Theme.shadow;
+        @children
+    }
+}
+
+export component ServerDialogs inherits Rectangle {
+    if ServerPanel.ask-open: Dialog {
+        card-height: ask.preferred-height;
+        ask := VerticalLayout {
+            padding: 26px;
+            spacing: 14px;
+            Text { text: ServerPanel.ask-title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; wrap: word-wrap; }
+            Text { text: ServerPanel.ask-text; color: Theme.text-2; font-size: Theme.fs-body; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 10px;
+                padding-top: 8px;
+                Button { horizontal-stretch: 1; h: Theme.control-h-l; text: @tr("Cancel"); clicked => { ServerPanel.ask-answer(false); } }
+                Button { horizontal-stretch: 1; h: Theme.control-h-l; text: ServerPanel.ask-yes; kind: ButtonKind.ink; clicked => { ServerPanel.ask-answer(true); } }
+            }
+        }
+    }
+    if ServerPanel.danger-open: Dialog {
+        card-height: danger.preferred-height;
+        danger := VerticalLayout {
+            padding: 24px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 14px;
+                Rectangle {
+                    width: 48px;
+                    height: 48px;
+                    border-radius: 24px;
+                    background: Theme.danger-soft;
+                    Image { source: Icons.triangle-alert; colorize: Theme.danger; width: 24px; height: 24px; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Text { text: ServerPanel.danger-title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; wrap: word-wrap; }
+                }
+            }
+            Text { text: ServerPanel.danger-text; color: Theme.text-2; font-size: Theme.fs-body; wrap: word-wrap; }
+            // Stage 0: the word, typed.
+            if ServerPanel.danger-stage == 0: VerticalLayout {
+                spacing: 10px;
+                Text { text: @tr("To go on, type {}", ServerPanel.danger-word); color: Theme.text; font-size: Theme.fs-body; font-weight: 700; }
+                Rectangle {
+                    height: 56px * Theme.density;
+                    border-radius: Theme.radius-m;
+                    background: Theme.surface;
+                    border-width: 2px;
+                    border-color: word.has-focus ? Theme.danger : Theme.line-strong;
+                    if word.text == "": Text { x: 16px; text: ServerPanel.danger-word; color: Theme.text-3.with-alpha(50%); font-size: Theme.fs-headline; font-weight: 700; }
+                    word := TextInput {
+                        x: 16px;
+                        width: parent.width - 32px;
+                        changed has-focus => {
+                            Keyboard.focused = self.has-focus;
+                            if (self.has-focus) {
+                                Keyboard.hidden = false;
+                                Keyboard.field-bottom = self.absolute-position.y + self.height;
+                            }
+                        }
+                        changed text => { ServerPanel.danger-typed(self.text); }
+                        accepted => {
+                            if (ServerPanel.danger-ready) {
+                                ServerPanel.danger-confirm();
+                            }
+                        }
+                        color: Theme.text;
+                        font-size: Theme.fs-headline;
+                        font-weight: 700;
+                        single-line: true;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            // Stage 1: the manager's PIN.
+            if ServerPanel.danger-stage == 1: VerticalLayout {
+                spacing: 10px;
+                Text { text: @tr("Your PIN"); color: Theme.text; font-size: Theme.fs-body; font-weight: 700; horizontal-alignment: center; }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 16px;
+                    for i in max(4, ServerPanel.danger-pin): Rectangle {
+                        width: 18px;
+                        height: 18px;
+                        border-radius: 9px;
+                        background: i < ServerPanel.danger-pin ? Theme.danger : transparent;
+                        border-width: 2px;
+                        border-color: i < ServerPanel.danger-pin ? Theme.danger : Theme.line-strong;
+                    }
+                }
+                GridLayout {
+                    spacing: 8px;
+                    Row {
+                        PadKey { label: "1"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("1"); } }
+                        PadKey { label: "2"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("2"); } }
+                        PadKey { label: "3"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("3"); } }
+                    }
+                    Row {
+                        PadKey { label: "4"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("4"); } }
+                        PadKey { label: "5"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("5"); } }
+                        PadKey { label: "6"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("6"); } }
+                    }
+                    Row {
+                        PadKey { label: "7"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("7"); } }
+                        PadKey { label: "8"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("8"); } }
+                        PadKey { label: "9"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("9"); } }
+                    }
+                    Row {
+                        Rectangle { }
+                        PadKey { label: "0"; height: 52px * Theme.density; clicked => { ServerPanel.danger-digit("0"); } }
+                        PadKey { icon: Icons.delete; quiet: true; height: 52px * Theme.density; clicked => { ServerPanel.danger-erase(); } }
+                    }
+                }
+            }
+            if ServerPanel.danger-error != "": Text { text: ServerPanel.danger-error; color: Theme.danger; font-size: Theme.fs-body; font-weight: 650; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 10px;
+                padding-top: 6px;
+                Button { horizontal-stretch: 1; h: Theme.control-h-l; text: @tr("Cancel"); clicked => { ServerPanel.danger-cancel(); } }
+                Button {
+                    horizontal-stretch: 1;
+                    h: Theme.control-h-l;
+                    text: ServerPanel.danger-stage == 0 ? @tr("Next") : ServerPanel.danger-yes;
+                    kind: ButtonKind.danger;
+                    enabled: ServerPanel.danger-ready;
+                    clicked => { ServerPanel.danger-confirm(); }
+                }
+            }
+        }
+    }
+}

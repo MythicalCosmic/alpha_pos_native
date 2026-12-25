@@ -23,10 +23,14 @@ import { DetailsSheet } from "screens/details.slint";
 import { MapSheet } from "screens/map.slint";
 import { LicenceGate } from "screens/licence.slint";
 import { VirtualKeyboard } from "components/keyboard.slint";
+import { Engine, Wizard } from "engine.slint";
+import { StartupScreen, SetupWizard } from "screens/startup.slint";
+import { ServerDialogs } from "screens/server.slint";
 import { Button, ButtonKind } from "components/basics.slint";
 
 export { Theme, Icons, Nav, Screen, Session, OrderState, Login, Toast, StaffData, Scanner, Payment, MethodData, TenderData, Orders, OrderRow, DetailLine, DetailPayment, OrderDetail, CourierRow, Prefs, LookData, ShiftView, StatTile, MethodTotal, ExpenseRow, CountRow, RecipientRow, Member, PerkChip, Printers, PrinterRow, FoundRow, PresetRow, CategoryChip, ReceiptEditor, Calls, CallRow, CallerOrder, KitchenView, KitchenTicket, KitchenItem, Display, DisplayLine, Details, NoteLine, Licence, Keyboard, Reports, History, UsualDish, Diag, DiagRow, MapView, MapTile, PageChip, Splash, Brand }
 export { CustomerWindow }
+export { Engine, Wizard, ServerPanel, Fact, LogLine, FoundTill, BackupRow, PlanRow, ConfigRow } from "engine.slint";
 export { CategoryData, ProductData, LineData, MemberData } from "components/pos.slint";
 export { SegmentItem } from "components/basics.slint";
 
@@ -209,6 +213,11 @@ export component AppWindow inherits Window {
             Text { text: Login.loading; color: Theme.text; font-size: Theme.fs-title; font-weight: 700; horizontal-alignment: center; }
         }
     }
+    // The first-run wizard, and a main till's start-up while its till
+    // server boots; Settings → Server's questions over everything.
+    if Wizard.open: SetupWizard { }
+    if Engine.startup && !Wizard.open: StartupScreen { }
+    ServerDialogs { }
     VirtualKeyboard { x: 0px; width: root.width; area-height: root.height; }
     // Closing the till while someone works on it asks first.
     if Nav.confirm-quit: Rectangle {
@@ -238,7 +247,8 @@ export component AppWindow inherits Window {
             }
         }
     }
-    LicenceGate { }
+    // The wizard, when the licence screen opened it, is over it.
+    if !Wizard.open: LicenceGate { }
     ToastBar {
         area-width: root.width;
         area-height: root.height;

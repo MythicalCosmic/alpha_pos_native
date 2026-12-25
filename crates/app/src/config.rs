@@ -14,6 +14,10 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     /// The till backend, "http://192.168.1.20:8000".
     pub server: String,
+    /// "main": this PC runs the till server (the till starts and watches it,
+    /// address http://127.0.0.1:8000); "terminal": another PC does; "": not
+    /// chosen yet (the first-run wizard asks).
+    pub server_role: String,
     /// A random id for this PC, sent in the User-Agent.
     pub device_id: String,
     /// "day", "night", "saffron" or "auto" (night after 19:00).
@@ -301,6 +305,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             server: "http://127.0.0.1:8000".into(),
+            server_role: String::new(),
             device_id: random_id(),
             look: match crate::brand::KIT {
                 crate::brand::Kit::Shehir | crate::brand::Kit::Sultan => "saffron",
@@ -352,6 +357,18 @@ fn random_id() -> String {
     uuid_like()
 }
 
+/// Whether the JSON object in `bytes` has `key` at its top level.
+fn has_key(bytes: &[u8], key: &str) -> bool {
+    let text = String::from_utf8_lossy(bytes);
+    serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}')).is_ok_and(|v| v.get(key).is_some())
+}
+
+/// "main" for an address on this PC, else "terminal".
+pub fn role_of(server: &str) -> &'static str {
+    let host = server.split("://").nth(1).unwrap_or(server).split(['/', ':']).next().unwrap_or("");
+    if host == "localhost" || host.starts_with("127.") || host == "[" || host.is_empty() { "main" } else { "terminal" }
+}
+
 pub(crate) fn uuid_like() -> String {
     use std::collections::hash_map::RandomState;
     use std::hash::{BuildHasher, Hasher};
@@ -385,7 +402,13 @@ impl Settings {
         let path = dir().join("settings.json");
         let mut s = match std::fs::read(&path) {
             Ok(bytes) => {
-                let (s, intact) = Settings::parse(&bytes);
+                let (mut s, intact) = Settings::parse(&bytes);
+                // Settings from before the main till / terminal choice: an
+                // address on this PC is a main till, any other a terminal
+                // (an existing till never sees the first-run wizard).
+                if s.server_role.is_empty() && !has_key(&bytes, "server_role") {
+                    s.server_role = role_of(&s.server).into();
+                }
                 if !intact {
                     // Keep what was there before anything is written over it.
                     let keep = path.with_extension(format!("json.bak-{}", alpha_pos_core::time::now()));
@@ -407,6 +430,15 @@ impl Settings {
         crate::brand::clean_foreign(&mut s);
         if let Ok(server) = std::env::var("ALPHA_POS_SERVER") {
             s.server = server;
+            if s.server_role.is_empty() {
+                s.server_role = role_of(&s.server).into();
+            }
+        }
+        // Development: ALPHA_POS_ROLE=main|terminal|ask ("ask" shows the wizard).
+        match std::env::var("ALPHA_POS_ROLE").as_deref() {
+            Ok(r @ ("main" | "terminal")) => s.server_role = r.into(),
+            Ok("ask") => s.server_role.clear(),
+            _ => {}
         }
         if s.device_id.is_empty() {
             s.device_id = random_id();
@@ -463,6 +495,11 @@ impl Settings {
             log::error!("settings could not be saved: {e}");
         }
         result.is_ok()
+    }
+
+    /// This PC runs the till server (a main till).
+    pub fn is_main(&self) -> bool {
+        self.server_role == "main"
     }
 
     /// "192.168.1.20" or "192.168.1.20:8000" or a full URL -> a full URL.
@@ -532,6 +569,21 @@ mod tests {
         let (s, intact) = Settings::parse(old.to_string().as_bytes());
         assert!(intact);
         assert_eq!((s.language.as_str(), s.keyboard_layout), ("ru", 1));
+    }
+
+    #[test]
+    fn older_settings_get_a_role_from_their_address() {
+        assert_eq!(role_of("http://127.0.0.1:8000"), "main");
+        assert_eq!(role_of("http://localhost:8000"), "main");
+        assert_eq!(role_of("http://192.168.1.20:8000"), "terminal");
+        assert_eq!(role_of("192.168.1.20"), "terminal");
+        let old = serde_json::json!({"server": "http://192.168.1.20:8000", "device_id": "x"}).to_string();
+        assert!(!has_key(old.as_bytes(), "server_role"));
+        let (s, _) = Settings::parse(old.as_bytes());
+        assert_eq!(s.server_role, "", "parsing alone leaves it to load()");
+        let fresh = serde_json::to_string(&Settings::default()).unwrap();
+        assert!(has_key(fresh.as_bytes(), "server_role"), "a new file says it was asked");
+        assert_eq!(Settings::default().server_role, "", "a fresh install asks");
     }
 
     #[test]

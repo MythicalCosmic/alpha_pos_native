@@ -1024,3 +1024,359 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     script.join().map_err(|_| "the script failed")?;
     Ok(())
 }
+
+/// `--drive-server <dir> <user> <pin> main|terminal`: the first-run wizard,
+/// a main till's start-up and Settings → Server control, against
+/// tools/fake-engine.py (tools/drive-server.sh sets the scene: a fresh
+/// settings folder, the fake engine as ALPHA_POS_ENGINE_EXE, discovery on
+/// loopback only). `main` sets this PC up as a main till with an install
+/// code, signs in as a manager and goes through every Server section, a
+/// restart that fails once and a restore behind its typed word and PIN;
+/// `terminal` sets up a terminal that finds that main till on the network.
+pub fn run_server(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    let rest: Vec<String> = args.iter().skip_while(|a| *a != "--drive-server").skip(2).cloned().collect();
+    let user: i32 = rest.first().and_then(|s| s.parse().ok()).unwrap_or(43);
+    let pin: String = rest.get(1).cloned().unwrap_or_else(|| "1234".into());
+    let terminal = rest.get(2).is_some_and(|m| m == "terminal");
+    let (size, scale) = crate::snapshot::screen_args(args);
+
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    let (tx, rx) = mpsc::channel();
+    slint::platform::set_platform(Box::new(Headless { window: window.clone(), used: Cell::new(false), start: Instant::now(), tx, rx: Mutex::new(Some(rx)) }))
+        .map_err(|e| format!("platform: {e:?}"))?;
+    std::fs::create_dir_all(dir)?;
+
+    let mut settings = config::Settings::load();
+    settings.look = std::env::var("ALPHA_POS_LOOK").unwrap_or_else(|_| "day".into());
+    if let Ok(lang) = std::env::var("ALPHA_POS_LANG") {
+        settings.language = lang;
+    }
+    i18n::set_language(&settings.language);
+    let ui = AppWindow::new()?;
+    i18n::select_ui_language(&settings.language);
+    crate::snapshot::set_screen(&window, size, scale);
+    ui.global::<Nav>().set_screen(Screen::Staff);
+    let _app = controller::App::start(&ui, settings);
+    ui.show()?;
+
+    let weak = ui.as_weak();
+    let dir = dir.to_string();
+    let script = thread::spawn(move || {
+        let ui = weak;
+        // A step that fails ends the run (and the window) instead of leaving it open.
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if terminal {
+                drive_terminal(&ui, &dir, user, &pin);
+            } else {
+                drive_main(&ui, &dir, user, &pin);
+            }
+        }));
+        on_ui(&ui, |_| slint::quit_event_loop().ok());
+        if let Err(e) = outcome {
+            std::panic::resume_unwind(e);
+        }
+    });
+    ui.run()?;
+    script.join().map_err(|_| "the script failed")?;
+    Ok(())
+}
+
+/// The fake engine's control API, for what a test sets up behind the till.
+fn fake_engine(method: &str, args: serde_json::Value) {
+    match crate::engine::control().map(|c| c.call(method, args)) {
+        Some(Ok(_)) => {}
+        Some(Err(e)) => println!("  fake engine {method}: {e}"),
+        None => println!("  fake engine {method}: no control token"),
+    }
+}
+
+fn sign_in(ui: &slint::Weak<AppWindow>, dir: &str, user: i32, pin: &str, shot_name: &str) {
+    wait_for(ui, "the staff list", 30, |a| a.global::<Login>().get_staff().iter().count() > 0 && !a.global::<crate::Engine>().get_startup());
+    if !shot_name.is_empty() {
+        shot(ui, dir, shot_name);
+    }
+    on_ui(ui, move |a| a.global::<Login>().invoke_pick(user));
+    if on_ui(ui, |a| a.global::<Login>().get_open_shift_ask()) {
+        on_ui(ui, |a| a.global::<Login>().invoke_open_shift_yes());
+    }
+    for d in pin.chars() {
+        on_ui(ui, move |a| a.global::<Login>().invoke_digit(d.to_string().into()));
+    }
+    wait_for(ui, "the sign-in", 20, |a| a.global::<Nav>().get_screen() == Screen::Order || a.global::<Login>().get_open_shift_ask());
+    if on_ui(ui, |a| a.global::<Login>().get_open_shift_ask()) {
+        on_ui(ui, |a| a.global::<Login>().invoke_open_shift_yes());
+    }
+    wait_for(ui, "the order screen", 20, |a| a.global::<Nav>().get_screen() == Screen::Order);
+    thread::sleep(Duration::from_millis(500));
+    if on_ui(ui, |a| a.global::<ShiftView>().get_stale_open()) {
+        on_ui(ui, |a| a.global::<ShiftView>().invoke_stale_continue());
+    }
+}
+
+/// Opens a Server section and waits until its page has what it asked for.
+fn server_section(ui: &slint::Weak<AppWindow>, section: i32) {
+    on_ui(ui, move |a| a.global::<Prefs>().invoke_pick_section(section));
+    thread::sleep(Duration::from_millis(300));
+    wait_for(ui, "the server's answer", 20, |a| a.global::<crate::ServerPanel>().get_busy().is_empty());
+    thread::sleep(Duration::from_millis(500));
+}
+
+fn toast_text(ui: &slint::Weak<AppWindow>) -> String {
+    on_ui(ui, |a| a.global::<crate::Toast>().get_text().to_string())
+}
+
+fn drive_main(ui: &slint::Weak<AppWindow>, dir: &str, user: i32, pin: &str) {
+    use crate::{Engine, ServerPanel, Wizard};
+    println!("first-run wizard: main till or terminal");
+    wait_for(ui, "the wizard", 10, |a| a.global::<Wizard>().get_open());
+    shot(ui, dir, "01-wizard-role");
+    on_ui(ui, |a| a.global::<Wizard>().invoke_pick_main());
+    thread::sleep(Duration::from_millis(600));
+    shot(ui, dir, "02-wizard-code");
+    println!("a code typed wrong");
+    on_ui(ui, |a| {
+        a.global::<Wizard>().set_code("K7QD-2MHX".into());
+        a.global::<Wizard>().invoke_apply_code("K7QD-2MHX".into());
+    });
+    shot(ui, dir, "03-wizard-code-wrong");
+    println!("the install code (the engine redeems it, then restarts)");
+    on_ui(ui, |a| {
+        a.global::<Wizard>().set_code("k7qd 2mhx 9tpa".into());
+        a.global::<Wizard>().invoke_apply_code("k7qd 2mhx 9tpa".into());
+    });
+    thread::sleep(Duration::from_millis(150));
+    shot(ui, dir, "04-wizard-applying");
+    wait_for(ui, "the code applied", 120, |a| a.global::<Wizard>().get_step() == 3 || !a.global::<Wizard>().get_error().is_empty());
+    let error = on_ui(ui, |a| a.global::<Wizard>().get_error().to_string());
+    println!("  done: {}", if error.is_empty() { "yes" } else { &error });
+    shot(ui, dir, "05-wizard-done");
+    on_ui(ui, |a| a.global::<Wizard>().invoke_finish());
+
+    println!("the start-up screen while the till server boots");
+    let mut seen = std::collections::BTreeSet::new();
+    let until = Instant::now() + Duration::from_secs(60);
+    while Instant::now() < until {
+        let (up, step) = on_ui(ui, |a| (a.global::<Engine>().get_startup(), a.global::<Engine>().get_step()));
+        if !up && seen.len() > 1 {
+            break;
+        }
+        if up && seen.insert(step) {
+            let name = match step {
+                1 => "06-startup-database",
+                2 => "07-startup-migrating",
+                3 => "08-startup-server",
+                _ => "06-startup-starting",
+            };
+            shot(ui, dir, name);
+        }
+        thread::sleep(Duration::from_millis(250));
+    }
+    println!("  phases shown: {seen:?}");
+    sign_in(ui, dir, user, pin, "09-staff-after-startup");
+
+    println!("Settings → Server control");
+    on_ui(ui, |a| {
+        a.global::<Nav>().invoke_go(Screen::Settings);
+        a.global::<Prefs>().invoke_pick_section(5);
+    });
+    thread::sleep(Duration::from_millis(500));
+    shot(ui, dir, "10-till-connection-main");
+    for (section, name) in [
+        (20, "11-server-status"),
+        (21, "12-server-cloud"),
+        (22, "13-server-licence"),
+        (23, "14-server-backups"),
+        (24, "15-server-updates"),
+        (25, "16-server-support"),
+        (26, "17-server-logs"),
+        (27, "18-server-fiscal"),
+        (28, "19-server-audit"),
+        (29, "20-server-advanced"),
+    ] {
+        server_section(ui, section);
+        shot(ui, dir, name);
+    }
+
+    println!("cloud sync: sync now");
+    server_section(ui, 21);
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_sync_now());
+    wait_for(ui, "the sync", 20, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    println!("  {}", toast_text(ui));
+    shot(ui, dir, "21-cloud-synced");
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_resend_failed());
+    wait_for(ui, "the resend", 20, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    println!("  resend: {}", toast_text(ui));
+
+    println!("licence: the plans");
+    server_section(ui, 22);
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_load_plans());
+    wait_for(ui, "the plans", 20, |a| a.global::<ServerPanel>().get_plans().row_count() > 0);
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_pick_plan(1));
+    shot(ui, dir, "22-licence-plans");
+
+    println!("updates: the server's check");
+    server_section(ui, 24);
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_check_engine_update());
+    wait_for(ui, "the update check", 20, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    thread::sleep(Duration::from_millis(400));
+    shot(ui, dir, "23-updates-available");
+
+    println!("support: switched on");
+    server_section(ui, 25);
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_set_tunnel(true));
+    thread::sleep(Duration::from_millis(3500));
+    server_section(ui, 25);
+    shot(ui, dir, "24-support-on");
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_set_tunnel(false));
+
+    println!("logs: errors only, one opened");
+    server_section(ui, 26);
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_set_log_level(1));
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_pick_log(0));
+    thread::sleep(Duration::from_millis(300));
+    shot(ui, dir, "25-logs-errors");
+
+    println!("owner audit bot: token, chat, on");
+    server_section(ui, 28);
+    on_ui(ui, |a| {
+        let p = a.global::<ServerPanel>();
+        p.invoke_save_audit_token("123456:ABCdefGhIJ-test".into());
+    });
+    wait_for(ui, "the save", 10, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_save_audit_chats("-1001234567890".into()));
+    wait_for(ui, "the save", 10, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_set_audit("enabled".into(), true));
+    wait_for(ui, "the save", 10, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    thread::sleep(Duration::from_millis(300));
+    shot(ui, dir, "26-audit-ready");
+
+    println!("advanced: the settings, one changed, the admin sign-in");
+    server_section(ui, 29);
+    wait_for(ui, "the settings", 20, |a| a.global::<ServerPanel>().get_config().row_count() > 0);
+    on_ui(ui, |a| {
+        let p = a.global::<ServerPanel>();
+        p.invoke_edit_config("FISCAL_TIN".into(), "301234567".into());
+        p.invoke_show_admin();
+    });
+    thread::sleep(Duration::from_millis(600));
+    shot(ui, dir, "27-advanced-changed");
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_save_config());
+    wait_for(ui, "the save", 10, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    println!("  saved: {}", toast_text(ui));
+
+    println!("a restart that fails once, then «Try again»");
+    fake_engine("fake_fail_next", serde_json::json!(["migrating"]));
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_restart_engine());
+    thread::sleep(Duration::from_millis(300));
+    shot(ui, dir, "28-restart-ask");
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_ask_answer(true));
+    wait_for(ui, "the start-up screen", 20, |a| a.global::<Engine>().get_startup());
+    shot(ui, dir, "29-restarting");
+    wait_for(ui, "the failure", 40, |a| a.global::<Engine>().get_failed());
+    shot(ui, dir, "30-startup-failed");
+    on_ui(ui, |a| a.global::<Engine>().invoke_show_details());
+    thread::sleep(Duration::from_millis(1200));
+    shot(ui, dir, "31-startup-details");
+    on_ui(ui, |a| a.global::<Engine>().invoke_retry());
+    wait_for(ui, "the server back", 60, |a| !a.global::<Engine>().get_startup());
+    thread::sleep(Duration::from_millis(500));
+    shot(ui, dir, "32-back-after-retry");
+
+    println!("a restore: the typed word, then the manager's PIN");
+    server_section(ui, 23);
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_backup_now());
+    wait_for(ui, "the backup", 30, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    thread::sleep(Duration::from_millis(800));
+    shot(ui, dir, "33-backup-made");
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_restore(0));
+    thread::sleep(Duration::from_millis(300));
+    on_ui(ui, |a| {
+        a.global::<Keyboard>().set_hidden(false);
+        a.global::<Keyboard>().set_focused(true);
+    });
+    shot(ui, dir, "34-restore-word");
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_danger_typed("restore".into()));
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_danger_confirm());
+    for d in "9999".chars() {
+        on_ui(ui, move |a| a.global::<ServerPanel>().invoke_danger_digit(d.to_string().into()));
+    }
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_danger_confirm());
+    thread::sleep(Duration::from_millis(300));
+    shot(ui, dir, "35-restore-wrong-pin");
+    for d in pin.chars() {
+        on_ui(ui, move |a| a.global::<ServerPanel>().invoke_danger_digit(d.to_string().into()));
+    }
+    shot(ui, dir, "36-restore-pin");
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_danger_confirm());
+    wait_for(ui, "the restore", 60, |a| a.global::<ServerPanel>().get_busy().is_empty() && !a.global::<ServerPanel>().get_danger_open());
+    thread::sleep(Duration::from_millis(800));
+    println!("  {}", toast_text(ui));
+    shot(ui, dir, "37-restored-signed-out");
+
+    println!("delete everything, then set the till up again by hand (its licence)");
+    sign_in(ui, dir, user, pin, "");
+    on_ui(ui, |a| {
+        a.global::<Nav>().invoke_go(Screen::Settings);
+        a.global::<Prefs>().invoke_pick_section(29);
+    });
+    wait_for(ui, "the settings", 20, |a| a.global::<ServerPanel>().get_busy().is_empty());
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_factory_reset());
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_danger_typed("reset".into()));
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_danger_confirm());
+    for d in pin.chars() {
+        on_ui(ui, move |a| a.global::<ServerPanel>().invoke_danger_digit(d.to_string().into()));
+    }
+    shot(ui, dir, "38-reset-pin");
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_danger_confirm());
+    wait_for(ui, "the wizard again", 60, |a| a.global::<Wizard>().get_open() && a.global::<Wizard>().get_step() == 1);
+    thread::sleep(Duration::from_millis(500));
+    shot(ui, dir, "39-wizard-again");
+    on_ui(ui, |a| a.global::<Wizard>().invoke_by_hand());
+    wait_for(ui, "the licence step", 60, |a| a.global::<Wizard>().get_step() == 4 || a.global::<Wizard>().get_step() == 3);
+    thread::sleep(Duration::from_millis(300));
+    shot(ui, dir, "40-wizard-licence");
+    if on_ui(ui, |a| a.global::<Wizard>().get_step()) == 4 {
+        on_ui(ui, |a| {
+            a.global::<Wizard>().invoke_pick_plan(1);
+            a.global::<Wizard>().invoke_register("owner@example.com".into());
+        });
+        wait_for(ui, "the registration", 60, |a| a.global::<Wizard>().get_step() == 3 || !a.global::<Wizard>().get_error().is_empty());
+        shot(ui, dir, "41-wizard-registered");
+    }
+    on_ui(ui, |a| a.global::<Wizard>().invoke_finish());
+    sign_in(ui, dir, user, pin, "42-staff-after-reset");
+}
+
+fn drive_terminal(ui: &slint::Weak<AppWindow>, dir: &str, user: i32, pin: &str) {
+    use crate::{Engine, Wizard};
+    println!("first-run wizard on a terminal");
+    wait_for(ui, "the wizard", 10, |a| a.global::<Wizard>().get_open());
+    on_ui(ui, |a| a.global::<Wizard>().invoke_pick_terminal());
+    thread::sleep(Duration::from_millis(200));
+    shot(ui, dir, "51-wizard-searching");
+    wait_for(ui, "the search", 20, |a| !a.global::<Wizard>().get_searching());
+    shot(ui, dir, "52-wizard-found");
+    let found = on_ui(ui, |a| a.global::<Wizard>().get_found().row_count());
+    println!("  tills found: {found}");
+    if found > 0 {
+        on_ui(ui, |a| a.global::<Wizard>().invoke_use_found(0));
+    } else {
+        on_ui(ui, |a| a.global::<Wizard>().invoke_use_address("127.0.0.1:18100".into()));
+    }
+    wait_for(ui, "the terminal set up", 20, |a| a.global::<Wizard>().get_step() == 3 || !a.global::<Wizard>().get_error().is_empty());
+    shot(ui, dir, "53-wizard-terminal-done");
+    on_ui(ui, |a| a.global::<Wizard>().invoke_finish());
+    sign_in(ui, dir, user, pin, "54-terminal-staff");
+    println!("Settings on a terminal");
+    on_ui(ui, |a| {
+        a.global::<Nav>().invoke_go(Screen::Settings);
+        a.global::<Prefs>().invoke_pick_section(5);
+        a.global::<Engine>().invoke_search();
+    });
+    wait_for(ui, "the search", 20, |a| !a.global::<Engine>().get_searching());
+    thread::sleep(Duration::from_millis(300));
+    shot(ui, dir, "55-till-connection-terminal");
+    on_ui(ui, |a| a.global::<Prefs>().invoke_pick_section(20));
+    thread::sleep(Duration::from_millis(400));
+    shot(ui, dir, "56-server-on-terminal");
+}
