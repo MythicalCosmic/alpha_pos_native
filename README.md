@@ -212,9 +212,9 @@ presets (`install.json`: role, install code, server address). The control
 center builds these; on a PC:
 
 ```sh
-python3 tools/pack-overlay.py dist/windows/AlphaPOS-Setup-1.0.26.exe \
+python3 tools/pack-overlay.py dist/windows/AlphaPOS-Setup-1.0.27.exe \
     --brand my-cafe/ --engine AlphaPOS-Server-Setup.exe --role main \
-    -o dist/windows/MyCafe-Setup-1.0.26.exe
+    -o dist/windows/MyCafe-Setup-1.0.27.exe
 ```
 
 Such a setup shows the brand's name, colours and mark, asks «Main till or
