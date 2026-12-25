@@ -1687,7 +1687,7 @@ msgid "Set up this till"
 msgstr "Bu kassani sozlang"
 
 msgid "Shift report as"
-msgstr "Smena hisoboti"
+msgstr "Smena hisoboti shakli"
 
 msgid "Show"
 msgstr "Koʻrsatish"

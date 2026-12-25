@@ -615,7 +615,7 @@ T = {
  "Server settings": ("Server sozlamalari", "Настройки сервера"),
  "Set up by hand": ("Qoʻlda sozlash", "Настроить вручную"),
  "Set up this till": ("Bu kassani sozlang", "Настройка кассы"),
- "Shift report as": ("Smena hisoboti", "Отчёт по смене"),
+ "Shift report as": ("Smena hisoboti shakli", "Формат отчёта по смене"),
  "Show": ("Koʻrsatish", "Показать"),
  "Show the plans": ("Tariflarni koʻrsatish", "Показать тарифы"),
  "Show the settings": ("Sozlamalarni koʻrsatish", "Показать настройки"),

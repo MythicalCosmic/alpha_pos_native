@@ -1687,7 +1687,7 @@ msgid "Set up this till"
 msgstr "Настройка кассы"
 
 msgid "Shift report as"
-msgstr "Отчёт по смене"
+msgstr "Формат отчёта по смене"
 
 msgid "Show"
 msgstr "Показать"
