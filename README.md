@@ -168,7 +168,7 @@ a made-up example, and `tools/kit-to-pack.py` exports the three kits as packs.
   folder (`%APPDATA%\AlphaPOS-Kassa\brand\`, Linux
   `$XDG_CONFIG_HOME/alpha-pos/brand/`; never for `--snapshot` and `--drive`).
   Nothing found: the build's kit, pixel for pixel as before
-  (`tools/snapshot-diff.py` checks that).
+  (`tools/kit-regression.sh <kit>` checks that against `main`).
 - Everything is checked at start-up (`crates/app/src/brand/`): a bad key or
   picture falls back on its own and is logged; only an unreadable pack (no
   brand.json, not JSON, a newer schema, over 8 MiB) is refused whole.
