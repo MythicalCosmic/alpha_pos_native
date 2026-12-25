@@ -1051,6 +1051,8 @@ pub fn run_server(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::
     if let Ok(lang) = std::env::var("ALPHA_POS_LANG") {
         settings.language = lang;
     }
+    // Nothing leaves this PC: no look at the cafe's real update channel.
+    settings.update_url.clear();
     i18n::set_language(&settings.language);
     let ui = AppWindow::new()?;
     i18n::select_ui_language(&settings.language);
@@ -1229,12 +1231,11 @@ fn drive_main(ui: &slint::Weak<AppWindow>, dir: &str, user: i32, pin: &str) {
     shot(ui, dir, "24-support-on");
     on_ui(ui, |a| a.global::<ServerPanel>().invoke_set_tunnel(false));
 
-    println!("logs: errors only, one opened");
+    println!("logs: one line opened");
     server_section(ui, 26);
-    on_ui(ui, |a| a.global::<ServerPanel>().invoke_set_log_level(1));
-    on_ui(ui, |a| a.global::<ServerPanel>().invoke_pick_log(0));
+    on_ui(ui, |a| a.global::<ServerPanel>().invoke_pick_log(2));
     thread::sleep(Duration::from_millis(300));
-    shot(ui, dir, "25-logs-errors");
+    shot(ui, dir, "25-logs-line");
 
     println!("owner audit bot: token, chat, on");
     server_section(ui, 28);
