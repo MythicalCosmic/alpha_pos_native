@@ -230,7 +230,7 @@ impl App {
     pub fn start(ui: &AppWindow, settings: Settings) -> Rc<App> {
         crate::i18n::set_order_labels(&settings.order_labels);
         // A cafe without Smart Coin never asks the till about it.
-        alpha_pos_api::set_smart_coin(crate::brand::LOYALTY);
+        alpha_pos_api::set_smart_coin(crate::brand::smart_coin());
         let till = Arc::new(Till::new(&settings.server, &settings.device_id));
         let app = Rc::new(App {
             ui: ui.as_weak(),
@@ -339,7 +339,7 @@ impl App {
     /// name this build was made for.
     fn cafe_name(&self) -> String {
         let title = self.settings.borrow().receipt.title.trim().to_string();
-        if title.is_empty() { crate::brand::NAME.to_string() } else { title }
+        if title.is_empty() { crate::brand::name().to_string() } else { title }
     }
 
     /// Puts the cafe's name on the top bar and the sign-in screen.

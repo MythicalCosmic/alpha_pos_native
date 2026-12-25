@@ -1826,3 +1826,5 @@ msgstr "Облако"
 
 msgid "Audit bot"
 msgstr "Бот аудита"
+msgid "Brand pack"
+msgstr "Пакет бренда"

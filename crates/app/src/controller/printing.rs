@@ -22,11 +22,6 @@ use crate::receipts::{self, Context};
 use crate::worker::{Lane, spawn};
 use crate::{AppWindow, OrderState, Payment};
 
-/// The cafe's logo, as the old till printed it on every receipt (the brand
-/// kit's, crates/app/src/brand.rs); a logo.png in the settings folder
-/// replaces it.
-const BUILT_IN_LOGO: &[u8] = crate::brand::RECEIPT_LOGO;
-
 /// What printing keeps between jobs.
 #[derive(Default)]
 pub(super) struct PrintState {
@@ -110,7 +105,7 @@ impl App {
             let mut st = self.print.borrow_mut();
             st.logo
                 .get_or_insert_with(|| {
-                    std::fs::read(config::dir().join("logo.png")).ok().and_then(|b| Gray::from_png(&b).ok()).or_else(|| Gray::from_png(BUILT_IN_LOGO).ok())
+                    std::fs::read(config::dir().join("logo.png")).ok().and_then(|b| Gray::from_png(&b).ok()).or_else(|| Gray::from_png(crate::brand::receipt_logo()).ok())
                 })
                 .clone()
         };

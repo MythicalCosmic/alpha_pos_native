@@ -345,7 +345,7 @@ impl App {
             Lane::Side,
             move || {
                 // Smart Coin only where the cafe runs it.
-                let coins = if crate::brand::LOYALTY {
+                let coins = if crate::brand::smart_coin() {
                     till.member_by_phone(&key).ok().and_then(|m| m.coins.and_then(|c| c.name).or(m.client.and_then(|c| c.name)))
                 } else {
                     None
@@ -527,7 +527,7 @@ impl App {
         let number = call.number.clone();
         let known_name = call.customer_name.clone();
         let asked_for = id.to_string();
-        if !crate::brand::LOYALTY {
+        if !crate::brand::smart_coin() {
             // No Smart Coin here: the name comes from the till's own customers.
             spawn(
                 Lane::Side,
@@ -835,7 +835,7 @@ mod top_line_tests {
     #[test]
     fn a_saved_customer_shows_by_name_then_number() {
         assert_eq!(top_parts(Some(" Aziza "), "+998901234567"), ("Aziza".to_string(), "+998 90 123 45 67".to_string()));
-        if crate::phone::PLAN == crate::phone::TURKEY {
+        if crate::phone::plan() == crate::phone::TURKEY {
             assert_eq!(top_parts(None, "5321234567"), (String::new(), "532 123 45 67".to_string()));
             assert_eq!(top_parts(None, "+905321234567"), (String::new(), "+90 532 123 45 67".to_string()));
         } else {

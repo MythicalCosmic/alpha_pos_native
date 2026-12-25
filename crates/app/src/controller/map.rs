@@ -19,14 +19,13 @@ use crate::{AppWindow, Details, MapTile, MapView};
 
 /// The restaurant: Marhamat, Andijan region. Sultan Tandir is in Istanbul
 /// (its own point is not known yet): the old city, a view of the whole town.
-pub const HOME: (f64, f64) = match crate::brand::KIT {
-    crate::brand::Kit::Sultan => (41.0082, 28.9784),
-    crate::brand::Kit::Shehir | crate::brand::Kit::SmartFood => (40.4986, 72.3330),
-};
-const HOME_ZOOM: i32 = match crate::brand::KIT {
-    crate::brand::Kit::Sultan => 12,
-    crate::brand::Kit::Shehir | crate::brand::Kit::SmartFood => 15,
-};
+/// A brand pack's map centre is its own (`region.map_center`).
+fn home() -> (f64, f64) {
+    crate::brand::map_home().0
+}
+fn home_zoom() -> i32 {
+    crate::brand::map_home().1
+}
 const PICKED_ZOOM: i32 = 17;
 const MIN_ZOOM: i32 = 10;
 const MAX_ZOOM: i32 = 19;
@@ -57,7 +56,7 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     on!(app, m, on_viewport, |app, w, h| app.map_viewport(w as f64, h as f64));
     on!(app, m, on_pan, |app, dx, dy| app.map_pan(dx as f64, dy as f64));
     on!(app, m, on_zoom_by, |app, d| app.map_zoom(d));
-    on!(app, m, on_home, |app| app.map_center(HOME, HOME_ZOOM));
+    on!(app, m, on_home, |app| app.map_center(home(), home_zoom()));
     on!(app, m, on_confirm, |app| app.map_confirm());
     on!(app, m, on_cancel, |app| app.ui().global::<MapView>().set_open(false));
     let d = ui.global::<Details>();
@@ -144,8 +143,8 @@ impl App {
         {
             let mut m = self.map.borrow_mut();
             m.failed = 0;
-            m.center = start.unwrap_or(HOME);
-            m.zoom = if start.is_some() { PICKED_ZOOM } else { HOME_ZOOM };
+            m.center = start.unwrap_or_else(home);
+            m.zoom = if start.is_some() { PICKED_ZOOM } else { home_zoom() };
         }
         let ui = self.ui();
         let v = ui.global::<MapView>();
@@ -281,9 +280,9 @@ mod tests {
     #[test]
     fn world_pixels_go_there_and_back() {
         for zoom in [10, 15, 19] {
-            let (x, y) = world(HOME, zoom, 256.0);
+            let (x, y) = world(home(), zoom, 256.0);
             let p = point(x, y, zoom, 256.0);
-            assert!((p.0 - HOME.0).abs() < 1e-9 && (p.1 - HOME.1).abs() < 1e-9, "{zoom}: {p:?}");
+            assert!((p.0 - home().0).abs() < 1e-9 && (p.1 - home().1).abs() < 1e-9, "{zoom}: {p:?}");
         }
     }
 
@@ -293,7 +292,7 @@ mod tests {
         let (x, y) = world((40.4986, 72.3330), 15, 256.0);
         assert_eq!(((x / 256.0) as i64, (y / 256.0) as i64), (22967, 12345));
         // The map opens on the cafe's town: Istanbul's old city for Sultan Tandir.
-        let (x, y) = world(HOME, 15, 256.0);
+        let (x, y) = world(home(), 15, 256.0);
         let tile = ((x / 256.0) as i64, (y / 256.0) as i64);
         assert_eq!(tile, if crate::brand::KIT == crate::brand::Kit::Sultan { (19021, 12284) } else { (22967, 12345) });
     }

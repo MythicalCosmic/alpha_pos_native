@@ -1826,3 +1826,5 @@ msgstr "Bulut"
 
 msgid "Audit bot"
 msgstr "Denetim botu"
+msgid "Brand pack"
+msgstr "Marka paketi"

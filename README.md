@@ -154,6 +154,36 @@ A kit is everything that makes the till that cafe's:
 runs of their build; `tools/fake-till.py 18100 sultan` a bakery in Istanbul
 (lira with kuruş, UTC+3, +90 phones).
 
+### Any cafe, no build: brand packs
+
+A **brand pack** (`docs/BRANDING.md`, contract in BRAND_PACK.md) dresses any
+build as any restaurant at run time: a folder (or a `.alphabrand` ZIP) with
+`brand.json` (name, colours, country, money, language, payments, receipt
+texts, features, update channel) and the logo's pictures. The control
+center's Brand Studio makes them; `assets/brand-packs/examples/demo-kafe/` is
+a made-up example, and `tools/kit-to-pack.py` exports the three kits as packs.
+
+- The till looks for one, in this order: `--brand-pack <pack>`,
+  `ALPHA_POS_BRAND_PACK=<pack>`, then the pack the setup put in the settings
+  folder (`%APPDATA%\AlphaPOS-Kassa\brand\`, Linux
+  `$XDG_CONFIG_HOME/alpha-pos/brand/`; never for `--snapshot` and `--drive`).
+  Nothing found: the build's kit, pixel for pixel as before
+  (`tools/kit-regression.sh <kit>` checks that against `main`).
+- Everything is checked at start-up (`crates/app/src/brand/`): a bad key or
+  picture falls back on its own and is logged; only an unreadable pack (no
+  brand.json, not JSON, a newer schema, over 8 MiB) is refused whole.
+- The screens are data-driven (`ui/brand/pack.slint`): the sign-in panel, the
+  top bar, the customer display, the hall board, the licence gate, About,
+  the window's title and icon, and a splash (the mark on the main colour).
+  The looks (light, night, charcoal) are derived from the pack's four colours
+  with the same contrast rules as the kits' (`theme::derived`), light by
+  default.
+- The place: Uzbekistan and Turkey as the kits have them; another country
+  brings its money (code, symbol, decimals, side), a fixed UTC offset, and
+  phones as typed (E.164).
+- `alpha-pos --snapshot <dir> --brand-pack <pack>` draws every screen and a
+  receipt with the pack, and writes `brand-pack-report.txt` (its problems).
+
 Natively on Windows, with no Visual Studio: Rust for the
 `x86_64-pc-windows-gnullvm` host plus llvm-mingw (its clang links and builds
 the C parts), kept in one folder with an `env.sh` that sets `RUSTUP_HOME`,
@@ -252,7 +282,8 @@ Before and after, at 1920 × 1080 with 125 % and 100 % scaling:
 
 ## Testing without a screen
 
-- `alpha-pos --snapshot <dir>` renders demo screens to PNG.
+- `alpha-pos --snapshot <dir>` renders demo screens to PNG (and a receipt);
+  `--brand-pack <pack>` renders them with a brand pack.
 - `alpha-pos --drive <dir> <user> <pin>` runs the real app against a real
   till, with no display, and screenshots every step: login, menu, Cyrillic
   search, the scanner, payment, printing to a virtual printer, the board,

@@ -173,6 +173,15 @@ impl App {
 
         let g = tr("Dastur", "Программа", "App");
         rows.push(row(&g, tr("Versiya", "Версия", "Version"), format!("Alpha POS {}", env!("CARGO_PKG_VERSION")), ""));
+        // Which brand pack dresses this till, and whether it read cleanly.
+        if let Some(pack) = crate::brand::pack() {
+            let problems = crate::brand::get().problems.len();
+            let mut text = format!("{} · {} v{}", crate::brand::name(), pack.id, pack.version);
+            if problems > 0 {
+                text = format!("{text} · {problems} {}", tr("ta muammo (jurnalda)", "проблем(ы) в журнале", "problem(s) in the log"));
+            }
+            rows.push(row(&g, tr("Brend paketi", "Пакет бренда", "Brand pack"), text, if problems > 0 { "warn" } else { "ok" }));
+        }
         rows.push(row(
             &g,
             tr("Chizish", "Отрисовка", "Drawing"),

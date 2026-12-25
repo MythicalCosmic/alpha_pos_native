@@ -662,6 +662,8 @@ T = {
  "Later": ("Keyinroq", "Позже"),
  "Cloud": ("Bulut", "Облако"),
  "Audit bot": ("Audit boti", "Бот аудита"),
+ # --- brand packs (ui/brand/pack.slint, Settings → About) ---
+ "Brand pack": ("Brend paketi", "Пакет бренда"),
 }
 
 def strings():

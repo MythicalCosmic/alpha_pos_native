@@ -14,7 +14,7 @@ use super::App;
 use crate::config::{self, Settings};
 use crate::i18n::{self, tr};
 use crate::menu::Menu;
-use crate::theme::{self, ACCENTS, Look};
+use crate::theme::{self, Look};
 use crate::worker::{Lane, spawn};
 use crate::{AppWindow, Keyboard, Login, LookData, OrderState, Prefs};
 
@@ -39,7 +39,7 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     });
     on!(app, p, on_pick_look, |app, key| app.change(|s| s.look = key.to_string()));
     on!(app, p, on_pick_accent, |app, i| app.change(|s| {
-        s.accent = usize::try_from(i).ok().and_then(|i| ACCENTS.get(i)).map(|c| theme::rgb_text(*c)).unwrap_or_default();
+        s.accent = usize::try_from(i).ok().and_then(|i| theme::accents().get(i).copied()).map(theme::rgb_text).unwrap_or_default();
     }));
     on!(app, p, on_set_density, |app, i| app.change(|s| s.density = DENSITY[(i as usize).min(2)]));
     on!(app, p, on_set_text_size, |app, i| app.change(|s| s.font_scale = TEXT_SIZE[(i as usize).min(3)]));
@@ -248,8 +248,8 @@ impl App {
         p.set_looks(ModelRc::new(VecModel::from(looks)));
         p.set_look(look.name().into());
         let own = theme::palette(look.at(12)).accent;
-        p.set_accents(ModelRc::new(VecModel::from(std::iter::once(own).chain(ACCENTS).map(theme::hex).collect::<Vec<_>>())));
-        p.set_accent(accent.and_then(|a| ACCENTS.iter().position(|c| *c == a)).map_or(-1, |i| i as i32));
+        p.set_accents(ModelRc::new(VecModel::from(std::iter::once(own).chain(theme::accents()).map(theme::hex).collect::<Vec<_>>())));
+        p.set_accent(accent.and_then(|a| theme::accents().iter().position(|c| *c == a)).map_or(-1, |i| i as i32));
         p.set_density(nearest(&DENSITY, s.density));
         p.set_text_size(nearest(&TEXT_SIZE, s.font_scale));
         p.set_motion(nearest(&MOTION, s.motion));
@@ -431,8 +431,9 @@ fn look_name(look: Look) -> SharedString {
     match look {
         Look::Day => tr("Kunduzgi", "Дневная", "Day"),
         Look::Night => tr("Tungi", "Ночная", "Night"),
-        // Şehir Cafe's and Sultan Tandir's third look is a light frame, Smart Food's a charcoal one.
-        Look::Saffron if crate::brand::KIT != crate::brand::Kit::SmartFood => tr("Yorugʻ", "Светлая", "Light"),
+        // Şehir Cafe's and Sultan Tandir's third look is a light frame, Smart
+        // Food's (and a brand pack's) a charcoal one.
+        Look::Saffron if crate::brand::light_third_look() => tr("Yorugʻ", "Светлая", "Light"),
         Look::Saffron => tr("Koʻmir", "Уголь", "Charcoal"),
         Look::Auto => tr("Avto", "Авто", "Auto"),
     }

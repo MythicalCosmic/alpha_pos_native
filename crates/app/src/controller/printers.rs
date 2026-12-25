@@ -557,7 +557,7 @@ impl App {
         printer.profile.font_scale *= self.settings.borrow().receipt.scale;
         let sheet = self.sheet();
         // The sample's change: 4 000 so'm, or 2,50 TL in Istanbul.
-        let change = if crate::brand::CURRENCY.cents { alpha_pos_core::Money(250) } else { alpha_pos_core::Money::from_sum(4_000) };
+        let change = if crate::brand::cents() { alpha_pos_core::Money(250) } else { alpha_pos_core::Money::from_sum(4_000) };
         let doc = receipts::receipt(&receipts::sample_order(), &sheet.context(Some(change), true));
         let bitmap = printer.preview(&doc);
         let rgba = bitmap.to_rgba();

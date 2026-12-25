@@ -10,6 +10,8 @@
 //                                  drives the first-run wizard, a main till's
 //                                  start-up and Settings → Till server against
 //                                  tools/fake-engine.py, headless
+//   … --brand-pack <pack>          dresses the till as a brand pack (a folder or a
+//                                  .alphabrand file; also ALPHA_POS_BRAND_PACK)
 // ALPHA_POS_SERVER=http://host:port overrides the till address (development);
 // ALPHA_POS_ENGINE_DATA / ALPHA_POS_ENGINE_EXE where the till server lives.
 
@@ -37,8 +39,9 @@ use std::time::{Duration, Instant};
 slint::include_modules!();
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // The cafe's clock and money (Istanbul at Sultan Tandir), before any
-    // thread or log line reads them.
+    // The cafe's brand (a brand pack, else the build's kit), and its clock
+    // and money (Istanbul at Sultan Tandir), before any thread or log line
+    // reads them.
     brand::apply();
     let args: Vec<String> = std::env::args().collect();
     if let Some(pos) = args.iter().position(|a| a == "--drive-server") {
@@ -83,6 +86,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     i18n::set_language(&settings.language);
     let ui = AppWindow::new()?;
+    // The brand pack's name, colours and pictures (the kit's: as built).
+    brand::dress_app(&ui);
     i18n::select_ui_language(&settings.language);
     ui.global::<Nav>().set_screen(Screen::Staff);
     if let Err(e) = ui.show() {

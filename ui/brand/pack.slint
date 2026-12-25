@@ -1,0 +1,629 @@
+// A brand pack's screens (BRAND_PACK.md, docs/BRANDING.md): any build of the
+// till dressed as any restaurant by data, with no compiling. Rust fills
+// `Pack` at start-up (crates/app/src/brand/dress.rs); while `Pack.active`
+// the shared screens place these components instead of the build's kit's
+// (ui/brand/<kit>.slint), which stay exactly as they are without a pack.
+//
+// Light by default: paper and white, the brand's colour as accents (the
+// looks come from the pack's colours, crates/app/src/theme.rs); the splash
+// and the hall board wear the colour itself. Every picture is optional
+// here: without a mark the name's first letter stands on the primary,
+// without a wordmark the mark and the name do.
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Login, Display, Prefs, Splash, Session } from "../state.slint";
+import { Pressable } from "../components/basics.slint";
+// The hall board's colours: every kit's Board global (Rust sets them from the pack).
+import { Board } from "@brand";
+
+export global Pack {
+    // A brand pack dresses the till.
+    in-out property <bool> active: false;
+    in-out property <string> name: "Alpha POS";
+    in-out property <string> name-upper: "ALPHA POS";
+    in-out property <string> tagline;
+    // A small "by Alpha POS" under the logo.
+    in-out property <bool> powered-by: true;
+    // Settings → About: which pack, which version.
+    in-out property <string> about;
+
+    // The square mark (and a small copy for small places); without one, the
+    // name's first letter on the primary.
+    in-out property <bool> has-mark: false;
+    in-out property <image> mark;
+    in-out property <image> mark-small;
+    in-out property <string> monogram: "A";
+    // The mark is dark lines (it needs a light ground) or light ones (a dark
+    // ground); it is in the primary's own colour (a tile on primary grounds).
+    in-out property <bool> mark-dark: false;
+    in-out property <bool> mark-light: false;
+    in-out property <bool> mark-like-primary: false;
+    // Horizontal logos for light and for dark grounds: width / height, 0 = none.
+    in-out property <image> wordmark;
+    in-out property <float> wordmark-ratio: 0;
+    in-out property <image> wordmark-dark;
+    in-out property <float> wordmark-dark-ratio: 0;
+    // Full-screen splash art.
+    in-out property <image> splash-art;
+    in-out property <bool> has-splash-art: false;
+
+    // The brand's colours.
+    in-out property <color> primary: #3C4655;
+    in-out property <color> on-primary: #FFFFFF;
+    // The primary is a dark ground (light text and marks stand on it).
+    in-out property <bool> primary-dark: true;
+    in-out property <color> accent: #3C4655;
+    // The glow round the logo and in the corners.
+    in-out property <color> glow: #3C4655;
+
+    // The sign-in panel and the customer's welcome: a brand-tinted paper by
+    // day, a deep tint of the primary at night.
+    in-out property <color> panel-light: #F4F1EC;
+    in-out property <color> panel-dark: #14161B;
+    in-out property <color> on-panel-light: #16130F;
+    in-out property <color> on-panel-2-light: #6A625B;
+    out property <color> panel: Theme.dark ? panel-dark : panel-light;
+    out property <color> on-panel: Theme.dark ? #FFFFFF : on-panel-light;
+    out property <color> on-panel-2: Theme.dark ? #FFFFFFA6 : on-panel-2-light;
+    // The order number's pill on the thanks.
+    in-out property <color> pill: #3C4655;
+    in-out property <color> on-pill: #FFFFFF;
+
+    // The hall board: its ground (Board.brand) is dark; a ready number's
+    // full-screen takeover.
+    in-out property <bool> board-dark: true;
+    in-out property <color> takeover: #15935A;
+    in-out property <color> takeover-deep: #127D4C;
+    in-out property <color> takeover-number: #FFFFFF;
+    in-out property <color> on-takeover: #FFFFFF;
+    in-out property <bool> takeover-dark: true;
+    in-out property <bool> takeover-is-primary: false;
+}
+
+// A soft round glow.
+component Glow inherits Rectangle {
+    in property <color> tone: Pack.glow;
+    in property <float> strength: 0.16;
+    border-radius: self.width / 2;
+    background: @radial-gradient(circle, root.tone.with-alpha(root.strength) 0%, root.tone.with-alpha(root.strength * 0.45) 32%, root.tone.with-alpha(0) 70%);
+}
+
+// The mark on a ground: on a tile where it would not read (dark lines on a
+// dark ground, light lines on a light one, the primary's colour on the
+// primary); the monogram without a mark.
+export component PackMark inherits Rectangle {
+    in property <length> size: 48px;
+    in property <bool> ground-dark: false;
+    // The ground is the primary colour itself (the splash, the hall board).
+    in property <bool> on-primary: false;
+    property <bool> white-tile: (root.ground-dark && Pack.mark-dark) || (root.on-primary && Pack.mark-like-primary);
+    property <bool> tile: Pack.has-mark && (root.white-tile || (!root.ground-dark && Pack.mark-light));
+    width: root.size;
+    height: root.size;
+    if !Pack.has-mark: Rectangle {
+        border-radius: root.size * 0.28;
+        background: root.on-primary ? #FFFFFF : Pack.primary;
+        Text { text: Pack.monogram; color: root.on-primary ? Pack.primary : Pack.on-primary; font-size: root.size * 0.56; font-weight: 800; }
+    }
+    if root.tile: Rectangle {
+        border-radius: root.size * 0.26;
+        background: root.white-tile ? #FFFFFF : Pack.primary;
+    }
+    if Pack.has-mark: Image {
+        source: root.size <= 64px ? Pack.mark-small : Pack.mark;
+        width: root.tile ? root.size * 0.78 : root.size;
+        height: self.width;
+        image-fit: contain;
+    }
+}
+
+// The horizontal logo for a ground (the light one, or the dark one), `h` high.
+component Wordmark inherits Image {
+    in property <bool> ground-dark: false;
+    in property <length> h: 40px;
+    property <float> ratio: root.ground-dark ? Pack.wordmark-dark-ratio : Pack.wordmark-ratio;
+    source: root.ground-dark ? Pack.wordmark-dark : Pack.wordmark;
+    height: root.h;
+    width: root.h * root.ratio;
+    image-fit: contain;
+}
+
+// The line under a logo.
+component ByAlpha inherits Text {
+    text: @tr("by Alpha POS");
+    font-size: Theme.fs-small;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    horizontal-alignment: center;
+}
+
+// --- The till -------------------------------------------------------------------
+
+// The brand on the top bar: the mark, and the name where it fits.
+export component PackTopBarBrand inherits HorizontalLayout {
+    in property <length> bar-width;
+    in property <float> cs: 1;
+    horizontal-stretch: 0;
+    spacing: 10px * Theme.density;
+    VerticalLayout {
+        alignment: center;
+        PackMark { size: 40px * Theme.density; ground-dark: Theme.chrome-dark; }
+    }
+    if root.bar-width >= 1560px * root.cs: VerticalLayout {
+        alignment: center;
+        spacing: 0px;
+        Text { text: Pack.name; color: Theme.on-chrome; font-size: Theme.fs-body + 1px; font-weight: 800; }
+        if Pack.powered-by: Text { text: @tr("by Alpha POS"); color: Theme.on-chrome-2; font-size: Theme.fs-caption; font-weight: 600; }
+    }
+}
+
+// The sign-in screens' brand panel: the logo on the brand's paper (the
+// wordmark, or the mark over the name), the time, the till this PC talks to
+// at the foot.
+export component PackLoginBrandPanel inherits Rectangle {
+    background: Pack.panel;
+    clip: true;
+    property <float> ratio: Theme.dark ? Pack.wordmark-dark-ratio : Pack.wordmark-ratio;
+    property <bool> word: root.ratio > 0;
+    property <length> pad: 28px * Theme.density;
+    property <length> top: max(28px * Theme.density, root.height * 0.08);
+    // The logo's box (placed, not laid out: the panel's width comes from the
+    // sign-in screen's layout): the wordmark across, or the mark.
+    property <length> mark-size: min(root.width * 0.46, 190px * Theme.density, root.height * 0.25);
+    property <length> word-w: min(root.width - 2 * root.pad, 300px * Theme.density, root.height * 0.2 * max(root.ratio, 0.1));
+    property <length> logo-h: root.word ? root.word-w / max(root.ratio, 0.1) : root.mark-size;
+    // Warmth rising from the corner, and the glow round the logo.
+    Glow {
+        x: -self.width * 0.35;
+        y: root.height - self.height * 0.62;
+        width: max(root.width * 1.3, 420px);
+        height: self.width;
+        strength: Theme.dark ? 0.10 : 0.16;
+    }
+    Glow {
+        x: (root.width - self.width) / 2;
+        y: root.top + root.logo-h / 2 - self.height / 2;
+        width: max(root.logo-h * 1.9, root.width * 0.8);
+        height: self.width;
+        strength: Theme.dark ? 0.20 : 0.24;
+    }
+    if root.word: Wordmark {
+        x: (root.width - self.width) / 2;
+        y: root.top;
+        ground-dark: Theme.dark;
+        h: root.logo-h;
+    }
+    if !root.word: PackMark {
+        x: (root.width - self.width) / 2;
+        y: root.top;
+        size: root.mark-size;
+        ground-dark: Theme.dark;
+    }
+    VerticalLayout {
+        y: root.top + root.logo-h + 12px * Theme.density;
+        height: root.height - self.y;
+        padding-left: root.pad;
+        padding-right: root.pad;
+        padding-bottom: 22px * Theme.density;
+        spacing: 6px * Theme.density;
+        if !root.word: Text {
+            text: Pack.name;
+            color: Pack.on-panel;
+            font-size: Theme.fs-display;
+            font-weight: 800;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        // A wordmark carries its own line; the name gets the tagline under it.
+        if !root.word && Pack.tagline != "": Text { text: Pack.tagline; color: Pack.on-panel-2; font-size: Theme.fs-body; horizontal-alignment: center; wrap: word-wrap; }
+        if Pack.powered-by: ByAlpha { color: Pack.on-panel-2; }
+        Rectangle { vertical-stretch: 1; }
+        Text { text: Session.clock; color: Pack.on-panel; font-size: Theme.fs-hero * 1.45; font-weight: 800; horizontal-alignment: center; }
+        Text { text: Session.date; color: Pack.on-panel-2; font-size: Theme.fs-title + 1px; font-weight: 600; horizontal-alignment: center; }
+        Rectangle { vertical-stretch: 1; }
+        // The till this PC talks to; a tap changes it.
+        HorizontalLayout {
+            alignment: center;
+            Pressable {
+                height: 40px * Theme.density;
+                width: addr.preferred-width + 28px;
+                border-radius: self.height / 2;
+                background: Theme.dark
+                    ? (self.pressed ? #FFFFFF33 : (self.hovered ? #FFFFFF26 : #FFFFFF1A))
+                    : (self.pressed ? Pack.on-panel-light.with-alpha(15%) : (self.hovered ? Pack.on-panel-light.with-alpha(10%) : #FFFFFFB0));
+                border-width: 1px;
+                border-color: Theme.dark ? #FFFFFF26 : Pack.on-panel-light.with-alpha(15%);
+                clicked => { Login.open-connect(); }
+                addr := HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 9px;
+                    Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 5px;
+                        background: Login.server-state == "fail" ? Theme.danger : (Login.server-state == "ok" ? Theme.success : Pack.on-panel-2);
+                    }
+                    Text { text: Login.server; color: Pack.on-panel; font-size: Theme.fs-small; font-weight: 600; vertical-alignment: center; }
+                }
+            }
+        }
+        Text { text: "Alpha POS " + Login.version; color: Pack.on-panel-2.with-alpha(80%); font-size: Theme.fs-caption; horizontal-alignment: center; }
+    }
+}
+
+// Settings → About: whose till this is.
+export component PackAboutBrand inherits HorizontalLayout {
+    spacing: 16px;
+    property <bool> word: (Theme.dark ? Pack.wordmark-dark-ratio : Pack.wordmark-ratio) > 0;
+    if !root.word: PackMark { size: 72px; ground-dark: Theme.dark; }
+    VerticalLayout {
+        alignment: center;
+        spacing: 4px;
+        if root.word: Wordmark { ground-dark: Theme.dark; h: 56px; }
+        if !root.word: Text { text: Pack.name; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; }
+        Text {
+            text: @tr("Cashier till") + (Pack.powered-by ? " · " + @tr("by Alpha POS") : "") + " · " + Prefs.version;
+            color: Theme.text-3;
+            font-size: Theme.fs-body;
+        }
+    }
+}
+
+// Over the licence gate: the logo, quietly, and who made the till.
+export component PackGateLogo inherits VerticalLayout {
+    alignment: center;
+    spacing: 8px;
+    property <bool> word: (Theme.dark ? Pack.wordmark-dark-ratio : Pack.wordmark-ratio) > 0;
+    if root.word: HorizontalLayout {
+        alignment: center;
+        Wordmark { ground-dark: Theme.dark; h: min(90px, 280px / max(0.1, Theme.dark ? Pack.wordmark-dark-ratio : Pack.wordmark-ratio)); }
+    }
+    if !root.word: HorizontalLayout {
+        alignment: center;
+        PackMark { size: 120px; ground-dark: Theme.dark; }
+    }
+    if !root.word: Text { text: Pack.name; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; horizontal-alignment: center; }
+    if Pack.powered-by: ByAlpha { color: Theme.text-3; }
+}
+
+// Beside the title of Settings → Status (the page sent to support).
+export component PackStatusMark inherits HorizontalLayout {
+    padding-right: 14px;
+    VerticalLayout {
+        alignment: center;
+        PackMark { size: 48px; ground-dark: Theme.dark; }
+    }
+}
+
+// --- The start-up splash ----------------------------------------------------------
+//
+// The splash art, or the mark on the primary colour: it rises in, the name
+// comes under it, and it all fades into the sign-in. About 1.9 s; a tap ends
+// it. With animations off (or software drawing) the finished splash shows
+// still for a moment. The till connects behind it all along.
+
+export component PackSplashScreen inherits Rectangle {
+    property <duration> start;
+    init => { root.start = animation-tick(); }
+    property <float> t: Splash.lite ? 1000 : (animation-tick() - root.start) / 1ms;
+    pure function seg(a: float, b: float) -> float {
+        return max(0, min(1, (root.t - a) / (b - a)));
+    }
+    pure function out3(p: float) -> float {
+        return 1 - pow(1 - p, 3);
+    }
+    property <float> mark-in: root.out3(root.seg(100, 700));
+    property <float> name-in: root.out3(root.seg(450, 1000));
+    property <length> size: min(root.width * 0.22, root.height * 0.3, 300px);
+    property <length> rise: 26px * (1 - root.mark-in);
+    property <length> cy: root.height * (Pack.tagline != "" ? 0.4 : 0.42);
+    opacity: Splash.lite ? 1 : 1 - root.seg(1500, 1850);
+    background: Pack.primary;
+    clip: true;
+    if Pack.has-splash-art: Image {
+        source: Pack.splash-art;
+        width: root.width;
+        height: root.height;
+        image-fit: cover;
+        opacity: root.mark-in;
+    }
+    if !Pack.has-splash-art: Glow {
+        x: (root.width - self.width) / 2;
+        y: root.cy - self.height / 2;
+        width: max(root.width, root.height) * 0.9;
+        height: self.width;
+        tone: Pack.primary-dark ? #FFFFFF : #000000;
+        strength: 0.14 * root.mark-in;
+    }
+    if !Pack.has-splash-art: PackMark {
+        x: (root.width - self.width) / 2;
+        y: root.cy - self.height / 2 + root.rise;
+        size: root.size;
+        ground-dark: Pack.primary-dark;
+        on-primary: true;
+        opacity: root.mark-in;
+    }
+    if !Pack.has-splash-art: Text {
+        x: 0px;
+        y: root.cy + root.size / 2 + 26px + root.rise * 0.6;
+        width: root.width;
+        text: Pack.name;
+        color: Pack.on-primary;
+        font-size: min(root.height * 0.065, 56px);
+        font-weight: 800;
+        horizontal-alignment: center;
+        opacity: root.name-in;
+    }
+    if !Pack.has-splash-art && Pack.tagline != "": Text {
+        x: 0px;
+        y: root.cy + root.size / 2 + 26px + min(root.height * 0.065, 56px) * 1.5 + root.rise * 0.6;
+        width: root.width;
+        text: Pack.tagline;
+        color: Pack.on-primary.with-alpha(80%);
+        font-size: min(root.height * 0.03, 24px);
+        font-weight: 600;
+        horizontal-alignment: center;
+        opacity: root.name-in;
+    }
+    // A tap anywhere: straight to the sign-in.
+    TouchArea {
+        clicked => { Splash.shown = false; }
+    }
+    Timer {
+        interval: Splash.lite ? 900ms : 1900ms;
+        running: true;
+        triggered => { Splash.shown = false; }
+    }
+}
+
+// --- The customer display -----------------------------------------------------------
+
+// The mirror's head while an order is built: the logo and the clock.
+export component PackDisplayBrand inherits HorizontalLayout {
+    spacing: 14px;
+    property <float> ratio: Theme.dark ? Pack.wordmark-dark-ratio : Pack.wordmark-ratio;
+    if root.ratio > 0: VerticalLayout {
+        alignment: center;
+        Wordmark { ground-dark: Theme.dark; h: min(60px, 440px / max(0.1, root.ratio)); }
+    }
+    if root.ratio <= 0: PackMark { size: 64px; ground-dark: Theme.dark; }
+    if root.ratio <= 0: VerticalLayout {
+        alignment: center;
+        spacing: 0px;
+        Text { text: Pack.name; color: Theme.text; font-size: 30px; font-weight: 800; }
+        if Pack.powered-by: Text { text: @tr("by Alpha POS"); color: Theme.text-3; font-size: 15px; font-weight: 600; }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    VerticalLayout {
+        alignment: center;
+        Text { text: Display.clock; color: Theme.text-3; font-size: 24px; font-weight: 700; }
+    }
+}
+
+// Under the cover (PackMirrorCover shows the welcome and the thanks).
+export component PackDisplayIdle inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    Text { text: @tr("Welcome!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+}
+
+export component PackDisplayThanks inherits VerticalLayout {
+    alignment: center;
+    spacing: 18px;
+    Text { text: @tr("Thank you!"); color: Theme.text; font-size: 64px; font-weight: 800; }
+}
+
+// The receipt's QR, offered on the mirror with its caption.
+export component PackDisplayJoin inherits Rectangle {
+    border-radius: 26px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.line;
+    height: 220px;
+    HorizontalLayout {
+        padding: 22px;
+        spacing: 20px;
+        Rectangle {
+            width: 176px;
+            border-radius: 16px;
+            background: #FFFFFF;
+            border-width: 1px;
+            border-color: Theme.line;
+            Image { source: Display.join-qr; width: 156px; height: 156px; image-rendering: pixelated; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            PackMark { size: 48px; ground-dark: Theme.dark; }
+            Text { text: Display.join-text; color: Theme.text; font-size: 20px; font-weight: 650; wrap: word-wrap; }
+        }
+    }
+}
+
+// The full-screen welcome (nobody ordering yet) and thanks (paid) on the
+// customer's screen: the logo on the brand's paper.
+export component PackMirrorCover inherits Rectangle {
+    background: Pack.panel;
+    clip: true;
+    property <bool> paid: Display.state == "paid";
+    property <float> ratio: Theme.dark ? Pack.wordmark-dark-ratio : Pack.wordmark-ratio;
+    property <length> lw: min(self.width * 0.28, self.height * 0.4, 420px);
+    property <length> word-h: min(self.width * 0.5 / max(0.1, root.ratio), self.height * 0.22);
+    Glow {
+        x: root.width / 2 - self.width / 2;
+        y: root.height * 0.42 - self.height / 2;
+        width: max(root.width, root.height);
+        height: self.width;
+        strength: Theme.dark ? 0.12 : 0.22;
+    }
+    // The clock, top right.
+    Text {
+        x: root.width - self.width - 40px;
+        y: 30px;
+        text: Display.clock;
+        color: Pack.on-panel-2;
+        font-size: 28px;
+        font-weight: 700;
+    }
+    if !root.paid: VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+        // Room under it for the QR card.
+        padding-bottom: Display.join-text != "" ? 170px : 0px;
+        if root.ratio > 0: HorizontalLayout {
+            alignment: center;
+            Wordmark { ground-dark: Theme.dark; h: root.word-h; }
+        }
+        if root.ratio <= 0: HorizontalLayout {
+            alignment: center;
+            PackMark { size: root.lw; ground-dark: Theme.dark; }
+        }
+        if root.ratio <= 0: Text { text: Pack.name; color: Pack.on-panel; font-size: 40px; font-weight: 800; horizontal-alignment: center; }
+        if Pack.powered-by: Text { text: @tr("by Alpha POS"); color: Pack.on-panel-2; font-size: 17px; font-weight: 600; horizontal-alignment: center; }
+        Rectangle { height: 4px; }
+        Text { text: @tr("Welcome!"); color: Pack.on-panel; font-size: 46px; font-weight: 800; horizontal-alignment: center; }
+        Text { text: @tr("Your order will show up here"); color: Pack.on-panel-2; font-size: 24px; horizontal-alignment: center; }
+    }
+    // The receipt's QR, if there is one, in the corner.
+    if !root.paid && Display.join-text != "": Rectangle {
+        x: root.width - self.width - 36px;
+        y: root.height - self.height - 36px;
+        width: 420px;
+        height: 168px;
+        border-radius: 22px;
+        background: #FFFFFF;
+        border-width: 1px;
+        border-color: #0000001F;
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 16px;
+            Image { source: Display.join-qr; width: 136px; height: 136px; image-rendering: pixelated; }
+            VerticalLayout {
+                alignment: center;
+                Text { text: Display.join-text; color: #1B1B1B; font-size: 20px; font-weight: 700; wrap: word-wrap; }
+            }
+        }
+    }
+    if root.paid: VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 108px;
+                height: 108px;
+                border-radius: 54px;
+                background: Theme.success.with-alpha(14%);
+                border-width: 3px;
+                border-color: Theme.success;
+                Image { source: Icons.check; colorize: Theme.success; width: 56px; height: 56px; }
+            }
+        }
+        Text { text: @tr("Thank you!"); color: Pack.on-panel; font-size: 64px; font-weight: 800; horizontal-alignment: center; }
+        Text { text: @tr("Your order number"); color: Pack.on-panel-2; font-size: 28px; font-weight: 600; horizontal-alignment: center; }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                height: 150px;
+                width: max(220px, number.preferred-width + 90px);
+                border-radius: 30px;
+                background: Pack.pill;
+                number := Text { text: Display.paid-number; color: Pack.on-pill; font-size: 108px; font-weight: 900; }
+            }
+        }
+        if Display.paid-change != "": Text {
+            text: @tr("Change") + ": " + Display.paid-change;
+            color: Theme.accent-text;
+            font-size: 34px;
+            font-weight: 800;
+            horizontal-alignment: center;
+        }
+    }
+    // The mark, small, at the foot while the thanks shows.
+    if root.paid: HorizontalLayout {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 28px;
+        width: self.preferred-width;
+        height: 64px;
+        spacing: 12px;
+        PackMark { size: 64px; ground-dark: Theme.dark; }
+        VerticalLayout {
+            alignment: center;
+            Text { text: Pack.name; color: Pack.on-panel; font-size: 22px; font-weight: 800; }
+            if Pack.powered-by: Text { text: @tr("by Alpha POS"); color: Pack.on-panel-2; font-size: 14px; font-weight: 600; }
+        }
+    }
+}
+
+// --- The hall board ---------------------------------------------------------------
+
+// The name across the top (the welcome below says it already while nobody
+// is signed in); the wordmark for a dark ground where the board is dark.
+export component PackBoardTitle inherits Rectangle {
+    min-height: 62px;
+    property <bool> word: Pack.board-dark ? Pack.wordmark-dark-ratio > 0 : Pack.wordmark-ratio > 0;
+    if !Display.standby && root.word: Wordmark {
+        ground-dark: Pack.board-dark;
+        h: min(54px, root.width * 0.8 / max(0.1, Pack.board-dark ? Pack.wordmark-dark-ratio : Pack.wordmark-ratio));
+    }
+    if !Display.standby && !root.word: Text {
+        width: root.width;
+        height: root.height;
+        text: Pack.name-upper;
+        color: Board.header;
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: 6px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// While nobody is signed in on this till: the mark, welcoming.
+export component PackBoardWelcome inherits VerticalLayout {
+    alignment: center;
+    spacing: 16px;
+    HorizontalLayout {
+        alignment: center;
+        PackMark { size: min(root.width * 0.22, 320px); ground-dark: Pack.board-dark; on-primary: true; }
+    }
+    Text { text: Pack.name-upper; color: Board.header; font-size: 48px; font-weight: 900; letter-spacing: 4px; horizontal-alignment: center; }
+    if Pack.powered-by: Text { text: @tr("by Alpha POS"); color: Board.header.with-alpha(60%); font-size: 17px; font-weight: 600; horizontal-alignment: center; }
+    Rectangle { height: 6px; }
+    Text { text: @tr("Welcome"); color: Board.header.with-alpha(92%); font-size: 32px; font-weight: 600; horizontal-alignment: center; }
+    Text { text: @tr("Getting ready…"); color: Board.header.with-alpha(60%); font-size: 19px; horizontal-alignment: center; }
+}
+
+// A number that just became ready, full screen for everyone in the hall.
+export component PackBoardTakeover inherits Rectangle {
+    background: @linear-gradient(135deg, Pack.takeover 0%, Pack.takeover-deep 100%);
+    Glow {
+        x: root.width / 2 - self.width / 2;
+        y: root.height / 2 - self.height / 2;
+        width: max(root.width, root.height) * 1.1;
+        height: self.width;
+        tone: Pack.takeover-dark ? #FFFFFF : #000000;
+        strength: 0.12;
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 26px;
+        HorizontalLayout {
+            alignment: center;
+            PackMark { size: 110px; ground-dark: Pack.takeover-dark; on-primary: Pack.takeover-is-primary; }
+        }
+        Text { text: @tr("ORDER READY!"); color: Pack.on-takeover.with-alpha(90%); font-size: 48px; font-weight: 700; letter-spacing: 8px; horizontal-alignment: center; }
+        Text {
+            text: Display.takeover;
+            color: Pack.takeover-number;
+            font-size: root.width >= 1920px ? 420px : root.width <= 1024px ? 180px : root.width <= 1280px ? 224px : 300px;
+            font-weight: 900;
+            horizontal-alignment: center;
+        }
+        Text { text: @tr("Please collect your order!"); color: Pack.on-takeover.with-alpha(80%); font-size: 29px; font-weight: 500; letter-spacing: 2px; horizontal-alignment: center; }
+    }
+}

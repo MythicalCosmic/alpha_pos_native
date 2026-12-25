@@ -7,6 +7,7 @@ import { PrinterSection, ReceiptSection } from "printers.slint";
 import { ServerRail, ServerPages } from "server.slint";
 import { Engine } from "../engine.slint";
 import { Brand, AboutBrand, StatusMark } from "@brand";
+import { Pack, PackAboutBrand, PackStatusMark } from "../brand/pack.slint";
 
 component SectionItem inherits Pressable {
     in property <string> label;
@@ -800,7 +801,8 @@ component DiagLine inherits HorizontalLayout {
 component StatusSection inherits VerticalLayout {
     spacing: 2px;
     HorizontalLayout {
-        if Brand.status-mark: StatusMark { }
+        if Brand.status-mark && !Pack.active: StatusMark { }
+        if Brand.status-mark && Pack.active: PackStatusMark { }
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: 3px;
@@ -821,9 +823,16 @@ component StatusSection inherits VerticalLayout {
 
 component About inherits VerticalLayout {
     spacing: 22px;
-    AboutBrand { }
+    if !Pack.active: AboutBrand { }
+    if Pack.active: PackAboutBrand { }
     VerticalLayout {
         spacing: 8px;
+        // Which brand pack dresses this till (support asks).
+        if Pack.active: Row {
+            label: @tr("Brand pack");
+            Text { text: Pack.about; color: Theme.text-2; font-size: Theme.fs-small; vertical-alignment: center; overflow: elide; max-width: 380px; }
+        }
+        if Pack.active: Divider { }
         Row {
             label: @tr("This computer's ID");
             Text { text: Prefs.device-id; color: Theme.text-2; font-size: Theme.fs-small; vertical-alignment: center; }

@@ -63,6 +63,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     let lang = std::env::var("ALPHA_POS_LANG").unwrap_or_else(|_| "en".into());
     crate::i18n::set_language(&lang);
     let ui = AppWindow::new()?;
+    crate::brand::dress_app(&ui);
     crate::i18n::select_ui_language(&lang);
     set_screen(&window, size, scale);
     ui.show()?;
@@ -143,7 +144,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         demo::fill(&ui, demo::Look::Day);
         demo::state(&ui, demo::State::Busy);
         let session = ui.global::<crate::Session>();
-        session.set_shift_label(if crate::brand::KIT == crate::brand::Kit::Sultan {
+        session.set_shift_label(if matches!(crate::brand::flavour(), Some(crate::brand::Kit::Sultan) | None) {
             format!("{} #229 · 12.11.2026 19:21", crate::i18n::tr("Smena", "Смена", "Shift")).into()
         } else {
             "Smena #229 · 12.11.2026 19:21 dan beri".into()
@@ -215,7 +216,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         println!("{path}");
     }
     // The member sheet with the gift shop (Smart Coin only).
-    if crate::brand::LOYALTY {
+    if crate::brand::smart_coin() {
         demo::fill(&ui, demo::Look::Day);
         demo::state(&ui, demo::State::Busy);
         demo::member_sheet(&ui);
@@ -304,6 +305,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     // The hall board on the second monitor, as Smart POS drew it.
     ui.hide()?;
     let board = crate::CustomerWindow::new()?;
+    crate::brand::dress_display(&board);
     board.show()?;
     for (name, standby, takeover) in [("board-standby", true, ""), ("board", false, ""), ("board-ready", false, "27")] {
         demo::board(&board, standby, takeover);
@@ -327,6 +329,47 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         save_png(&path, shot.width(), shot.height(), shot.as_bytes())?;
         println!("{path}");
     }
+    receipt(dir)?;
+    pack_report(dir)?;
+    Ok(())
+}
+
+/// A paid receipt with the brand's logo and fresh-install texts, as an 80 mm
+/// printer prints it (576 dots across).
+fn receipt(dir: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let logo = alpha_pos_print::Gray::from_png(crate::brand::receipt_logo()).ok();
+    let design = crate::config::ReceiptDesign::default();
+    let change = if crate::brand::cents() { alpha_pos_core::Money(250) } else { alpha_pos_core::Money::from_sum(4_000) };
+    let methods = crate::brand::payment_methods().unwrap_or_default();
+    let ctx = crate::receipts::Context { design: &design, methods: &methods, logo: logo.as_ref(), change: Some(change), member: false };
+    let doc = crate::receipts::receipt(&crate::receipts::sample_order(), &ctx);
+    let bitmap = alpha_pos_print::render(&doc, &alpha_pos_print::RenderOptions { width_dots: 576, dpi: 203, scale: 1.0, darkness: 50, margin_dots: 0 });
+    let path = format!("{dir}/receipt-576.png");
+    std::fs::write(&path, bitmap.to_png())?;
+    println!("{path}");
+    Ok(())
+}
+
+/// With a brand pack: what it is and what was wrong with it, next to the
+/// pictures (brand-pack-report.txt) and on the console.
+fn pack_report(dir: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let b = crate::brand::get();
+    if b.pack.is_none() && b.problems.is_empty() {
+        return Ok(());
+    }
+    let mut report = format!("{}\n\n", b.describe());
+    if b.problems.is_empty() {
+        report.push_str("No problems found.\n");
+    } else {
+        report.push_str(&format!("{} problem(s):\n", b.problems.len()));
+        for p in &b.problems {
+            report.push_str(&format!("- {p}\n"));
+            eprintln!("{p}");
+        }
+    }
+    let path = format!("{dir}/brand-pack-report.txt");
+    std::fs::write(&path, report)?;
+    println!("{path}");
     Ok(())
 }
 

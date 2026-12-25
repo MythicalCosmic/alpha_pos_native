@@ -13,40 +13,48 @@ import { Login, Session, Display, Prefs } from "../state.slint";
 import { Pressable } from "../components/basics.slint";
 
 export global Brand {
-    out property <string> kit: "smartfood";
+    in-out property <string> kit: "smartfood";
     // Smart Coin (members, coins, gifts) exists in this kit.
-    out property <bool> loyalty: true;
+    in-out property <bool> loyalty: true;
     // A start-up splash (SplashScreen).
-    out property <bool> splash: false;
+    in-out property <bool> splash: false;
     // The mirror display's own full-screen welcome and thanks (MirrorCover).
-    out property <bool> mirror-cover: false;
+    in-out property <bool> mirror-cover: false;
     // A logo over the licence gate (GateLogo) and on Settings → Status (StatusMark).
-    out property <bool> gate-logo: false;
-    out property <bool> status-mark: false;
+    in-out property <bool> gate-logo: false;
+    in-out property <bool> status-mark: false;
     // The recorded voice is the kitchen's new-order sound; the board chimes.
-    out property <bool> ready-voice: false;
-    out property <image> app-icon: @image-url("../../assets/brand/alpha-pos.png");
-    out property <string> window-title: "Alpha POS";
+    in-out property <bool> ready-voice: false;
+    in-out property <image> app-icon: @image-url("../../assets/brand/alpha-pos.png");
+    in-out property <string> window-title: "Alpha POS";
     // The money word after an amount, and the phone field's example (Uzbekistan).
-    out property <string> currency: @tr("sum");
-    out property <string> phone-hint: "90 123 45 67";
-    out property <string> cash-hint: "50 000, 100 000, 200 000";
+    in-out property <string> currency: @tr("sum");
+    in-out property <string> phone-hint: "90 123 45 67";
+    in-out property <string> cash-hint: "50 000, 100 000, 200 000";
     // The shift's count speaks of Uzcard, Humo and Payme.
-    out property <bool> payme: true;
+    in-out property <bool> payme: true;
+    // The money word goes before the amount ("$7,50", "Fr. 7,50"); a brand
+    // pack may say so.
+    in-out property <bool> currency-before: false;
+    in-out property <string> currency-gap: "";
+    // An amount with the money word, where the money puts it.
+    public pure function money(amount: string) -> string {
+        return currency-before ? currency + currency-gap + amount : amount + " " + currency;
+    }
 }
 
 // The hall board's colours (the customer display in queue mode).
 export global Board {
     // Smart Food orange (the till's accent); Smart POS's default was blue.
-    out property <color> brand: #C94C00;
-    out property <color> brand-light: #D16726;  // brand lightened 15 %
-    out property <color> ready-bg: #FAF0EA;     // brand lightened 92 %
-    out property <color> ready: #15935a;
-    out property <color> ready-dark: #127d4c;   // ready darkened 15 %
-    out property <color> header: #ffffff;
+    in-out property <color> brand: #C94C00;
+    in-out property <color> brand-light: #D16726;  // brand lightened 15 %
+    in-out property <color> ready-bg: #FAF0EA;     // brand lightened 92 %
+    in-out property <color> ready: #15935a;
+    in-out property <color> ready-dark: #127d4c;   // ready darkened 15 %
+    in-out property <color> header: #ffffff;
     // The numbers being prepared, and the ring round a ready one.
-    out property <color> number: #C94C00;
-    out property <color> ready-ring: #15935a;
+    in-out property <color> number: #C94C00;
+    in-out property <color> ready-ring: #15935a;
 }
 
 // The brand on the top bar: the mark, and the cafe's name where it fits.

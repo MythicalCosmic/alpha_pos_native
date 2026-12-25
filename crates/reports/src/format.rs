@@ -18,7 +18,7 @@ pub fn esc(text: &str) -> String {
 pub fn money(m: Money) -> String {
     let currency = alpha_pos_core::money::currency();
     let shown = if currency.cents { m } else { Money::from_sum((m.tiyin() + 50).div_euclid(100)) };
-    format!("{} {}", shown.display(), currency.word)
+    currency.place(&shown.display())
 }
 
 /// An amount in the CSV: whole so'm ("25000"), or lira with kuruş ("7.50").

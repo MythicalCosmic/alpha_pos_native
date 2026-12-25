@@ -19,6 +19,10 @@ serde_json.workspace = true
 png = "0.18"
 log = "0.4"
 sha2 = "0.11"
+# .alphabrand brand packs are ZIP files (crates/app/src/brand/zip.rs); both
+# already come with png.
+miniz_oxide = "0.8"
+crc32fast = "1.5"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

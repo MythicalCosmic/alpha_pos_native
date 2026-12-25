@@ -5,6 +5,7 @@
 //! time-zone database. The offset is process-wide: Tashkent's unless the app
 //! sets its cafe's at start-up (`set_utc_offset`), before any thread reads it.
 
+use std::sync::RwLock;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 /// Tashkent's offset from UTC, in seconds (the default).
@@ -13,6 +14,9 @@ pub const TASHKENT: i64 = 5 * 3600;
 pub const ISTANBUL: i64 = 3 * 3600;
 
 static OFFSET: AtomicI64 = AtomicI64::new(TASHKENT);
+/// The zone's own name when the cafe gave one ("Europe/Berlin"); empty: named
+/// from the offset.
+static ZONE: RwLock<String> = RwLock::new(String::new());
 
 /// Sets the cafe's offset from UTC, in seconds (once, at start-up).
 pub fn set_utc_offset(seconds: i64) {
@@ -24,9 +28,20 @@ pub fn utc_offset() -> i64 {
     OFFSET.load(Ordering::Relaxed)
 }
 
+/// Names the cafe's time zone ("Asia/Almaty"), once at start-up, for a cafe
+/// whose offset is not Tashkent's or Istanbul's; empty: named from the offset.
+pub fn set_zone_name(name: &str) {
+    if let Ok(mut z) = ZONE.write() {
+        *z = name.trim().to_string();
+    }
+}
+
 /// The cafe's time zone, as people name it: "Asia/Tashkent", "Europe/Istanbul",
-/// or "UTC+4" for any other offset.
+/// the name the cafe gave, or "UTC+4" for any other offset.
 pub fn zone_name() -> String {
+    if let Some(name) = ZONE.read().ok().filter(|z| !z.is_empty()).map(|z| z.clone()) {
+        return name;
+    }
     match utc_offset() {
         TASHKENT => "Asia/Tashkent".into(),
         ISTANBUL => "Europe/Istanbul".into(),

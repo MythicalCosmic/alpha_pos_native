@@ -4,6 +4,7 @@ import { Licence } from "../state.slint";
 import { Button, ButtonKind } from "../components/basics.slint";
 import { Brand, GateLogo } from "@brand";
 import { Engine, Wizard } from "../engine.slint";
+import { Pack, PackGateLogo } from "../brand/pack.slint";
 
 export component LicenceGate inherits Rectangle {
     if Licence.blocked: Rectangle {
@@ -16,7 +17,8 @@ export component LicenceGate inherits Rectangle {
             if Brand.gate-logo: HorizontalLayout {
                 alignment: center;
                 padding-bottom: 14px;
-                GateLogo { }
+                if !Pack.active: GateLogo { }
+                if Pack.active: PackGateLogo { }
             }
             HorizontalLayout {
                 alignment: center;

@@ -38,7 +38,7 @@ pub fn fill(ui: &AppWindow, look: Look) {
     crate::theme::apply_look(ui, look);
     let icons = ui.global::<Icons>();
     let session = ui.global::<Session>();
-    session.set_tenant(s(crate::brand::NAME));
+    session.set_tenant(s(crate::brand::name()));
     session.set_staff_name(s("Dilnoza Karimova"));
     session.set_staff_initials(s("DK"));
     session.set_staff_role(if sultan() { tr("Kassir", "Кассир", "Cashier") } else { s("Kassir") });
@@ -100,20 +100,24 @@ pub fn fill(ui: &AppWindow, look: Look) {
         SegmentItem { label: kind(alpha_pos_core::model::OrderType::Delivery, "Yetkazish"), icon: icons.get_bike() },
     ])));
     // Only a kit with Smart Coin shows its member slot.
-    state.set_coins_available(crate::brand::LOYALTY);
+    state.set_coins_available(crate::brand::smart_coin());
     // The kit's own keyboard (Turkish Q at Sultan Tandir).
-    ui.global::<crate::Keyboard>().set_layout(crate::brand::KEYBOARD_LAYOUT);
+    ui.global::<crate::Keyboard>().set_layout(crate::brand::keyboard_layout());
 }
 
-/// The Şehir Cafe build shows Şehir's own menu.
+/// The Şehir Cafe build (or its pack) shows Şehir's own menu.
 fn shehir() -> bool {
-    crate::brand::KIT == crate::brand::Kit::Shehir
+    crate::brand::flavour() == Some(crate::brand::Kit::Shehir)
 }
 
 /// The Sultan Tandir build shows a bakery in Istanbul: lira with kuruş,
 /// Turkish phones, the till's own words in the cashier's language.
+/// Another brand pack's money with hundredths gets the same small amounts.
 fn sultan() -> bool {
-    crate::brand::KIT == crate::brand::Kit::Sultan
+    match crate::brand::flavour() {
+        Some(kit) => kit == crate::brand::Kit::Sultan,
+        None => crate::brand::cents(),
+    }
 }
 
 /// An amount in kuruş as the till shows it ("25", "42,50").
@@ -236,6 +240,10 @@ pub fn state(ui: &AppWindow, which: State) {
             line(4, "Coca-Cola 0,5 l", "", 2, 9_000, ""),
             line(5, "Sous pishloqli", "Smart Coin sovg‘asi", 1, 4_000, "gift"),
         ]
+        .into_iter()
+        // A Smart Coin gift only where Smart Coin is.
+        .filter(|l| crate::brand::smart_coin() || l.kind != "gift")
+        .collect()
     } else {
         vec![]
     };
@@ -256,7 +264,7 @@ pub fn state(ui: &AppWindow, which: State) {
     state.set_order_label(if sultan() { s(&format!("{} #128", tr("Buyurtma", "Заказ", "Order"))) } else { s("Buyurtma #128") });
     state.set_order_tag(s(""));
     state.set_photo_mode(false);
-    state.set_member(if busy && crate::brand::LOYALTY {
+    state.set_member(if busy && crate::brand::smart_coin() {
         MemberData {
             attached: true,
             name: s("Aziz Rahimov"),
@@ -323,7 +331,11 @@ pub fn login(ui: &AppWindow, pin: bool) {
     ])));
     login.set_server(s("192.168.1.20:8000"));
     login.set_server_state(s("ok"));
-    login.set_version(s(&if shehir() || sultan() { format!("v{}", env!("CARGO_PKG_VERSION")) } else { "Alpha POS 0.1.0".into() }));
+    login.set_version(s(&if shehir() || sultan() || crate::brand::pack().is_some() {
+        format!("v{}", env!("CARGO_PKG_VERSION"))
+    } else {
+        "Alpha POS 0.1.0".into()
+    }));
     if pin {
         login.set_picked(1);
         login.set_picked_name(s("Dilnoza Karimova"));
@@ -509,7 +521,7 @@ pub fn board(w: &crate::CustomerWindow, standby: bool, takeover: &str) {
     use crate::Display;
     let d = w.global::<Display>();
     d.set_mode("queue".into());
-    d.set_brand_upper(crate::brand::NAME.to_uppercase().into());
+    d.set_brand_upper(crate::brand::name().to_uppercase().into());
     if sultan() {
         let (date, weekday) = crate::controller::demo_board_date();
         d.set_date(date.into());
@@ -770,7 +782,7 @@ pub fn settings_looks(ui: &AppWindow, current: Look) {
     p.set_looks(ModelRc::new(VecModel::from(looks)));
     p.set_look(s(current.name()));
     let own = crate::theme::palette(current.at(12)).accent;
-    p.set_accents(ModelRc::new(VecModel::from(std::iter::once(own).chain(crate::theme::ACCENTS).map(hex).collect::<Vec<_>>())));
+    p.set_accents(ModelRc::new(VecModel::from(std::iter::once(own).chain(crate::theme::accents()).map(hex).collect::<Vec<_>>())));
     p.set_accent(-1);
     p.set_version(s(&format!("v{}", env!("CARGO_PKG_VERSION"))));
     p.set_can_manage(true);
@@ -795,7 +807,7 @@ pub fn mirror(w: &crate::CustomerWindow, state: &str, qr: bool) {
     use crate::{Display, DisplayLine};
     let d = w.global::<Display>();
     d.set_mode("mirror".into());
-    d.set_brand(crate::brand::NAME.into());
+    d.set_brand(crate::brand::name().into());
     d.set_clock("12:45".into());
     d.set_state(state.into());
     let line = |name: &str, qty: i32, unit: i64| DisplayLine { name: s(name), qty, total: s(&sum(unit * qty as i64)) };
@@ -821,7 +833,7 @@ pub fn mirror(w: &crate::CustomerWindow, state: &str, qr: bool) {
     d.set_paid_change(if sultan() { s(&tl(4_750)) } else { s(&sum(6_000)) });
     if qr {
         d.set_join_qr(crate::controller::demo_qr("https://t.me/example_bot"));
-        d.set_join_text(if crate::brand::LOYALTY {
+        d.set_join_text(if crate::brand::smart_coin() {
             "Telefoningizni ayting yoki QR ni skanerlang — har xariddan tanga yigʻing".into()
         } else if sultan() {
             // The till's own words under a receipt QR with no caption.

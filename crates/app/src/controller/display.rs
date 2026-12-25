@@ -68,6 +68,7 @@ impl App {
             let Ok(window) = CustomerWindow::new() else {
                 return;
             };
+            crate::brand::dress_display(&window);
             // Alt+F4 on the customer screen does not close it; Settings does.
             window.window().on_close_requested(|| slint::CloseRequestResponse::KeepWindowShown);
             let mut st = self.display.borrow_mut();
@@ -81,10 +82,10 @@ impl App {
             d.set_brand(self.cafe_name().into());
             // Smart Coin's join QR is the receipt's QR text; elsewhere the
             // receipt's QR shows only while it is on.
-            let join = if crate::brand::LOYALTY || design.qr { design.qr_data.trim().to_string() } else { String::new() };
+            let join = if crate::brand::smart_coin() || design.qr { design.qr_data.trim().to_string() } else { String::new() };
             d.set_join_text(if join.is_empty() {
                 SharedString::new()
-            } else if crate::brand::LOYALTY {
+            } else if crate::brand::smart_coin() {
                 tr(
                     "Telefoningizni ayting yoki QR ni skanerlang — har xariddan tanga yigʻing",
                     "Назовите телефон или отсканируйте QR — копите монеты с каждой покупки",

@@ -5,6 +5,7 @@ import { Button, ButtonKind, IconButton, Tag, Avatar, Pressable } from "../compo
 import { PadKey } from "../components/keypad.slint";
 import { LoginBrandPanel } from "@brand";
 import { Engine } from "../engine.slint";
+import { Pack, PackLoginBrandPanel } from "../brand/pack.slint";
 
 // Every login step sits in this frame: on the left the brand panel (the
 // cafe, a big clock and the date, the till it talks to: the brand kit's),
@@ -19,7 +20,12 @@ component LoginFrame inherits Rectangle {
     background: Theme.canvas;
 
     HorizontalLayout {
-        LoginBrandPanel {
+        if !Pack.active: LoginBrandPanel {
+            horizontal-stretch: 37;
+            min-width: 300px * Theme.density;
+            max-width: 460px * Theme.density;
+        }
+        if Pack.active: PackLoginBrandPanel {
             horizontal-stretch: 37;
             min-width: 300px * Theme.density;
             max-width: 460px * Theme.density;

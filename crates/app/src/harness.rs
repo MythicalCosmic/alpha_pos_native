@@ -220,14 +220,33 @@ impl FakePhone {
 
 /// Sultan Tandir pays in lira (amounts a thousand times smaller than so'm)
 /// and its card is CARD; the other kits pay in so'm with Uzcard.
-const LIRA: bool = crate::brand::CURRENCY.cents;
-const CARD: &str = if LIRA { crate::brand::CARD } else { "UZCARD" };
-const CASH_KEYS: &[&str] = if LIRA { &["5", "0", "0"] } else { &["1", "0", "0", "000"] };
-const OVERPAY_KEYS: &[&str] = if LIRA { &["9", "0", "0", "0"] } else { &["9", "0", "000"] };
-const EXPENSE_KEYS: &[&str] = if LIRA { &["5", "0"] } else { &["5", "0", "000"] };
-const COUNT_KEYS: &[&str] = if LIRA { &["2", "1", "5"] } else { &["2", "1", "5", "000"] };
+/// (A brand pack's money with hundredths is driven like lira.)
+fn lira() -> bool {
+    crate::brand::cents()
+}
+fn card() -> &'static str {
+    if lira() { crate::brand::CARD } else { "UZCARD" }
+}
+fn cash_keys() -> &'static [&'static str] {
+    if lira() { &["5", "0", "0"] } else { &["1", "0", "0", "000"] }
+}
+fn overpay_keys() -> &'static [&'static str] {
+    if lira() { &["9", "0", "0", "0"] } else { &["9", "0", "000"] }
+}
+fn expense_keys() -> &'static [&'static str] {
+    if lira() { &["5", "0"] } else { &["5", "0", "000"] }
+}
+fn count_keys() -> &'static [&'static str] {
+    if lira() { &["2", "1", "5"] } else { &["2", "1", "5", "000"] }
+}
 /// A customer's phone as a cashier types it (a Turkish mobile in Istanbul).
-const TYPED_PHONE: &str = if LIRA { "0532 000 00 01" } else { "90 000 00 01" };
+fn typed_phone() -> &'static str {
+    match crate::phone::plan() {
+        crate::phone::TURKEY => "0532 000 00 01",
+        crate::phone::UZBEKISTAN => "90 000 00 01",
+        _ => "+49 171 0000001",
+    }
+}
 
 pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let user: i32 = args.iter().skip_while(|a| *a != "--drive").nth(2).and_then(|s| s.parse().ok()).unwrap_or(43);
@@ -249,6 +268,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     }
     i18n::set_language(&settings.language);
     let ui = AppWindow::new()?;
+    crate::brand::dress_app(&ui);
     i18n::select_ui_language(&settings.language);
     crate::snapshot::set_screen(&window, size, scale);
     ui.global::<Nav>().set_screen(Screen::Staff);
@@ -419,7 +439,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         shot(&ui, &dir, "06b-keyboard");
         // A sheet opening takes the focus from the search: the keyboard goes
         // (Pay tapped while searching must not leave it over the sheet).
-        if crate::brand::LOYALTY {
+        if crate::brand::smart_coin() {
             on_ui(&ui, |a| a.global::<OrderState>().invoke_member_open());
         } else {
             on_ui(&ui, |a| a.global::<OrderState>().invoke_open_details());
@@ -428,7 +448,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         let up: bool = on_ui(&ui, |a| a.global::<Keyboard>().get_up());
         println!("  the keyboard after a sheet opened: {}", if up { "STILL UP" } else { "gone" });
         shot(&ui, &dir, "06c-sheet-over-keyboard");
-        if crate::brand::LOYALTY {
+        if crate::brand::smart_coin() {
             on_ui(&ui, |a| a.global::<Member>().invoke_close());
         } else {
             on_ui(&ui, |a| a.global::<Details>().invoke_close());
@@ -439,7 +459,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
             a.global::<OrderState>().invoke_search_edited("".into());
         });
 
-        if crate::brand::LOYALTY {
+        if crate::brand::smart_coin() {
             println!("scanner: phone typed by a scanner on a Russian layout is not a code; a member phone is");
             scan(&ui, "901234567");
             thread::sleep(Duration::from_millis(1500));
@@ -461,8 +481,8 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         println!("card cannot overpay");
         on_ui(&ui, |a| {
             let p = a.global::<Payment>();
-            p.invoke_pick_method(CARD.into());
-            for k in OVERPAY_KEYS.iter().copied() {
+            p.invoke_pick_method(card().into());
+            for k in overpay_keys().iter().copied() {
                 p.invoke_key(k.into());
             }
         });
@@ -492,11 +512,11 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
             on_ui(&ui, |a| (a.global::<Payment>().get_total().to_string(), a.global::<Payment>().get_percent_amount().to_string()));
         println!("  10 %: {before} → {after} ({cut})");
         shot(&ui, &dir, "09c-pay-discount");
-        println!("cash {} with change", CASH_KEYS.concat());
+        println!("cash {} with change", cash_keys().concat());
         on_ui(&ui, |a| {
             let p = a.global::<Payment>();
             p.invoke_pick_method("CASH".into());
-            for k in CASH_KEYS.iter().copied() {
+            for k in cash_keys().iter().copied() {
                 p.invoke_key(k.into());
             }
         });
@@ -544,14 +564,14 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
             on_ui(&ui, |a| {
                 let p = a.global::<Payment>();
                 p.invoke_pick_method("CASH".into());
-                for k in CASH_KEYS.iter().copied() {
+                for k in cash_keys().iter().copied() {
                     p.invoke_key(k.into());
                 }
             });
             shot(&ui, &dir, &format!("10{}-split-{}", if mode == 1 { "b" } else { "c" }, if mode == 1 { "even" } else { "dishes" }));
             on_ui(&ui, |a| a.global::<Payment>().invoke_guest_paid());
             // Guest 2: by card, exactly the share.
-            on_ui(&ui, |a| a.global::<Payment>().invoke_pick_method(CARD.into()));
+            on_ui(&ui, |a| a.global::<Payment>().invoke_pick_method(card().into()));
             on_ui(&ui, |a| a.global::<Payment>().invoke_guest_paid());
             let (all, change, err): (bool, String, String) = on_ui(&ui, |a| {
                 let p = a.global::<Payment>();
@@ -575,7 +595,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
             a.global::<OrderState>().invoke_pick_order_type(2);
             a.global::<OrderState>().invoke_open_details();
             let d = a.global::<Details>();
-            d.set_phone(TYPED_PHONE.into());
+            d.set_phone(typed_phone().into());
             d.set_address("Chilonzor 9-kvartal, 12-uy, 45-xonadon".into());
             d.set_name("Aziz".into());
             d.invoke_save();
@@ -595,8 +615,8 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
             a.global::<OrderState>().invoke_pick_order_type(2);
             a.global::<OrderState>().invoke_open_details();
             let d = a.global::<Details>();
-            d.set_phone(TYPED_PHONE.into());
-            d.invoke_phone_edited(TYPED_PHONE.into());
+            d.set_phone(typed_phone().into());
+            d.invoke_phone_edited(typed_phone().into());
         });
         wait_for(&ui, "the customer lookup", 10, |a| !a.global::<Details>().get_found_note().is_empty());
         let (name, note, addresses): (String, String, Vec<String>) = on_ui(&ui, |a| {
@@ -609,7 +629,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         on_ui(&ui, |a| a.global::<Details>().invoke_close());
         on_ui(&ui, |a| a.global::<OrderState>().invoke_clear());
 
-        if crate::brand::LOYALTY {
+        if crate::brand::smart_coin() {
             println!("the member sheet: typed phone");
             on_ui(&ui, |a| a.global::<OrderState>().invoke_member_type_code());
             for k in ["9", "0", "1", "2", "3", "4", "5", "6", "7"] {
@@ -765,7 +785,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         on_ui(&ui, |a| {
             let v = a.global::<ShiftView>();
             v.invoke_expense_ask();
-            for k in EXPENSE_KEYS.iter().copied() {
+            for k in expense_keys().iter().copied() {
                 v.invoke_expense_key(k.into());
             }
             v.invoke_expense_pick(0);
@@ -845,7 +865,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
             on_ui(&ui, |a| a.global::<ShiftView>().invoke_close_next());
             on_ui(&ui, |a| {
                 let v = a.global::<ShiftView>();
-                for k in COUNT_KEYS.iter().copied() {
+                for k in count_keys().iter().copied() {
                     v.invoke_count_key(k.into());
                 }
             });
@@ -861,7 +881,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
                 on_ui(&ui, |a| a.global::<ShiftView>().invoke_count_again());
                 on_ui(&ui, |a| {
                     let v = a.global::<ShiftView>();
-                    for k in COUNT_KEYS.iter().copied() {
+                    for k in count_keys().iter().copied() {
                         v.invoke_count_key(k.into());
                     }
                 });
@@ -1055,6 +1075,7 @@ pub fn run_server(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::
     settings.update_url.clear();
     i18n::set_language(&settings.language);
     let ui = AppWindow::new()?;
+    crate::brand::dress_app(&ui);
     i18n::select_ui_language(&settings.language);
     crate::snapshot::set_screen(&window, size, scale);
     ui.global::<Nav>().set_screen(Screen::Staff);

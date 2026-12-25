@@ -14,23 +14,31 @@ import { Login, Session, Display, Prefs, Splash } from "../state.slint";
 import { Pressable } from "../components/basics.slint";
 
 export global Brand {
-    out property <string> kit: "shehir";
+    in-out property <string> kit: "shehir";
     // Şehir Cafe has no loyalty programme: no Smart Coin anywhere.
-    out property <bool> loyalty: false;
-    out property <bool> splash: true;
-    out property <bool> mirror-cover: true;
-    out property <bool> gate-logo: true;
-    out property <bool> status-mark: true;
+    in-out property <bool> loyalty: false;
+    in-out property <bool> splash: true;
+    in-out property <bool> mirror-cover: true;
+    in-out property <bool> gate-logo: true;
+    in-out property <bool> status-mark: true;
     // The recorded voice is for the customers at the board; the kitchen has a bell.
-    out property <bool> ready-voice: true;
-    out property <image> app-icon: @image-url("../../assets/brand/shehir/app-icon.png");
-    out property <string> window-title: "Şehir Cafe";
+    in-out property <bool> ready-voice: true;
+    in-out property <image> app-icon: @image-url("../../assets/brand/shehir/app-icon.png");
+    in-out property <string> window-title: "Şehir Cafe";
     // The money word after an amount, and the phone field's example (Uzbekistan).
-    out property <string> currency: @tr("sum");
-    out property <string> phone-hint: "90 123 45 67";
-    out property <string> cash-hint: "50 000, 100 000, 200 000";
+    in-out property <string> currency: @tr("sum");
+    in-out property <string> phone-hint: "90 123 45 67";
+    in-out property <string> cash-hint: "50 000, 100 000, 200 000";
     // The shift's count speaks of Uzcard, Humo and Payme.
-    out property <bool> payme: true;
+    in-out property <bool> payme: true;
+    // The money word goes before the amount ("$7,50", "Fr. 7,50"); a brand
+    // pack may say so.
+    in-out property <bool> currency-before: false;
+    in-out property <string> currency-gap: "";
+    // An amount with the money word, where the money puts it.
+    public pure function money(amount: string) -> string {
+        return currency-before ? currency + currency-gap + amount : amount + " " + currency;
+    }
 }
 
 // Their colours, from the artboards.
@@ -641,15 +649,15 @@ export component MirrorCover inherits Rectangle {
 
 // Their green and gold on the hall board.
 export global Board {
-    out property <color> brand: #00493B;
-    out property <color> brand-light: #0A5E4C;
-    out property <color> ready-bg: #FBF6EA;
-    out property <color> ready: #00493B;
-    out property <color> ready-dark: #00362C;
-    out property <color> header: #ffffff;
-    out property <color> number: #00493B;
+    in-out property <color> brand: #00493B;
+    in-out property <color> brand-light: #0A5E4C;
+    in-out property <color> ready-bg: #FBF6EA;
+    in-out property <color> ready: #00493B;
+    in-out property <color> ready-dark: #00362C;
+    in-out property <color> header: #ffffff;
+    in-out property <color> number: #00493B;
     // A ready number wears a gold ring.
-    out property <color> ready-ring: #E2AE4C;
+    in-out property <color> ready-ring: #E2AE4C;
 }
 
 // Their wordmark and tagline across the top.
