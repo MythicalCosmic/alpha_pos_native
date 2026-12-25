@@ -259,27 +259,6 @@ fn packs_that_cannot_be_read_are_refused_whole() {
     assert!(inspect(&f.0.join("nowhere")).is_err());
 }
 
-#[test]
-fn an_install_code_pack_replaces_the_old_one_whole() {
-    let f = Folder::new("install");
-    let dir = f.0.join("brand");
-    let archive = |name: &str| {
-        let json = DEMO.replace("Demo Kafe", name);
-        super::zip::tests::zip(&[("brand.json", json.as_bytes()), ("mark.png", &png(512, 512, [31, 122, 140, 255]))], true)
-    };
-    let info = install_into(&archive("First"), &dir).unwrap();
-    assert_eq!((info.id.as_str(), info.version), ("demo-kafe", 2));
-    assert_eq!(inspect(&dir).unwrap().name, "First");
-    install_into(&archive("Second"), &dir).unwrap();
-    assert_eq!(inspect(&dir).unwrap().name, "Second");
-    assert_eq!(inspect(&f.0.join("brand.old")).unwrap().name, "First", "the pack before is kept aside");
-    // A pack that does not read never replaces the one there.
-    let broken = super::zip::tests::zip(&[("brand.json", b"{ broken")], true);
-    assert!(install_into(&broken, &dir).is_err());
-    assert_eq!(inspect(&dir).unwrap().name, "Second");
-    assert!(install_into(b"not a zip", &dir).is_err());
-}
-
 // --- Settings moving between brands -----------------------------------------------
 
 fn demo_record() -> Record {

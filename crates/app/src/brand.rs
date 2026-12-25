@@ -39,7 +39,7 @@ mod picture;
 mod region;
 mod zip;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -695,44 +695,8 @@ pub fn clean_foreign(s: &mut crate::config::Settings) {
 /// Reads and checks a pack without using it: the brand it makes and what
 /// was wrong.
 #[cfg(test)]
-pub fn inspect(path: &Path) -> Result<Brand, String> {
+pub fn inspect(path: &std::path::Path) -> Result<Brand, String> {
     pack::open(path).map(Brand::from_pack)
-}
-
-/// Puts a pack (a .alphabrand archive, as an install code brings it,
-/// ONE_APP.md) where the till looks for it, once it is known to read; the
-/// till wears it from its next start. The pack there before is kept as
-/// `brand.old`, and a half-written folder never replaces a whole one.
-#[allow(dead_code)] // the install-code flow calls it
-pub fn install(archive: &[u8]) -> Result<PackInfo, String> {
-    install_into(archive, &installed_dir())
-}
-
-fn install_into(archive: &[u8], dir: &Path) -> Result<PackInfo, String> {
-    let files = pack::archive_files(archive)?;
-    let brand = Brand::from_pack(pack::check(files.clone(), "from the install code")?);
-    let parent = dir.parent().ok_or("no settings folder")?.to_path_buf();
-    let fresh = parent.join("brand.new");
-    let old = parent.join("brand.old");
-    let write = || -> std::io::Result<()> {
-        let _ = std::fs::remove_dir_all(&fresh);
-        std::fs::create_dir_all(&fresh)?;
-        for (name, bytes) in &files {
-            std::fs::write(fresh.join(name), bytes)?;
-        }
-        let _ = std::fs::remove_dir_all(&old);
-        if dir.exists() {
-            std::fs::rename(&dir, &old)?;
-        }
-        std::fs::rename(&fresh, &dir)
-    };
-    write().map_err(|e| format!("the brand pack could not be written to {} ({e})", dir.display()))?;
-    let info = brand.pack.clone().ok_or("no pack")?;
-    log::info!("brand pack {} v{} installed in {} ({} problems): used from the next start", info.id, info.version, dir.display(), brand.problems.len());
-    for problem in &brand.problems {
-        log::warn!("{problem}");
-    }
-    Ok(PackInfo { path: dir.display().to_string(), ..info })
 }
 
 #[cfg(test)]
