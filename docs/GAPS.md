@@ -38,7 +38,7 @@ merged list of what was missing or weaker. `[x]` = fixed and checked.
 - [ ] First start takes over Smart POS's settings on that PC; settings export and import. (Done: a damaged settings file is kept as `.bak`.)
 - [x] Operator phones stay on after switching from Smart POS.
 - [ ] Telegram: token encrypted with Windows (DPAPI); confirm switch-off and unlink; copy the link, show when it expires; no double answers after a restart; safe CSV cells.
-- [ ] Connect screen: find the till on the network; a status check before anyone signs in.
+- [x] Connect screen: find the till on the network (UDP 8768, also in the first-run wizard and Till connection); a main till shows its server's start-up, with Details, before anyone signs in.
 - [ ] An "Internet" chip when the internet is down.
 - [x] The staff list reloads after sign-out.
 - [x] Hall board: a welcome screen while nobody is signed in; every newly ready number gets its moment.
