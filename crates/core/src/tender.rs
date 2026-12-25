@@ -25,6 +25,10 @@ pub struct Checkout {
     pub method: String,
     /// What the cashier typed; `None` shows (and pays) what is left.
     pub entry: Option<Money>,
+    /// The shown amount is finished (a quick amount, or a covering amount kept
+    /// through a method switch): the next digit starts a new one instead of
+    /// being added to it ("9 000", Cash, "500" is 500, never 9 000 500).
+    fresh: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -63,7 +67,7 @@ pub fn percent_text(x100: u32) -> String {
 
 impl Checkout {
     pub fn new(total: Money, method: &str) -> Checkout {
-        Checkout { total, lines: Vec::new(), method: method.to_string(), entry: None }
+        Checkout { total, lines: Vec::new(), method: method.to_string(), entry: None, fresh: false }
     }
 
     /// A discount changed the bill: start over on the new total.
@@ -125,12 +129,16 @@ impl Checkout {
     pub fn pick(&mut self, method: &str) {
         self.method = method.to_string();
         self.entry = None;
+        self.fresh = false;
     }
 
-    /// The keypad: digits, "000" and "back". The first key after a reset
-    /// replaces the shown amount, like a calculator.
+    /// The keypad: digits, "000" and "back". The first key after a reset, a
+    /// quick amount or a method switch replaces the shown amount, like a
+    /// calculator; "back" always edits what is shown.
     pub fn key(&mut self, key: &str) {
-        let sum = self.entry.map_or(0, |m| m.tiyin() / 100);
+        let starts_new = self.fresh && key != "back";
+        self.fresh = false;
+        let sum = if starts_new { 0 } else { self.entry.map_or(0, |m| m.tiyin() / 100) };
         let next = match key {
             "back" => sum / 10,
             "000" => sum.saturating_mul(1_000),
@@ -209,8 +217,10 @@ impl Checkout {
         out.into_iter().map(Money).collect()
     }
 
+    /// A quick amount: shown as it is; the next digit starts a new amount.
     pub fn set_entry(&mut self, amount: Money) {
         self.entry = Some(amount);
+        self.fresh = true;
     }
 
     /// A method tapped, as on Smart POS's calculator: a typed amount smaller
@@ -227,7 +237,10 @@ impl Checkout {
                 self.method = method.to_string();
                 self.entry = None;
             }
-            Some(amount) if amount > Money::ZERO => self.method = method.to_string(),
+            Some(amount) if amount > Money::ZERO => {
+                self.method = method.to_string();
+                self.fresh = true;
+            }
             _ => self.pick(method),
         }
     }
@@ -283,6 +296,56 @@ mod tap_tests {
         c.set_entry(sum(60_000));
         c.tap("UZCARD");
         assert_eq!(c.problem(), Some(Problem::CardOverpay));
+    }
+
+    fn typed(c: &mut Checkout, keys: &[&str]) {
+        for k in keys {
+            c.key(k);
+        }
+    }
+
+    #[test]
+    fn typing_after_a_method_switch_starts_a_new_amount() {
+        // Sultan Tandir, 2026-12-23: 9 000 typed, the cashier switched the
+        // method, typed 500 and the till sent a 9 000 500 cash tender.
+        let mut c = Checkout::new(sum(9_000), "CARD");
+        typed(&mut c, &["9", "000"]);
+        c.tap(CASH);
+        assert_eq!((c.method.as_str(), c.current()), (CASH, sum(9_000)), "the covering amount stays for the change");
+        typed(&mut c, &["5", "0", "0"]);
+        assert_eq!(c.current(), sum(500));
+        assert_eq!(c.problem(), Some(Problem::Short(sum(8_500))));
+        typed(&mut c, &["0", "0"]);
+        assert_eq!(c.current(), sum(50_000), "after the first digit the keys add up again");
+        assert_eq!(c.change(), sum(41_000));
+    }
+
+    #[test]
+    fn a_quick_amount_then_typing_starts_a_new_amount() {
+        let mut c = Checkout::new(sum(37_000), CASH);
+        c.set_entry(sum(50_000));
+        typed(&mut c, &["1", "000", "000"]);
+        assert_eq!(c.current(), sum(1_000_000));
+    }
+
+    #[test]
+    fn back_after_a_switch_edits_the_shown_amount() {
+        let mut c = Checkout::new(sum(9_000), "CARD");
+        typed(&mut c, &["9", "000"]);
+        c.tap(CASH);
+        c.key("back");
+        assert_eq!(c.current(), sum(900));
+        c.key("5");
+        assert_eq!(c.current(), sum(9_005), "once edited, digits are added as usual");
+    }
+
+    #[test]
+    fn a_new_method_without_an_amount_still_takes_what_is_left() {
+        let mut c = Checkout::new(sum(12_000), CASH);
+        c.tap("HUMO");
+        assert_eq!((c.method.as_str(), c.current()), ("HUMO", sum(12_000)));
+        typed(&mut c, &["1", "2", "000"]);
+        assert_eq!(c.current(), sum(12_000));
     }
 }
 
