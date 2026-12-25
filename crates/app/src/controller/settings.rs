@@ -31,7 +31,12 @@ pub(super) fn bind(app: &Rc<App>, ui: &AppWindow) {
     let p = ui.global::<Prefs>();
     p.set_version(format!("v{}", env!("CARGO_PKG_VERSION")).into());
     p.set_config_path(config::path().display().to_string().into());
-    on!(app, p, on_pick_section, |app, i| app.ui().global::<Prefs>().set_section(i));
+    on!(app, p, on_pick_section, |app, i| {
+        app.ui().global::<Prefs>().set_section(i);
+        if i >= super::server::FIRST {
+            app.server_opened(i);
+        }
+    });
     on!(app, p, on_pick_look, |app, key| app.change(|s| s.look = key.to_string()));
     on!(app, p, on_pick_accent, |app, i| app.change(|s| {
         s.accent = usize::try_from(i).ok().and_then(|i| ACCENTS.get(i)).map(|c| theme::rgb_text(*c)).unwrap_or_default();
@@ -310,7 +315,7 @@ impl App {
 
     /// Checks a new till address first; only a till that answers replaces
     /// the current one (and then the cashier signs in again there).
-    fn change_server(self: &Rc<Self>, text: &str) {
+    pub(super) fn change_server(self: &Rc<Self>, text: &str) {
         let ui = self.ui();
         let p = ui.global::<Prefs>();
         let Some(server) = Settings::normalize_server(text) else {
@@ -335,7 +340,12 @@ impl App {
                 match res {
                     Ok((server, till)) => {
                         let moved = server != app.settings.borrow().server;
-                        app.change(|s| s.server = server.clone());
+                        // An address on another PC makes this one a terminal.
+                        app.change(|s| {
+                            s.server = server.clone();
+                            s.server_role = config::role_of(&server).into();
+                        });
+                        app.render_role();
                         p.set_server_state("ok".into());
                         p.set_server_note(tr("Kassa serveri javob berdi", "Сервер кассы отвечает", "The till server answers"));
                         if moved {

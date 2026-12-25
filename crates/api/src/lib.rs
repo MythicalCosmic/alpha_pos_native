@@ -1,7 +1,13 @@
 //! The till's HTTP API (the local Alpha POS backend on the LAN), as plain
 //! blocking calls. Call it from worker threads, never from the UI thread.
 //! Contract: docs/research/till-api-map.md.
+//!
+//! On the main till the same crate also talks to the till server's control
+//! API (`control`, Settings → Server) and finds the main till on the network
+//! (`discovery`, for terminals).
 
+pub mod control;
+pub mod discovery;
 pub mod live;
 
 use std::sync::RwLock;
@@ -666,6 +672,18 @@ pub fn fetch_bytes(url: &str, timeout: Duration) -> Result<Vec<u8>> {
         return Err(ApiError::Network(format!("HTTP {}", resp.status().as_u16())));
     }
     resp.body_mut().with_config().limit(4 * 1024 * 1024).read_to_vec().map_err(|e| ApiError::Network(e.to_string()))
+}
+
+/// Fetches a file of at most `limit` bytes whole (a brand pack that comes
+/// with an install code).
+pub fn fetch_file(url: &str, timeout: Duration, limit: u64) -> Result<Vec<u8>> {
+    let agent: ureq::Agent =
+        ureq::Agent::config_builder().timeout_global(Some(timeout)).user_agent(format!("AlphaPOS-Kassa/{}", env!("CARGO_PKG_VERSION"))).build().into();
+    let mut resp = agent.get(url).call().map_err(|e| ApiError::Network(e.to_string()))?;
+    if !resp.status().is_success() {
+        return Err(ApiError::Network(format!("HTTP {}", resp.status().as_u16())));
+    }
+    resp.body_mut().with_config().limit(limit).read_to_vec().map_err(|e| ApiError::Network(e.to_string()))
 }
 
 static SMART_COIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);

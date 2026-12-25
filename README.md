@@ -168,7 +168,70 @@ The installer is per user (no admin rights) and puts the app in
 `%LOCALAPPDATA%\Programs\Alpha POS`. It accepts these flags:
 - `/S`: silent install;
 - `/S --launch`: install, then start Alpha POS (used by self-update);
+- `/S --main` or `/S --terminal`: with a branded installer that carries the
+  till server, whether to install it (default: `install.json`'s role, else
+  main when the server is already on the PC);
 - `--uninstall [/S]`: removes the app but keeps the settings.
+
+### Branded installers, no compiling
+
+One universal setup serves every restaurant; what makes it theirs is data
+appended after the exe (BRAND_PACK.md §3): a brand pack (`brand/`), the till
+server's installer (`engine/AlphaPOS-Server-Setup.exe`, for a main till) and
+presets (`install.json`: role, install code, server address). The control
+center builds these; on a PC:
+
+```sh
+python3 tools/pack-overlay.py dist/windows/AlphaPOS-Setup-1.0.26.exe \
+    --brand my-cafe/ --engine AlphaPOS-Server-Setup.exe --role main \
+    -o dist/windows/MyCafe-Setup-1.0.26.exe
+```
+
+Such a setup shows the brand's name, colours and mark, asks «Main till or
+terminal?» (unless `install.json` says), installs the till server silently
+first on a main till (progress shown; a failure says why and offers «Try
+again» or «Install the till only»), puts the brand pack in the till's brand
+folder, names the shortcut and the Installed-apps entry after the brand with
+its icon, and removes the server's own old «Alpha POS» desktop shortcut. An
+upgrade by the universal setup keeps the brand's shortcut name and icon
+(`setup.json` in the install folder). Without an overlay nothing changes.
+`AlphaPOS-Setup.exe --snapshot out.png --overlay <branded exe>` renders a
+branded setup's screens on Linux.
+
+## One app: the till runs the till server
+
+Staff open one program, the till. On a **main till** (the PC that keeps the
+restaurant's orders) the till server, «Alpha POS» (`AlphaPOS.exe`, Django and
+PostgreSQL), is an invisible engine the till looks after:
+
+- at start the till starts it headless if it is not running (detached, no
+  window: closing the till leaves it running, and it also starts with
+  Windows), then shows a calm start-up screen with the server's phase from
+  `%LOCALAPPDATA%\AlphaPOS\engine.json` («Starting the database…», «Updating
+  the database…», «Starting the server…») until the POS server answers, then
+  the sign-in; a failed start shows why, «Try again», «Details» (the server's
+  last log lines) and «Till address», never a dead end;
+- afterwards it starts the server again if it stopped by itself (not when a
+  manager stopped it), and covers a restart or an update the same calm way;
+- **Settings → Server control** (managers and admins) is the old server
+  window as touch screens over its control API (`127.0.0.1:<control_port>`,
+  token `%LOCALAPPDATA%\AlphaPOS\.control_token`): Status, Cloud sync,
+  Licence, Backups, Updates (the till's and the server's), Support, Logs
+  (copied to the desktop or a USB stick), Fiscal, Owner audit bot and
+  Advanced. Restoring a backup, stopping the server, emptying the database,
+  deleting everything and deactivating the licence ask for a typed word and
+  the manager's own PIN.
+
+A **terminal** talks to the main till over the network; it finds it with a
+UDP probe (`ALPHAPOS?` on port 8768) or takes a typed address.
+
+A fresh install starts with a **first-run wizard**: main till or terminal; a
+main till then takes an install code from the control center (the server
+redeems it: cloud sync, licence, region, and the restaurant's brand pack) or
+is set up by hand; a terminal picks the main till found on the network. The
+installer's presets (`install.json`) answer what they can. Tills set up
+before this keep working as they were (a server address on this PC = main
+till, any other = terminal).
 
 ## Screen size
 
@@ -200,7 +263,16 @@ Before and after, at 1920 × 1080 with 125 % and 100 % scaling:
     for a PC with no till (demo data in memory; every PIN is 1234):
     `python tools/fake-till.py 18100`, then
     `ALPHA_POS_SERVER=http://127.0.0.1:18100`.
-- Both take `--size 1920x1080` (screen pixels) and `--scale 1.25` (the
+- `tools/drive-server.sh [dir] [--size … --scale …]` drives the first-run
+  wizard, a main till's start-up and every Settings → Server control section
+  (`alpha-pos --drive-server`), then a terminal finding that main till, with
+  no real till server: `tools/fake-engine.py` stands in for it (control API,
+  `engine.json` and its phases, the token, log files, the LAN probe) and runs
+  `tools/fake-till.py` as its POS server. Screenshots: `docs/shots/one-app/`.
+  By hand: `ALPHA_POS_ENGINE_DATA=/tmp/eng ALPHA_POS_ENGINE_EXE=$PWD/tools/fake-engine.py
+  ALPHA_POS_ROLE=ask ./target/debug/alpha-pos` (the till starts the fake
+  engine itself; `FAKE_ENGINE_FAIL=migrating` fails its first start once).
+- All take `--size 1920x1080` (screen pixels) and `--scale 1.25` (the
   Windows display scaling), so a shot shows exactly what that screen shows.
 
 ## Settings

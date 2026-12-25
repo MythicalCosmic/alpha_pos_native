@@ -53,12 +53,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
+name = "alpha-pos-pack"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "miniz_oxide 0.8.9",
+ "serde_json",
+]
+
+[[package]]
 name = "alpha-pos-setup"
 version = "0.1.0"
 dependencies = [
+ "alpha-pos-pack",
  "png",
  "ruzstd",
  "self-replace",
+ "serde_json",
  "slint",
  "slint-build",
  "windows",

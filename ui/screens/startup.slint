@@ -1,0 +1,551 @@
+// A main till's start-up while its till server boots, and the first-run
+// wizard (main till or terminal). Both sit over the whole window with the
+// brand panel of the sign-in on the left, so the till looks the same from
+// the first second to the sign-in.
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Keyboard } from "../state.slint";
+import { Engine, Wizard, FoundTill, LogLine, PlanRow } from "../engine.slint";
+import { Button, ButtonKind, Pressable } from "../components/basics.slint";
+import { LoginBrandPanel } from "@brand";
+
+// A thin bar that moves while something runs (still when animations are off).
+export component BusyBar inherits Rectangle {
+    in property <bool> running: true;
+    height: 6px;
+    border-radius: 3px;
+    background: Theme.sunken;
+    clip: true;
+    property <float> t: Theme.motion > 0 && root.running ? mod(animation-tick() / 1.6s, 1) : 0.35;
+    Rectangle {
+        x: (root.width + self.width) * root.t - self.width;
+        width: root.width * 0.3;
+        height: parent.height;
+        border-radius: 3px;
+        background: Theme.accent;
+    }
+}
+
+// One step of the start-up: done, now, or still to come.
+component StepRow inherits HorizontalLayout {
+    in property <string> label;
+    // 0 to come, 1 now, 2 done
+    in property <int> stage;
+    in property <bool> failed;
+    spacing: 14px;
+    height: 46px * Theme.density;
+    Rectangle {
+        width: 34px * Theme.density;
+        height: self.width;
+        y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.failed ? Theme.danger-soft : root.stage == 2 ? Theme.success-soft : root.stage == 1 ? Theme.accent-soft : Theme.sunken;
+        if root.failed: Image { source: Icons.x; colorize: Theme.danger; width: 18px * Theme.density; height: self.width; }
+        if !root.failed && root.stage == 2: Image { source: Icons.check; colorize: Theme.success; width: 18px * Theme.density; height: self.width; }
+        if !root.failed && root.stage == 1: Rectangle {
+            width: 12px * Theme.density;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Theme.accent;
+            opacity: Theme.motion > 0 ? 0.45 + 0.55 * abs(sin(animation-tick() / 1.2s * 180deg)) : 1;
+        }
+        if !root.failed && root.stage == 0: Rectangle { width: 10px * Theme.density; height: self.width; border-radius: self.width / 2; background: Theme.line-strong; }
+    }
+    Text {
+        vertical-alignment: center;
+        text: root.label;
+        color: root.failed ? Theme.danger : root.stage == 0 ? Theme.text-3 : Theme.text;
+        font-size: Theme.fs-title + 1px;
+        font-weight: root.stage == 1 ? 750 : 600;
+    }
+}
+
+// The server's last log lines (Details).
+component LogList inherits Rectangle {
+    in property <[LogLine]> lines;
+    in property <string> note;
+    border-radius: Theme.radius-l;
+    background: Theme.sunken;
+    clip: true;
+    Flickable {
+        x: 0px;
+        width: parent.width;
+        height: parent.height;
+        content-height: list.preferred-height;
+        // The newest lines are at the bottom: start there.
+        content-y: min(0px, self.height - list.preferred-height);
+        list := VerticalLayout {
+            padding: 12px;
+            spacing: 4px;
+            if root.note != "": Text { text: root.note; color: Theme.text-3; font-size: Theme.fs-small; wrap: word-wrap; }
+            for l in root.lines: Text {
+                text: (l.time != "" ? l.time + "  " : "") + l.full;
+                color: l.kind == "error" ? Theme.danger : l.kind == "warning" ? Theme.warning : Theme.text-2;
+                font-size: Theme.fs-caption + 0.5px;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// The start-up screen of a main till.
+export component StartupScreen inherits Rectangle {
+    background: Theme.canvas;
+    TouchArea { }
+    HorizontalLayout {
+        LoginBrandPanel {
+            horizontal-stretch: 37;
+            min-width: 300px * Theme.density;
+            max-width: 460px * Theme.density;
+        }
+        VerticalLayout {
+            horizontal-stretch: 63;
+            padding: 40px * Theme.density;
+            padding-bottom: 28px * Theme.density;
+            spacing: 16px * Theme.density;
+            Text { text: Engine.title; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; wrap: word-wrap; }
+            if Engine.detail != "": Text { text: Engine.detail; color: Theme.text-2; font-size: Theme.fs-body + 1px; wrap: word-wrap; }
+            VerticalLayout {
+                vertical-stretch: 0;
+                padding-top: 10px * Theme.density;
+                spacing: 6px * Theme.density;
+                StepRow {
+                    label: @tr("Starting the database");
+                    stage: Engine.step > 1 ? 2 : (Engine.step == 1 ? 1 : 0);
+                    failed: Engine.failed && Engine.step <= 1;
+                }
+                StepRow {
+                    label: @tr("Updating the database");
+                    stage: Engine.step > 2 ? 2 : (Engine.step == 2 ? 1 : 0);
+                    failed: Engine.failed && Engine.step == 2;
+                }
+                StepRow {
+                    label: @tr("Starting the server");
+                    stage: Engine.step > 3 ? 2 : (Engine.step == 3 ? 1 : 0);
+                    failed: Engine.failed && Engine.step >= 3;
+                }
+            }
+            if !Engine.failed: HorizontalLayout {
+                vertical-stretch: 0;
+                spacing: 14px;
+                BusyBar { width: 260px * Theme.density; y: (parent.height - self.height) / 2; }
+                Text { text: Engine.elapsed; color: Theme.text-3; font-size: Theme.fs-body; vertical-alignment: center; }
+            }
+            if Engine.failed: Rectangle {
+                border-radius: Theme.radius-l;
+                background: Theme.danger-soft;
+                height: problem.preferred-height + 28px;
+                problem := Text {
+                    x: 16px;
+                    width: parent.width - 32px;
+                    text: Engine.problem;
+                    color: Theme.danger;
+                    font-size: Theme.fs-body;
+                    font-weight: 650;
+                    wrap: word-wrap;
+                }
+            }
+            if Engine.failed: HorizontalLayout {
+                vertical-stretch: 0;
+                spacing: 12px;
+                alignment: start;
+                Button {
+                    text: @tr("Try again");
+                    icon: Icons.refresh-cw;
+                    kind: ButtonKind.primary;
+                    h: Theme.control-h-l;
+                    font-size: Theme.fs-title;
+                    clicked => { Engine.retry(); }
+                }
+                Button {
+                    text: Engine.details-open ? @tr("Hide details") : @tr("Details");
+                    icon: Icons.scroll-text;
+                    h: Theme.control-h-l;
+                    clicked => {
+                        if (Engine.details-open) {
+                            Engine.hide-details();
+                        } else {
+                            Engine.show-details();
+                        }
+                    }
+                }
+                Button {
+                    text: @tr("Till address");
+                    icon: Icons.settings;
+                    kind: ButtonKind.ghost;
+                    h: Theme.control-h-l;
+                    clicked => { Engine.other-address(); }
+                }
+            }
+            if Engine.details-open: LogList {
+                vertical-stretch: 1;
+                min-height: 120px;
+                lines: Engine.details;
+                note: Engine.details-note;
+            }
+            if !Engine.details-open: Rectangle { vertical-stretch: 1; }
+            if !Engine.failed: Text {
+                text: Engine.restarting ? @tr("The till server is restarting. Orders are safe; the till carries on by itself.") : @tr("After the computer starts this takes up to a minute. The till opens by itself.");
+                color: Theme.text-3;
+                font-size: Theme.fs-small;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// --- First-run wizard ---------------------------------------------------------------
+
+// A big choice: an icon, a title and what it means.
+component Choice inherits Pressable {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> text;
+    border-radius: Theme.radius-xl;
+    background: self.pressed ? Theme.accent-soft : Theme.surface;
+    border-width: self.pressed ? 2px : 1px;
+    border-color: self.pressed ? Theme.accent : (self.hovered ? Theme.line-strong : Theme.line);
+    animate background, border-color { duration: Theme.quick; }
+    min-height: 120px * Theme.density;
+    HorizontalLayout {
+        padding: 22px * Theme.density;
+        spacing: 18px * Theme.density;
+        Rectangle {
+            width: 64px * Theme.density;
+            height: self.width;
+            y: (parent.height - self.height) / 2;
+            border-radius: 20px * Theme.density;
+            background: Theme.accent-soft;
+            Image { source: root.icon; colorize: Theme.accent-text; width: 32px * Theme.density; height: self.width; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 6px;
+            Text { text: root.title; color: Theme.text; font-size: Theme.fs-headline; font-weight: 800; wrap: word-wrap; }
+            Text { text: root.text; color: Theme.text-2; font-size: Theme.fs-body; wrap: word-wrap; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Image { source: Icons.chevron-right; colorize: Theme.text-3; width: 24px * Theme.density; height: self.width; }
+        }
+    }
+}
+
+// A big text field for the wizard (the install code, an address).
+component BigField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> code: false;
+    callback accepted(string);
+    height: 64px * Theme.density;
+    border-radius: Theme.radius-l;
+    background: Theme.surface;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line-strong;
+    if input.text == "": Text {
+        x: 20px;
+        width: parent.width - 40px;
+        text: root.placeholder;
+        color: Theme.text-3;
+        font-size: root.code ? Theme.fs-headline + 4px : Theme.fs-title + 1px;
+        horizontal-alignment: root.code ? center : left;
+        vertical-alignment: center;
+    }
+    input := TextInput {
+        x: 20px;
+        width: parent.width - 40px;
+        changed has-focus => {
+            Keyboard.focused = self.has-focus;
+            if (self.has-focus) {
+                Keyboard.hidden = false;
+                Keyboard.field-bottom = self.absolute-position.y + self.height;
+            }
+        }
+        text <=> root.text;
+        color: Theme.text;
+        font-size: root.code ? Theme.fs-headline + 4px : Theme.fs-title + 1px;
+        font-weight: root.code ? 750 : 500;
+        letter-spacing: root.code ? 3px : 0px;
+        horizontal-alignment: root.code ? center : left;
+        single-line: true;
+        vertical-alignment: center;
+        accepted => { root.accepted(self.text); }
+    }
+}
+
+component FoundRow inherits Pressable {
+    in property <FoundTill> till;
+    height: 76px * Theme.density;
+    border-radius: Theme.radius-l;
+    background: self.pressed ? Theme.accent-soft : Theme.surface;
+    border-width: 1px;
+    border-color: self.pressed ? Theme.accent : Theme.line;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 16px;
+        Rectangle {
+            width: 44px * Theme.density;
+            height: self.width;
+            y: (parent.height - self.height) / 2;
+            border-radius: self.width / 2;
+            background: Theme.success-soft;
+            Image { source: Icons.server; colorize: Theme.success; width: 22px * Theme.density; height: self.width; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.till.name != "" ? root.till.name : root.till.address; color: Theme.text; font-size: Theme.fs-title; font-weight: 750; overflow: elide; }
+            Text { text: root.till.address + (root.till.version != "" ? "  ·  v" + root.till.version : ""); color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Image { source: Icons.chevron-right; colorize: Theme.text-3; width: 22px * Theme.density; height: self.width; }
+        }
+    }
+}
+
+export component SetupWizard inherits Rectangle {
+    background: Theme.canvas;
+    TouchArea { }
+    HorizontalLayout {
+        LoginBrandPanel {
+            horizontal-stretch: 37;
+            min-width: 300px * Theme.density;
+            max-width: 460px * Theme.density;
+        }
+        VerticalLayout {
+            horizontal-stretch: 63;
+            padding: 40px * Theme.density;
+            // The field being typed in stays above the on-screen keyboard.
+            padding-bottom: Keyboard.up ? Keyboard.height + 16px : 28px * Theme.density;
+            spacing: 16px * Theme.density;
+
+            // 0: main till or terminal.
+            if Wizard.step == 0: VerticalLayout {
+                spacing: 16px * Theme.density;
+                Text { text: @tr("Set up this till"); color: Theme.text; font-size: Theme.fs-display; font-weight: 800; wrap: word-wrap; }
+                Text { text: @tr("How does this computer work in the restaurant?"); color: Theme.text-2; font-size: Theme.fs-body + 1px; wrap: word-wrap; }
+                Rectangle { height: 8px; }
+                Choice {
+                    icon: Icons.server;
+                    title: @tr("Main till");
+                    text: @tr("This computer keeps the orders: the till server runs here. Other tills and the waiters' phones connect to it.");
+                    clicked => { Wizard.pick-main(); }
+                }
+                Choice {
+                    icon: Icons.monitor-smartphone;
+                    title: @tr("Terminal");
+                    text: @tr("Another till in this restaurant keeps the orders. This one connects to it over the network.");
+                    clicked => { Wizard.pick-terminal(); }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+
+            // 1: the install code (main till).
+            if Wizard.step == 1: VerticalLayout {
+                spacing: 16px * Theme.density;
+                Text { text: @tr("Connect it to the control center"); color: Theme.text; font-size: Theme.fs-display; font-weight: 800; wrap: word-wrap; }
+                Text {
+                    text: @tr("Type the install code from the Alpha POS control center. It sets up cloud sync, the licence and the restaurant's look in one go.");
+                    color: Theme.text-2;
+                    font-size: Theme.fs-body + 1px;
+                    wrap: word-wrap;
+                }
+                if !Wizard.engine-installed || Wizard.engine-note != "": Rectangle {
+                    border-radius: Theme.radius-m;
+                    background: Wizard.engine-installed ? Theme.info-soft : Theme.warning-soft;
+                    height: note.preferred-height + 22px;
+                    note := Text {
+                        x: 14px;
+                        width: parent.width - 28px;
+                        text: Wizard.engine-note;
+                        color: Wizard.engine-installed ? Theme.info : Theme.warning;
+                        font-size: Theme.fs-small + 0.5px;
+                        font-weight: 650;
+                        wrap: word-wrap;
+                    }
+                }
+                code := BigField {
+                    code: true;
+                    text: Wizard.code;
+                    placeholder: "XXXX-XXXX-XXXX";
+                    accepted(t) => { Wizard.apply-code(t); }
+                }
+                if Wizard.error != "": Text { text: Wizard.error; color: Theme.danger; font-size: Theme.fs-body; font-weight: 600; wrap: word-wrap; }
+                if Wizard.busy: VerticalLayout {
+                    vertical-stretch: 0;
+                    spacing: 8px;
+                    Text { text: Wizard.busy-text; color: Theme.text-2; font-size: Theme.fs-body; }
+                    BusyBar { }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    Button {
+                        text: @tr("Apply the code");
+                        icon: Icons.key-round;
+                        kind: ButtonKind.primary;
+                        h: Theme.control-h-l;
+                        font-size: Theme.fs-title;
+                        enabled: !Wizard.busy && Wizard.engine-installed;
+                        clicked => { Wizard.apply-code(code.text); }
+                    }
+                    Button {
+                        text: @tr("Set up by hand");
+                        icon: Icons.sliders-horizontal;
+                        h: Theme.control-h-l;
+                        enabled: !Wizard.busy;
+                        clicked => { Wizard.by-hand(); }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+                if !Wizard.role-fixed: HorizontalLayout {
+                    alignment: start;
+                    Button { text: "‹ " + @tr("Back"); kind: ButtonKind.ghost; enabled: !Wizard.busy; clicked => { Wizard.back(); } }
+                }
+            }
+
+            // 2: find the main till (terminal).
+            if Wizard.step == 2: VerticalLayout {
+                spacing: 14px * Theme.density;
+                Text { text: @tr("Find the main till"); color: Theme.text; font-size: Theme.fs-display; font-weight: 800; wrap: word-wrap; }
+                Text {
+                    text: Wizard.searching ? @tr("Looking for tills on this network…") : (Wizard.found.length > 0 ? @tr("Tap the till that keeps this restaurant's orders.") : @tr("No till answered on this network. Check that the main till is on, or type its address."));
+                    color: Theme.text-2;
+                    font-size: Theme.fs-body + 1px;
+                    wrap: word-wrap;
+                }
+                if Wizard.searching: BusyBar { }
+                // While an address is typed the list makes room for the keyboard.
+                for t[i] in Wizard.found: FoundRow {
+                    height: Keyboard.up ? 0px : 76px * Theme.density;
+                    visible: !Keyboard.up;
+                    till: t;
+                    clicked => { Wizard.use-found(i); }
+                }
+                if !Keyboard.up: HorizontalLayout {
+                    alignment: start;
+                    Button { text: @tr("Search again"); icon: Icons.refresh-cw; enabled: !Wizard.searching && !Wizard.busy; clicked => { Wizard.search(); } }
+                }
+                Rectangle { height: 4px; }
+                Text { text: @tr("Or type its address"); color: Theme.text; font-size: Theme.fs-title; font-weight: 700; }
+                HorizontalLayout {
+                    spacing: 12px;
+                    address := BigField {
+                        horizontal-stretch: 1;
+                        text: Wizard.address;
+                        placeholder: "192.168.1.20";
+                        accepted(t) => { Wizard.use-address(t); }
+                    }
+                    Button {
+                        text: @tr("Connect");
+                        icon: Icons.plug;
+                        kind: ButtonKind.primary;
+                        h: 64px * Theme.density;
+                        enabled: !Wizard.busy;
+                        clicked => { Wizard.use-address(address.text); }
+                    }
+                }
+                if Wizard.error != "": Text { text: Wizard.error; color: Theme.danger; font-size: Theme.fs-body; font-weight: 600; wrap: word-wrap; }
+                if Wizard.busy: Text { text: Wizard.busy-text; color: Theme.text-2; font-size: Theme.fs-body; }
+                Rectangle { vertical-stretch: 1; }
+                if !Wizard.role-fixed: HorizontalLayout {
+                    alignment: start;
+                    Button { text: "‹ " + @tr("Back"); kind: ButtonKind.ghost; enabled: !Wizard.busy; clicked => { Wizard.back(); } }
+                }
+            }
+
+            // 4: the licence (set up by hand, not active yet).
+            if Wizard.step == 4: VerticalLayout {
+                spacing: 14px * Theme.density;
+                Text { text: @tr("Register this till"); color: Theme.text; font-size: Theme.fs-display; font-weight: 800; wrap: word-wrap; }
+                if !Keyboard.up: Text {
+                    text: @tr("Pick a plan and type the owner's email: the till is registered with the control center.");
+                    color: Theme.text-2;
+                    font-size: Theme.fs-body + 1px;
+                    wrap: word-wrap;
+                }
+                // While the email is typed only the chosen plan stays (the
+                // field must stay above the on-screen keyboard).
+                for p[i] in Wizard.plans: Pressable {
+                    height: !Keyboard.up || Wizard.plan == i ? 64px * Theme.density : 0px;
+                    visible: !Keyboard.up || Wizard.plan == i;
+                    border-radius: Theme.radius-l;
+                    background: Wizard.plan == i ? Theme.accent-soft : Theme.surface;
+                    border-width: Wizard.plan == i ? 2px : 1px;
+                    border-color: Wizard.plan == i ? Theme.accent : Theme.line;
+                    clicked => { Wizard.pick-plan(i); }
+                    HorizontalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Text { text: p.name; color: Theme.text; font-size: Theme.fs-title; font-weight: 750; }
+                            if p.note != "": Text { text: p.note; color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+                        }
+                        Text { text: p.price; color: Theme.text; font-size: Theme.fs-body; font-weight: 700; vertical-alignment: center; }
+                    }
+                }
+                email := BigField { placeholder: "owner@example.com"; accepted(t) => { Wizard.register(t); } }
+                if Wizard.error != "": Text { text: Wizard.error; color: Theme.danger; font-size: Theme.fs-body; font-weight: 600; wrap: word-wrap; }
+                if Wizard.busy: VerticalLayout {
+                    vertical-stretch: 0;
+                    spacing: 8px;
+                    Text { text: Wizard.busy-text; color: Theme.text-2; font-size: Theme.fs-body; }
+                    BusyBar { }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    Button {
+                        text: @tr("Register");
+                        icon: Icons.badge-check;
+                        kind: ButtonKind.primary;
+                        h: Theme.control-h-l;
+                        font-size: Theme.fs-title;
+                        enabled: !Wizard.busy && Wizard.plan >= 0;
+                        clicked => { Wizard.register(email.text); }
+                    }
+                    Button { text: @tr("Later"); h: Theme.control-h-l; enabled: !Wizard.busy; clicked => { Wizard.later(); } }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+
+            // 3: done.
+            if Wizard.step == 3: VerticalLayout {
+                spacing: 16px * Theme.density;
+                alignment: center;
+                HorizontalLayout {
+                    alignment: start;
+                    Rectangle {
+                        width: 84px * Theme.density;
+                        height: self.width;
+                        border-radius: self.width / 2;
+                        background: Theme.success-soft;
+                        Image { source: Icons.circle-check; colorize: Theme.success; width: 44px * Theme.density; height: self.width; }
+                    }
+                }
+                Text { text: Wizard.done-title; color: Theme.text; font-size: Theme.fs-display; font-weight: 800; wrap: word-wrap; }
+                Text { text: Wizard.done-text; color: Theme.text-2; font-size: Theme.fs-body + 1px; wrap: word-wrap; }
+                HorizontalLayout {
+                    alignment: start;
+                    padding-top: 10px;
+                    Button {
+                        min-width: 240px * Theme.density;
+                        text: @tr("Start working");
+                        icon: Icons.arrow-right;
+                        kind: ButtonKind.primary;
+                        h: Theme.control-h-l;
+                        font-size: Theme.fs-title;
+                        clicked => { Wizard.finish(); }
+                    }
+                }
+            }
+        }
+    }
+}

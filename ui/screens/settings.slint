@@ -4,6 +4,8 @@ import { Prefs, LookData, Keyboard, Reports, Diag, DiagRow } from "../state.slin
 import { Button, ButtonKind, IconButton, Tag, Divider, Segmented, SegmentItem, Pressable, Card, Switch } from "../components/basics.slint";
 import { EmptyState } from "../components/status.slint";
 import { PrinterSection, ReceiptSection } from "printers.slint";
+import { ServerRail, ServerPages } from "server.slint";
+import { Engine } from "../engine.slint";
 import { Brand, AboutBrand, StatusMark } from "@brand";
 
 component SectionItem inherits Pressable {
@@ -517,6 +519,23 @@ component Screens inherits VerticalLayout {
 component TillSection inherits VerticalLayout {
     spacing: 26px;
     Group {
+        title: @tr("This computer's part");
+        note: Engine.role == 0
+            ? @tr("A main till runs the till server: this till starts it and keeps it running. Its settings are in Settings → Server control.")
+            : @tr("A terminal works with the main till of this restaurant over the network.");
+        Segmented {
+            h: 52px * Theme.density;
+            items: [{ label: @tr("Main till"), icon: Icons.server }, { label: @tr("Terminal"), icon: Icons.monitor-smartphone }];
+            current: Engine.role;
+            picked(i) => { Engine.set-role(i); }
+        }
+        if Engine.role == 0 && Engine.summary != "": HorizontalLayout {
+            spacing: 8px;
+            Image { source: Icons.hard-drive; colorize: Theme.text-3; width: 16px; image-fit: contain; }
+            Text { horizontal-stretch: 1; text: Engine.summary; color: Theme.text-2; font-size: Theme.fs-small; wrap: word-wrap; }
+        }
+    }
+    Group {
         title: @tr("Till server");
         note: @tr("The computer that runs Alpha POS for this branch");
         HorizontalLayout {
@@ -549,6 +568,41 @@ component TillSection inherits VerticalLayout {
                 font-size: Theme.fs-small;
                 wrap: word-wrap;
                 horizontal-stretch: 1;
+            }
+        }
+        // A terminal finds the main till on the network instead of typing it.
+        if Engine.role == 1: HorizontalLayout {
+            alignment: start;
+            Button {
+                text: Engine.searching ? @tr("Looking for tills on this network…") : @tr("Find the main till");
+                icon: Icons.wifi;
+                enabled: !Engine.searching;
+                clicked => { Engine.search(); }
+            }
+        }
+        if Engine.role == 1 && Engine.searched && !Engine.searching && Engine.found.length == 0: Text {
+            text: @tr("No till answered on this network. Check that the main till is on, or type its address.");
+            color: Theme.text-3;
+            font-size: Theme.fs-small;
+            wrap: word-wrap;
+        }
+        for t[i] in Engine.found: Pressable {
+            height: 60px * Theme.density;
+            border-radius: Theme.radius-m;
+            background: self.pressed ? Theme.accent-soft : Theme.sunken;
+            clicked => { Engine.use-found(i); }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 12px;
+                Image { source: Icons.server; colorize: Theme.success; width: 20px; image-fit: contain; }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text { text: t.name != "" ? t.name : t.address; color: Theme.text; font-size: Theme.fs-body; font-weight: 700; overflow: elide; }
+                    Text { text: t.address + (t.version != "" ? "  ·  v" + t.version : ""); color: Theme.text-3; font-size: Theme.fs-small; overflow: elide; }
+                }
+                Text { text: @tr("Connect"); color: Theme.accent-text; font-size: Theme.fs-body; font-weight: 700; vertical-alignment: center; }
             }
         }
     }
@@ -791,7 +845,12 @@ export component SettingsScreen inherits Rectangle {
         spacing: 10px * Theme.density;
         Card {
             width: 224px * Theme.content-scale;
-            VerticalLayout {
+            // While a Server section is open the rail lists the server's.
+            if Prefs.section >= 20: ServerRail {
+                padding: 10px;
+                padding-top: 8px;
+            }
+            if Prefs.section < 20: VerticalLayout {
                 padding: 10px;
                 padding-top: 14px;
                 spacing: 2px;
@@ -810,6 +869,7 @@ export component SettingsScreen inherits Rectangle {
                 SectionItem { label: @tr("Receipt"); icon: Icons.receipt-text; active: Prefs.section == 3; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(3); } }
                 SectionItem { label: @tr("Screens"); icon: Icons.monitor; active: Prefs.section == 4; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(4); } }
                 SectionItem { label: @tr("Till connection"); icon: Icons.server; active: Prefs.section == 5; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(5); } }
+                SectionItem { label: @tr("Server control"); icon: Icons.hard-drive; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(20); } }
                 SectionItem { label: @tr("Sounds"); icon: Icons.volume-2; active: Prefs.section == 11; clicked => { Prefs.pick-section(11); } }
                 SectionItem { label: @tr("Language"); icon: Icons.languages; active: Prefs.section == 6; clicked => { Prefs.pick-section(6); } }
                 SectionItem { label: @tr("Reports"); icon: Icons.send; active: Prefs.section == 8; locked: !Prefs.can-manage; clicked => { Prefs.pick-section(8); } }
@@ -852,6 +912,7 @@ export component SettingsScreen inherits Rectangle {
                     if Prefs.section == 8 && Prefs.can-manage: ReportsSection { }
                     if Prefs.section == 8 && !Prefs.can-manage: Locked { }
                     if Prefs.section == 9: StatusSection { }
+                    if Prefs.section >= 20: ServerPages { }
                 }
             }
         }

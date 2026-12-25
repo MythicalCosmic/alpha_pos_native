@@ -3,6 +3,7 @@ import { Icons } from "../icons.slint";
 import { Licence } from "../state.slint";
 import { Button, ButtonKind } from "../components/basics.slint";
 import { Brand, GateLogo } from "@brand";
+import { Engine, Wizard } from "../engine.slint";
 
 export component LicenceGate inherits Rectangle {
     if Licence.blocked: Rectangle {
@@ -42,6 +43,7 @@ export component LicenceGate inherits Rectangle {
             Text { text: @tr("Orders are safe. Ask the administrator to renew the licence, then check again."); color: Theme.text-3; font-size: Theme.fs-body; horizontal-alignment: center; wrap: word-wrap; }
             HorizontalLayout {
                 alignment: center;
+                spacing: 12px;
                 Button {
                     min-width: 220px;
                     h: 54px;
@@ -50,6 +52,15 @@ export component LicenceGate inherits Rectangle {
                     kind: ButtonKind.ink;
                     enabled: !Licence.checking;
                     clicked => { Licence.recheck(); }
+                }
+                // A main till registers its licence (or takes an install
+                // code) here: nobody can sign in to Settings without one.
+                if Engine.role == 0: Button {
+                    min-width: 220px;
+                    h: 54px;
+                    text: @tr("Set up this till");
+                    icon: Icons.key-round;
+                    clicked => { Wizard.set-up-again(); }
                 }
             }
         }

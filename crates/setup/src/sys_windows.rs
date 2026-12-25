@@ -24,7 +24,9 @@ use windows::Win32::System::Threading::{
     TerminateProcess, WaitForSingleObject,
 };
 use windows::Win32::UI::HiDpi::GetDpiForSystem;
-use windows::Win32::UI::Shell::{FOLDERID_Desktop, FOLDERID_LocalAppData, FOLDERID_Programs, IShellLinkW, KF_FLAG_DEFAULT, SHGetKnownFolderPath, ShellLink};
+use windows::Win32::UI::Shell::{
+    FOLDERID_Desktop, FOLDERID_LocalAppData, FOLDERID_Programs, FOLDERID_RoamingAppData, IShellLinkW, KF_FLAG_DEFAULT, SHGetKnownFolderPath, ShellLink,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindowThreadProcessId, IsWindowVisible, MB_ICONERROR, MB_OK, MessageBoxW, PostMessageW, SPI_GETWORKAREA,
     SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW, WM_CLOSE,
@@ -59,11 +61,18 @@ fn known_folder(id: &GUID) -> Result<PathBuf, String> {
 pub fn paths() -> Result<Paths, String> {
     let (programs, desktop) = (known_folder(&FOLDERID_Programs)?, known_folder(&FOLDERID_Desktop)?);
     let lnk = format!("{}.lnk", install::DISPLAY_NAME);
+    let local = known_folder(&FOLDERID_LocalAppData)?;
+    let roaming = known_folder(&FOLDERID_RoamingAppData)?;
     Ok(Paths {
-        dir: known_folder(&FOLDERID_LocalAppData)?.join("Programs").join(install::APP_NAME),
+        dir: local.join("Programs").join(install::APP_NAME),
         start_menu: programs.join(&lnk),
         desktop: desktop.join(&lnk),
         legacy: vec![programs.join("Alpha POS.lnk"), desktop.join("Alpha POS.lnk")],
+        programs,
+        desktop_dir: desktop,
+        engine_exe: local.join("Programs").join("AlphaPOS").join("AlphaPOS.exe"),
+        engine_data: local.join("AlphaPOS"),
+        till_settings: roaming.join("AlphaPOS-Kassa"),
     })
 }
 
@@ -135,7 +144,8 @@ pub fn close_instances(pids: &[u32], grace: Duration) -> Result<(), String> {
     if stuck.is_empty() { Ok(()) } else { Err(format!("Alpha POS could not be closed (process {stuck:?}). Close it and try again.")) }
 }
 
-pub fn create_shortcut(lnk: &Path, target: &Path, dir: &Path, description: &str) -> Result<(), String> {
+/// A shortcut to `target`; its icon is `icon` (a brand's .ico) or the program's own.
+pub fn create_shortcut(lnk: &Path, target: &Path, dir: &Path, description: &str, icon: Option<&Path>) -> Result<(), String> {
     if let Some(parent) = lnk.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
@@ -143,10 +153,11 @@ pub fn create_shortcut(lnk: &Path, target: &Path, dir: &Path, description: &str)
         let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let made = (|| -> windows::core::Result<()> {
             let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            let icon = Wide::new(icon.unwrap_or(target));
             let (target, dir, description, lnk) = (Wide::new(target), Wide::new(dir), Wide::new(description), Wide::new(lnk));
             link.SetPath(target.pcwstr())?;
             link.SetWorkingDirectory(dir.pcwstr())?;
-            link.SetIconLocation(target.pcwstr(), 0)?;
+            link.SetIconLocation(icon.pcwstr(), 0)?;
             link.SetDescription(description.pcwstr())?;
             link.cast::<IPersistFile>()?.Save(lnk.pcwstr(), true)
         })();
@@ -178,13 +189,13 @@ pub fn shortcut_target(lnk: &Path) -> Option<PathBuf> {
 }
 
 /// The entry in Settings > Apps > Installed apps.
-pub fn register(dir: &Path, app: &Path, uninstaller: &Path, version: &str, size_kb: u32) -> Result<(), String> {
+pub fn register(dir: &Path, app: &Path, uninstaller: &Path, version: &str, size_kb: u32, name: &str, icon: Option<&Path>) -> Result<(), String> {
     let uninstall = format!("\"{}\" --uninstall", uninstaller.display());
     let strings = [
-        ("DisplayName", install::DISPLAY_NAME.to_string()),
+        ("DisplayName", name.to_string()),
         ("DisplayVersion", version.to_string()),
         ("Publisher", install::APP_NAME.to_string()),
-        ("DisplayIcon", format!("{},0", app.display())),
+        ("DisplayIcon", format!("{},0", icon.unwrap_or(app).display())),
         ("InstallLocation", dir.display().to_string()),
         ("InstallDate", {
             let t = unsafe { GetLocalTime() };
@@ -273,6 +284,44 @@ pub fn self_delete_outside(dir: &Path) -> Result<(), String> {
     self_replace::self_delete_outside_path(dir).map_err(|e| e.to_string())
 }
 
+/// Runs the till server's Inno installer silently (ONE_APP.md §1) and waits,
+/// calling `tick` with the time it has run so far; its exit code.
+pub fn run_engine_installer(exe: &Path, log_file: &Path, tick: &mut dyn FnMut(Duration)) -> Result<i32, String> {
+    use std::os::windows::process::CommandExt;
+    let started = Instant::now();
+    // Passed as written: Inno reads its own command line (no \" escapes).
+    let mut child = std::process::Command::new(exe)
+        .raw_arg("/VERYSILENT")
+        .raw_arg("/SUPPRESSMSGBOXES")
+        .raw_arg("/NORESTART")
+        .raw_arg("/TASKS=\"!desktopicon\"")
+        .raw_arg("/HEADLESS=1")
+        .raw_arg(format!("/LOG=\"{}\"", log_file.display()))
+        .spawn()
+        .map_err(|e| format!("The till server's installer could not be started: {e}"))?;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Ok(status.code().unwrap_or(-1)),
+            Ok(None) => {}
+            Err(e) => return Err(format!("The till server's installer could not be watched: {e}")),
+        }
+        tick(started.elapsed());
+        std::thread::sleep(Duration::from_millis(400));
+    }
+}
+
+/// Whether process `pid` still runs.
+pub fn process_alive(pid: u32) -> bool {
+    use windows::Win32::System::Threading::GetExitCodeProcess;
+    unsafe {
+        let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
+        let mut code = 0u32;
+        let alive = GetExitCodeProcess(process, &mut code).is_ok() && code == 259; // STILL_ACTIVE
+        let _ = CloseHandle(process);
+        alive
+    }
+}
+
 /// False when another Alpha POS Setup is already running for this user.
 pub fn single_instance() -> bool {
     // The handle stays open until the process exits, which is the point.
@@ -308,6 +357,9 @@ pub fn window_attributes(attrs: winit::window::WindowAttributes) -> winit::windo
     let scale = f64::from(unsafe { GetDpiForSystem() }.max(96)) / 96.0;
     let icon = |px: f64| {
         let px = (px * scale).round() as u32;
+        if let Some((rgba, w, h)) = crate::brand_icon(px) {
+            return Icon::from_rgba(rgba, w, h).ok();
+        }
         Icon::from_resource(1, Some(PhysicalSize::new(px, px))).ok()
     };
     let mut attrs = attrs.with_window_icon(icon(16.0)).with_taskbar_icon(icon(32.0));
@@ -335,7 +387,7 @@ mod tests {
         let till = dir.join("alpha-pos.exe");
         std::fs::write(&till, b"MZ").unwrap();
         let lnk = dir.join("Alpha POS.lnk");
-        create_shortcut(&lnk, &till, &dir, "test").unwrap();
+        create_shortcut(&lnk, &till, &dir, "test", None).unwrap();
         let read = shortcut_target(&lnk).expect("the target");
         assert_eq!(read.to_string_lossy().to_lowercase(), till.to_string_lossy().to_lowercase());
         assert!(shortcut_target(&dir.join("missing.lnk")).is_none());

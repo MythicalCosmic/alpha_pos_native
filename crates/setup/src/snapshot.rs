@@ -65,20 +65,55 @@ const SCENES: &[Scene] = &[
     ("-removed", |ui| ui.set_step(Step::Removed)),
 ];
 
-pub fn run(out: &str, scale: f32) -> Result<(), Box<dyn std::error::Error>> {
+/// A branded setup that carries the till server: the role question, the
+/// server going in, its failure with «Install the till only».
+const BRANDED: &[Scene] = &[
+    ("-role", |ui| {
+        // After the uninstall scenes: an install again.
+        ui.set_uninstall(false);
+        ui.set_installed_version("".into());
+        ui.set_step(Step::Role);
+    }),
+    ("-main", |ui| {
+        ui.set_role("main".into());
+        ui.set_step(Step::Welcome);
+    }),
+    ("-server", |ui| {
+        ui.set_progress(0.41);
+        ui.set_status("Installing the till server… 1:12".into());
+        ui.set_step(Step::Working);
+    }),
+    ("-server-failed", |ui| {
+        ui.set_engine_failed(true);
+        ui.set_message(
+            "The till server could not be installed: a fatal error while it installed (code 4).\nDetails: C:\\Users\\Dilnoza\\AppData\\Local\\Temp\\AlphaPOS-Server-Setup.log"
+                .into(),
+        );
+        ui.set_step(Step::Failed);
+    }),
+    ("-main-done", |ui| {
+        ui.set_engine_failed(false);
+        ui.set_step(Step::Done);
+    }),
+];
+
+pub fn run(out: &str, scale: f32, overlay: Option<crate::overlay::Overlay>) -> Result<(), Box<dyn std::error::Error>> {
     let base = out.strip_suffix(".png").unwrap_or(out);
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Headless { window: window.clone() })).map_err(|e| format!("platform: {e:?}"))?;
     let ui = SetupWindow::new()?;
     window.window().dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: scale });
-    window.set_size(PhysicalSize::new((560.0 * scale).round() as u32, (380.0 * scale).round() as u32));
-    ui.set_logo(crate::logo(scale));
+    crate::ui::dress(&ui, overlay.as_ref(), scale);
+    let height = if overlay.as_ref().is_some_and(|o| o.engine.is_some()) { 440.0 } else { 380.0 };
+    window.set_size(PhysicalSize::new((560.0 * scale).round() as u32, (height * scale).round() as u32));
     ui.set_version(crate::VERSION.into());
     ui.set_install_path(r"C:\Users\Dilnoza\AppData\Local\Programs\Alpha POS".into());
     ui.set_log_path(r"C:\Users\Dilnoza\AppData\Local\Temp\AlphaPOS-Setup.log".into());
     ui.show()?;
 
-    for (suffix, scene) in SCENES {
+    let branded = overlay.as_ref().is_some_and(|o| o.engine.is_some());
+    let scenes: Vec<&Scene> = SCENES.iter().chain(if branded { BRANDED } else { &[] }).collect();
+    for (suffix, scene) in scenes {
         scene(&ui);
         settle();
         let _ = ui.window().take_snapshot()?; // lays out, starts animations

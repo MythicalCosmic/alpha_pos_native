@@ -1394,3 +1394,435 @@ msgstr "Kassadagi naqd pul va karta terminalining kunlik hisoboti."
 
 msgid "Tap a row, then type the amount on the keypad. Cash is required; the card is optional. The till compares it afterwards."
 msgstr "Qatorni tanlang va summani klaviaturada yozing. Naqd pul majburiy; karta ixtiyoriy. Kassa keyin solishtiradi."
+
+msgid "A full copy of the till's data. The server also makes one by itself before every update. A restore puts a copy back over today's data."
+msgstr "Kassa maʼlumotlarining toʻliq nusxasi. Server har bir yangilanishdan oldin oʻzi ham nusxa oladi. Tiklash bugungi maʼlumotlar oʻrniga nusxani qaytaradi."
+
+msgid "A main till runs the till server: this till starts it and keeps it running. Its settings are in Settings → Server control."
+msgstr "Asosiy kassada kassa serveri ishlaydi: bu kassa uni ishga tushiradi va ishlab turishini kuzatadi. Uning sozlamalari Sozlamalar → Server boshqaruvi boʻlimida."
+
+msgid "A restart takes about a minute; the tills wait for it. A stopped server takes no orders until it is started again."
+msgstr "Qayta ishga tushirish taxminan bir daqiqa oladi; kassalar kutib turadi. Toʻxtatilgan server qayta ishga tushirilmaguncha buyurtma olmaydi."
+
+msgid "A terminal works with the main till of this restaurant over the network."
+msgstr "Terminal shu restoranning asosiy kassasi bilan tarmoq orqali ishlaydi."
+
+msgid "Admin panel sign-in"
+msgstr "Admin panelga kirish"
+
+msgid "Advanced"
+msgstr "Kengaytirilgan"
+
+msgid "After the computer starts this takes up to a minute. The till opens by itself."
+msgstr "Kompyuter yoqilgandan keyin bu bir daqiqagacha davom etadi. Kassa oʻzi ochiladi."
+
+msgid "All"
+msgstr "Hammasi"
+
+msgid "An order is paid"
+msgstr "Buyurtma toʻlanganda"
+
+msgid "An order is recorded"
+msgstr "Buyurtma yozilganda"
+
+msgid "Another till in this restaurant keeps the orders. This one connects to it over the network."
+msgstr "Buyurtmalarni shu restorandagi boshqa kassa saqlaydi. Bu kassa unga tarmoq orqali ulanadi."
+
+msgid "Apply the code"
+msgstr "Kodni qoʻllash"
+
+msgid "Ask for this plan"
+msgstr "Shu tarifni soʻrash"
+
+msgid "Back up now"
+msgstr "Hozir nusxa olish"
+
+msgid "Backing up…"
+msgstr "Nusxa olinmoqda…"
+
+msgid "Backups"
+msgstr "Zaxira nusxalar"
+
+msgid "Branch"
+msgstr "Filial"
+
+msgid "Branch token"
+msgstr "Filial tokeni"
+
+msgid "Change the plan"
+msgstr "Tarifni almashtirish"
+
+msgid "Check now"
+msgstr "Hozir tekshirish"
+
+msgid "Cloud server address"
+msgstr "Bulut serveri manzili"
+
+msgid "Cloud sync"
+msgstr "Bulut sinxronlash"
+
+msgid "Connect it to the control center"
+msgstr "Uni boshqaruv markaziga ulang"
+
+msgid "Copies on this computer"
+msgstr "Shu kompyuterdagi nusxalar"
+
+msgid "Current"
+msgstr "Joriy"
+
+msgid "Danger zone"
+msgstr "Xavfli amallar"
+
+msgid "Deactivate"
+msgstr "Oʻchirish"
+
+msgid "Delete everything"
+msgstr "Hammasini oʻchirish"
+
+msgid "Details"
+msgstr "Batafsil"
+
+msgid "Discard"
+msgstr "Bekor qilish"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Empty the database"
+msgstr "Maʼlumotlar bazasini tozalash"
+
+msgid "Errors"
+msgstr "Xatolar"
+
+msgid "Errors only"
+msgstr "Faqat xatolar"
+
+msgid "Everything"
+msgstr "Hammasi"
+
+msgid "Fetch changes"
+msgstr "Oʻzgarishlarni olish"
+
+msgid "Fetch everything again"
+msgstr "Hammasini qaytadan olish"
+
+msgid "Find the main till"
+msgstr "Asosiy kassani topish"
+
+msgid "Fiscal"
+msgstr "Fiskal"
+
+msgid "Fiscal receipts"
+msgstr "Fiskal cheklar"
+
+msgid "For support"
+msgstr "Texnik yordam uchun"
+
+msgid "For technicians. Most changes work at once; the server says when one needs a restart."
+msgstr "Texnik mutaxassislar uchun. Koʻp oʻzgarishlar darhol ishlaydi; qayta ishga tushirish kerak boʻlsa, server aytadi."
+
+msgid "From the cloud server"
+msgstr "Bulut serveridan"
+
+msgid "Hide"
+msgstr "Yashirish"
+
+msgid "Hide details"
+msgstr "Batafsilni yashirish"
+
+msgid "How does this computer work in the restaurant?"
+msgstr "Bu kompyuter restoranda qanday ishlaydi?"
+
+msgid "How it stands"
+msgstr "Ahvol"
+
+msgid "How sales are registered with the tax service. Live registers every sale; Test and Sandbox are for trying it out."
+msgstr "Sotuvlar soliq xizmatida qanday roʻyxatdan oʻtkaziladi. «Jonli» har bir sotuvni roʻyxatdan oʻtkazadi; «Sinov» va «Qumdon» sinab koʻrish uchun."
+
+msgid "Info"
+msgstr "Maʼlumot"
+
+msgid "Install"
+msgstr "Oʻrnatish"
+
+msgid "It keeps this restaurant's orders, menu and staff, and serves the other tills and the waiters' phones."
+msgstr "U shu restoranning buyurtmalari, menyusi va xodimlarini saqlaydi hamda boshqa kassalar va ofitsiantlar telefonlariga xizmat qiladi."
+
+msgid "Last errors"
+msgstr "Oxirgi xatolar"
+
+msgid "Lets Alpha POS support reach this till server through a secure tunnel to help you. Switch it off when they are done."
+msgstr "Alpha POS texnik yordamiga sizga yordam berish uchun bu kassa serveriga xavfsiz tunnel orqali ulanishga ruxsat beradi. Ish tugagach, oʻchiring."
+
+msgid "Licence"
+msgstr "Litsenziya"
+
+msgid "Live"
+msgstr "Jonli"
+
+msgid "Loading…"
+msgstr "Yuklanmoqda…"
+
+msgid "Logs"
+msgstr "Jurnallar"
+
+msgid "Looking for tills on this network…"
+msgstr "Shu tarmoqdagi kassalar qidirilmoqda…"
+
+msgid "Main till"
+msgstr "Asosiy kassa"
+
+msgid "Messages straight from this computer to the owner's Telegram: each order as it is recorded and paid, and the shift report. Nothing goes through the cloud."
+msgstr "Bu kompyuterdan toʻgʻridan-toʻgʻri egasining Telegramiga xabarlar: har bir buyurtma yozilganda va toʻlanganda, hamda smena hisoboti. Hech narsa bulut orqali oʻtmaydi."
+
+msgid "No backups yet"
+msgstr "Hali nusxa yoʻq"
+
+msgid "No errors recently"
+msgstr "Yaqinda xato boʻlmadi"
+
+msgid "No till answered on this network. Check that the main till is on, or type its address."
+msgstr "Bu tarmoqda hech bir kassa javob bermadi. Asosiy kassa yoqilganini tekshiring yoki uning manzilini yozing."
+
+msgid "No till server on this computer"
+msgstr "Bu kompyuterda kassa serveri yoʻq"
+
+msgid "Nothing here"
+msgstr "Bu yerda hech narsa yoʻq"
+
+msgid "Off: nobody can connect from outside"
+msgstr "Oʻchiq: tashqaridan hech kim ulana olmaydi"
+
+msgid "Off: nothing leaves this till"
+msgstr "Oʻchiq: bu kassadan hech narsa chiqmaydi"
+
+msgid "On: support can reach the server"
+msgstr "Yoqilgan: texnik yordam serverga ulana oladi"
+
+msgid "Or type its address"
+msgstr "Yoki uning manzilini yozing"
+
+msgid "Owner audit bot"
+msgstr "Egasi uchun audit boti"
+
+msgid "Owner's chats, separated by commas"
+msgstr "Egasining chatlari, vergul bilan"
+
+msgid "Owner's email"
+msgstr "Egasining emaili"
+
+msgid "Password"
+msgstr "Parol"
+
+msgid "Pick a plan and type the owner's email: the till is registered with the control center."
+msgstr "Tarifni tanlang va egasining emailini yozing: kassa boshqaruv markazida roʻyxatdan oʻtkaziladi."
+
+msgid "Pick a plan: the request goes to Alpha POS, who switches it."
+msgstr "Tarifni tanlang: soʻrov Alpha POSga boradi, ular uni almashtiradi."
+
+msgid "Read these out, or send a photo of this page, when support asks."
+msgstr "Texnik yordam soʻraganda, bularni oʻqib bering yoki shu sahifaning suratini yuboring."
+
+msgid "Records waiting to reach the cloud server. Records that failed too often wait in «stuck»; Cloud sync sends them again."
+msgstr "Bulut serveriga yetib borishini kutayotgan yozuvlar. Koʻp marta xato bergan yozuvlar «tiqilib qolgan»da kutadi; Bulut sinxronlash ularni qayta yuboradi."
+
+msgid "Refresh"
+msgstr "Yangilash"
+
+msgid "Register"
+msgstr "Roʻyxatdan oʻtkazish"
+
+msgid "Register this till"
+msgstr "Bu kassani roʻyxatdan oʻtkazish"
+
+msgid "Remote support"
+msgstr "Masofaviy yordam"
+
+msgid "Resend stuck records"
+msgstr "Tiqilganlarni qayta yuborish"
+
+msgid "Restart the server"
+msgstr "Serverni qayta ishga tushirish"
+
+msgid "Restore"
+msgstr "Tiklash"
+
+msgid "Run a test"
+msgstr "Sinovdan oʻtkazish"
+
+msgid "Sandbox"
+msgstr "Qumdon"
+
+msgid "Saved; type a new one to change it"
+msgstr "Saqlangan; oʻzgartirish uchun yangisini yozing"
+
+msgid "Search again"
+msgstr "Qayta qidirish"
+
+msgid "Send a test message"
+msgstr "Sinov xabarini yuborish"
+
+msgid "Send everything again"
+msgstr "Hammasini qaytadan yuborish"
+
+msgid "Send messages"
+msgstr "Xabar yuborish"
+
+msgid "Sends and fetches every few seconds"
+msgstr "Har bir necha soniyada yuboradi va oladi"
+
+msgid "Sends this till's orders and shifts to the restaurant's cloud server and brings menu changes back."
+msgstr "Bu kassaning buyurtmalari va smenalarini restoranning bulut serveriga yuboradi va menyu oʻzgarishlarini qaytarib olib keladi."
+
+msgid "Server control"
+msgstr "Server boshqaruvi"
+
+msgid "Server settings"
+msgstr "Server sozlamalari"
+
+msgid "Set up by hand"
+msgstr "Qoʻlda sozlash"
+
+msgid "Set up this till"
+msgstr "Bu kassani sozlang"
+
+msgid "Shift report as"
+msgstr "Smena hisoboti shakli"
+
+msgid "Show"
+msgstr "Koʻrsatish"
+
+msgid "Show the plans"
+msgstr "Tariflarni koʻrsatish"
+
+msgid "Show the settings"
+msgstr "Sozlamalarni koʻrsatish"
+
+msgid "Start the till server"
+msgstr "Kassa serverini ishga tushirish"
+
+msgid "Start working"
+msgstr "Ishni boshlash"
+
+msgid "Starting the database"
+msgstr "Maʼlumotlar bazasini ishga tushirish"
+
+msgid "Starting the server"
+msgstr "Serverni ishga tushirish"
+
+msgid "Starting…"
+msgstr "Ishga tushirilmoqda…"
+
+msgid "Stop the server"
+msgstr "Serverni toʻxtatish"
+
+msgid "Support"
+msgstr "Texnik yordam"
+
+msgid "Support may connect"
+msgstr "Texnik yordam ulanishi mumkin"
+
+msgid "Sync now"
+msgstr "Hozir sinxronlash"
+
+msgid "Sync on"
+msgstr "Sinxronlash yoqilgan"
+
+msgid "Sync queue"
+msgstr "Sinxronlash navbati"
+
+msgid "Tap the till that keeps this restaurant's orders."
+msgstr "Shu restoran buyurtmalarini saqlaydigan kassani tanlang."
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "Test the connection"
+msgstr "Ulanishni tekshirish"
+
+msgid "Text"
+msgstr "Matn"
+
+msgid "The bot"
+msgstr "Bot"
+
+msgid "The first admin the server made on this computer, for the admin panel in a browser."
+msgstr "Server shu kompyuterda yaratgan birinchi admin — brauzerdagi admin panel uchun."
+
+msgid "The restaurant's subscription with Alpha POS. The till server checks it with the control center every few hours."
+msgstr "Restoranning Alpha POSdagi obunasi. Kassa serveri uni bir necha soatda bir boshqaruv markazida tekshiradi."
+
+msgid "The server needs a restart for the saved changes."
+msgstr "Saqlangan oʻzgarishlar uchun serverni qayta ishga tushirish kerak."
+
+msgid "The server program"
+msgstr "Server dasturi"
+
+msgid "The shift report"
+msgstr "Smena hisoboti"
+
+msgid "The till server"
+msgstr "Kassa serveri"
+
+msgid "The till server is not running"
+msgstr "Kassa serveri ishlamayapti"
+
+msgid "The till server is restarting. Orders are safe; the till carries on by itself."
+msgstr "Kassa serveri qayta ishga tushmoqda. Buyurtmalar saqlanadi; kassa oʻzi davom etadi."
+
+msgid "The till server runs on the main till ({}). Its settings are in Settings → Server control there."
+msgstr "Kassa serveri asosiy kassada ishlaydi ({}). Uning sozlamalari oʻsha yerda: Sozlamalar → Server boshqaruvi."
+
+msgid "These cannot be undone. Make a backup first."
+msgstr "Bularni qaytarib boʻlmaydi. Avval nusxa oling."
+
+msgid "This computer is a terminal"
+msgstr "Bu kompyuter — terminal"
+
+msgid "This computer keeps the orders: the till server runs here. Other tills and the waiters' phones connect to it."
+msgstr "Bu kompyuter buyurtmalarni saqlaydi: kassa serveri shu yerda ishlaydi. Boshqa kassalar va ofitsiantlar telefonlari unga ulanadi."
+
+msgid "This computer's part"
+msgstr "Bu kompyuterning vazifasi"
+
+msgid "This till (the app)"
+msgstr "Bu kassa (dastur)"
+
+msgid "To go on, type {}"
+msgstr "Davom etish uchun {} deb yozing"
+
+msgid "Type the install code from the Alpha POS control center. It sets up cloud sync, the licence and the restaurant's look in one go."
+msgstr "Alpha POS boshqaruv markazidagi oʻrnatish kodini yozing. U bulut sinxronlash, litsenziya va restoran koʻrinishini birdaniga sozlaydi."
+
+msgid "Updates come from Alpha POS, checked and signed. The server restarts by itself to install one; orders are kept."
+msgstr "Yangilanishlar Alpha POSdan tekshirilgan va imzolangan holda keladi. Server oʻrnatish uchun oʻzi qayta ishga tushadi; buyurtmalar saqlanadi."
+
+msgid "Updating the database"
+msgstr "Maʼlumotlar bazasini yangilash"
+
+msgid "Version"
+msgstr "Versiya"
+
+msgid "Warnings"
+msgstr "Ogohlantirishlar"
+
+msgid "What the till server wrote down. Tap a line to read all of it."
+msgstr "Kassa serveri yozib qoʻygan narsalar. Toʻliq oʻqish uchun qatorga bosing."
+
+msgid "Working…"
+msgstr "Bajarilmoqda…"
+
+msgid "Your PIN"
+msgstr "PIN kodingiz"
+
+msgid "{} changed, not saved yet"
+msgstr "{} ta oʻzgardi, hali saqlanmagan"
+
+msgid "Later"
+msgstr "Keyinroq"
+
+msgid "Cloud"
+msgstr "Bulut"
+
+msgid "Audit bot"
+msgstr "Audit boti"

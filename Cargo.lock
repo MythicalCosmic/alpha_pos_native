@@ -77,6 +77,7 @@ dependencies = [
  "alpha-pos-api",
  "alpha-pos-core",
  "alpha-pos-link",
+ "alpha-pos-pack",
  "alpha-pos-print",
  "alpha-pos-reports",
  "log",
@@ -122,6 +123,15 @@ dependencies = [
  "serde_json",
  "sha2",
  "tungstenite",
+]
+
+[[package]]
+name = "alpha-pos-pack"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "miniz_oxide 0.8.9",
+ "serde_json",
 ]
 
 [[package]]
