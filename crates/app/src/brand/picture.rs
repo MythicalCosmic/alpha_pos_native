@@ -83,14 +83,15 @@ impl Tone {
         self.cover >= 0.7
     }
 
-    /// Mostly dark lines: it needs a light ground.
+    /// Mostly dark lines: it needs a light ground (on a near-black frame it
+    /// would read at under 2:1).
     pub fn dark(&self) -> bool {
-        !self.grounded() && self.luminance < 0.18
+        !self.grounded() && self.luminance < 0.07
     }
 
-    /// Mostly light lines: it needs a dark ground.
+    /// Mostly light lines: it needs a dark ground (under 2:1 on white).
     pub fn light(&self) -> bool {
-        !self.grounded() && self.luminance > 0.6
+        !self.grounded() && self.luminance > 0.5
     }
 }
 

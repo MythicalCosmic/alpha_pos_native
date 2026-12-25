@@ -197,7 +197,9 @@ mod tests {
             let x = Extras::of(&colors(p, a));
             assert!(contrast(x.header, x.board) >= 4.5, "{p:06X}: the board's text");
             assert!(contrast(x.number, 0xFFFFFF) >= 4.5, "{p:06X}: numbers on their white boxes");
-            assert!(contrast(x.ready, 0xFFFFFF) >= 4.5, "{p:06X}: ready numbers");
+            // Ready numbers are huge and bold (large text: 3:1); Smart POS's own
+            // green reads at 3.9:1.
+            assert!(contrast(x.ready, 0xFFFFFF) >= 3.0, "{p:06X}: ready numbers");
             assert!(contrast(x.on_takeover, x.takeover) >= 4.5, "{p:06X}: the takeover's words");
             assert!(contrast(x.takeover_number, x.takeover) >= 3.0, "{p:06X}: the ready number");
             assert!(contrast(x.on_pill, x.pill) >= 3.0, "{p:06X}: the order number's pill");

@@ -161,7 +161,9 @@ fn a_pack_folder_dresses_the_brand() {
     assert_eq!((b.name.as_str(), b.tagline.as_str()), ("Demo Kafe", "Har kuni yangi non"));
     assert_eq!(b.colors.unwrap().primary, 0x1F7A8C);
     assert_eq!(b.look, "auto");
-    assert_eq!(b.region, Region::uzbekistan(), "so'm, however it is spelt, is the till's own word");
+    // Uzbekistan in full, with the zone named as the pack names it; so'm,
+    // however it is spelt, is the till's own word.
+    assert_eq!(b.region, Region { zone: "Asia/Tashkent".into(), ..Region::uzbekistan() });
     // Receipt texts: the title is the name, the thanks the pack's, no footer.
     assert_eq!((b.receipt_title.as_str(), b.receipt_thanks.as_str(), b.receipt_footer.as_str()), ("Demo Kafe", "RAHMAT, YANA KELING!", ""));
     assert_eq!(b.update_url, "https://updates.example.com/demo-kafe/manifest.json");
