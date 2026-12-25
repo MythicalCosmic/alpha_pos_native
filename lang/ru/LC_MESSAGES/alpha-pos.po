@@ -1820,3 +1820,9 @@ msgstr "Изменено: {}, ещё не сохранено"
 
 msgid "Later"
 msgstr "Позже"
+
+msgid "Cloud"
+msgstr "Облако"
+
+msgid "Audit bot"
+msgstr "Бот аудита"

@@ -660,6 +660,8 @@ T = {
  "Your PIN": ("PIN kodingiz", "Ваш PIN"),
  "{} changed, not saved yet": ("{} ta oʻzgardi, hali saqlanmagan", "Изменено: {}, ещё не сохранено"),
  "Later": ("Keyinroq", "Позже"),
+ "Cloud": ("Bulut", "Облако"),
+ "Audit bot": ("Audit boti", "Бот аудита"),
 }
 
 def strings():

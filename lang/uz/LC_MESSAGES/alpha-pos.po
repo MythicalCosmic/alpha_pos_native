@@ -1820,3 +1820,9 @@ msgstr "{} ta oʻzgardi, hali saqlanmagan"
 
 msgid "Later"
 msgstr "Keyinroq"
+
+msgid "Cloud"
+msgstr "Bulut"
+
+msgid "Audit bot"
+msgstr "Audit boti"

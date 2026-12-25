@@ -72,14 +72,14 @@ export component ServerRail inherits VerticalLayout {
         vertical-alignment: center;
     }
     RailItem { label: @tr("Status"); icon: Icons.gauge; active: Prefs.section == 20; clicked => { Prefs.pick-section(20); } }
-    RailItem { label: @tr("Cloud sync"); icon: Icons.cloud; active: Prefs.section == 21; clicked => { Prefs.pick-section(21); } }
+    RailItem { label: @tr("Cloud"); icon: Icons.cloud; active: Prefs.section == 21; clicked => { Prefs.pick-section(21); } }
     RailItem { label: @tr("Licence"); icon: Icons.badge-check; active: Prefs.section == 22; clicked => { Prefs.pick-section(22); } }
     RailItem { label: @tr("Backups"); icon: Icons.archive; active: Prefs.section == 23; clicked => { Prefs.pick-section(23); } }
     RailItem { label: @tr("Updates"); icon: Icons.arrow-down; active: Prefs.section == 24; clicked => { Prefs.pick-section(24); } }
     RailItem { label: @tr("Support"); icon: Icons.circle-help; active: Prefs.section == 25; clicked => { Prefs.pick-section(25); } }
     RailItem { label: @tr("Logs"); icon: Icons.scroll-text; active: Prefs.section == 26; clicked => { Prefs.pick-section(26); } }
     RailItem { label: @tr("Fiscal"); icon: Icons.receipt; active: Prefs.section == 27; clicked => { Prefs.pick-section(27); } }
-    RailItem { label: @tr("Owner audit bot"); icon: Icons.send; active: Prefs.section == 28; clicked => { Prefs.pick-section(28); } }
+    RailItem { label: @tr("Audit bot"); icon: Icons.send; active: Prefs.section == 28; clicked => { Prefs.pick-section(28); } }
     RailItem { label: @tr("Advanced"); icon: Icons.sliders-horizontal; active: Prefs.section == 29; clicked => { Prefs.pick-section(29); } }
     Rectangle { vertical-stretch: 1; }
 }

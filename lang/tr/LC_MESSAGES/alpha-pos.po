@@ -1820,3 +1820,9 @@ msgstr "{} değişti, henüz kaydedilmedi"
 
 msgid "Later"
 msgstr "Sonra"
+
+msgid "Cloud"
+msgstr "Bulut"
+
+msgid "Audit bot"
+msgstr "Denetim botu"

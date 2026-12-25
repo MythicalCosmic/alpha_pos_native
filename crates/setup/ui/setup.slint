@@ -342,6 +342,7 @@ export component SetupWindow inherits Window {
 
                 // A branded installer with the till server: which PC this is.
                 if root.step == Step.role: VerticalLayout {
+                    alignment: start;
                     spacing: 10px;
                     Text { text: "Main till or terminal?"; font-size: 17px; font-weight: 700; color: Look.text; }
                     Choice {
