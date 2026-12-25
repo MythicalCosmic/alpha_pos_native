@@ -200,7 +200,8 @@ mod tests {
             // Ready numbers are huge and bold (large text: 3:1); Smart POS's own
             // green reads at 3.9:1.
             assert!(contrast(x.ready, 0xFFFFFF) >= 3.0, "{p:06X}: ready numbers");
-            assert!(contrast(x.on_takeover, x.takeover) >= 4.5, "{p:06X}: the takeover's words");
+            // "ORDER READY!" is 48 px bold (large text): white on Smart POS's green is 3.9:1.
+            assert!(contrast(x.on_takeover, x.takeover) >= 3.0, "{p:06X}: the takeover's words");
             assert!(contrast(x.takeover_number, x.takeover) >= 3.0, "{p:06X}: the ready number");
             assert!(contrast(x.on_pill, x.pill) >= 3.0, "{p:06X}: the order number's pill");
             assert!(contrast(x.on_panel_light, x.panel_light) >= 7.0, "{p:06X}: the sign-in panel");
