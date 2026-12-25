@@ -18,12 +18,35 @@ pub struct Currency {
     pub word: &'static str,
     /// Hundredths are real money and shown ("7,50" lira); so'm read whole.
     pub cents: bool,
+    /// The word goes before the amount ("$12,50"), not after it ("12,50 TL").
+    pub before: bool,
 }
 
 /// The Uzbek so'm (the default): totals read in whole so'm.
-pub const UZS: Currency = Currency { code: "UZS", word: "so‘m", cents: false };
+pub const UZS: Currency = Currency { code: "UZS", word: "so‘m", cents: false, before: false };
 /// The Turkish lira: kuruş are shown ("7,50 TL").
-pub const TRY: Currency = Currency { code: "TRY", word: "TL", cents: true };
+pub const TRY: Currency = Currency { code: "TRY", word: "TL", cents: true, before: false };
+
+impl Currency {
+    /// An amount with this money's word: "125 000 so‘m", "7,50 TL", "$7,50",
+    /// "Fr. 7,50" (a word of letters keeps a space from the amount).
+    pub fn place(&self, amount: &str) -> String {
+        place_word(amount, self.word, self.before)
+    }
+}
+
+/// `amount` with `word` before or after it (see `Currency::place`).
+pub fn place_word(amount: &str, word: &str, before: bool) -> String {
+    if word.is_empty() {
+        return amount.to_string();
+    }
+    if !before {
+        return format!("{amount} {word}");
+    }
+    // "$7", "€7", "₺7"; "US$ 7" would read as one word without the space.
+    let tight = word.chars().count() == 1 && !word.chars().any(char::is_alphanumeric);
+    if tight { format!("{word}{amount}") } else { format!("{word} {amount}") }
+}
 
 static CURRENCY: RwLock<Currency> = RwLock::new(UZS);
 
@@ -257,6 +280,16 @@ mod tests {
         assert_eq!(Money(12_349).whole(), Money::from_sum(123));
         assert_eq!(Money(-12_350).whole(), Money::from_sum(-124));
         assert_eq!(Money::from_sum(25).whole(), Money::from_sum(25));
+    }
+
+    #[test]
+    fn the_word_goes_where_the_money_puts_it() {
+        assert_eq!(UZS.place("125\u{a0}000"), "125\u{a0}000 so‘m");
+        assert_eq!(TRY.place("7,50"), "7,50 TL");
+        let usd = Currency { code: "USD", word: "$", cents: true, before: true };
+        assert_eq!(usd.place("7,50"), "$7,50");
+        assert_eq!(place_word("7,50", "Fr.", true), "Fr. 7,50");
+        assert_eq!(place_word("7,50", "", false), "7,50");
     }
 
     #[test]
