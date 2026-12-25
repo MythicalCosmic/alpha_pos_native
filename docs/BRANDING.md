@@ -2,8 +2,8 @@
 
 Every restaurant that buys Alpha POS wants the till to be **theirs**: their
 name on the screen, their logo, their colours, their money and their language.
-Since version 1.0.27 none of this needs a programmer. The till reads it from a
-**brand pack**: one folder with a short text file and a few pictures.
+None of this needs a programmer any more: the till reads it from a **brand
+pack**, one folder with a short text file and a few pictures.
 
 - The **control center's Brand Studio** makes packs for you: upload a logo,
   pick colours, look at the preview, download the restaurant's installer.
