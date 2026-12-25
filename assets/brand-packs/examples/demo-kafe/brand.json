@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "demo-kafe",
+  "version": 1,
+  "name": "Demo Kafe",
+  "tagline": "Har kuni yangi non",
+  "powered_by": true,
+  "colors": {
+    "primary": "#1F6F78",
+    "on_primary": "#FFFFFF",
+    "accent": "#E8A33D",
+    "paper": "#F8F5EF"
+  },
+  "look": "light",
+  "region": {
+    "country": "UZ",
+    "time_zone": "Asia/Tashkent",
+    "utc_offset_minutes": 300,
+    "currency": { "code": "UZS", "symbol": "so'm", "decimals": 0, "symbol_after": true },
+    "language": "uz",
+    "keyboard": "uz",
+    "map_center": [41.2856, 69.2034]
+  },
+  "payments": { "mode": "server", "methods": [] },
+  "receipt": {
+    "title": "DEMO KAFE",
+    "thanks": "XARIDINGIZ UCHUN RAHMAT!",
+    "footer": "Toshkent, Chilonzor · demo manzil"
+  },
+  "features": { "smart_coin": false, "ready_voice": false },
+  "updates": { "manifest_url": "" },
+  "installer": { "product_name": "Demo Kafe POS", "shortcut_name": "Demo Kafe" }
+}
