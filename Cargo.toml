@@ -2,7 +2,7 @@
 resolver = "3"
 # Listed by name: a crate still being built on its own (setup) carries its
 # own [workspace] table until it is wired in.
-members = ["crates/core", "crates/api", "crates/print", "crates/link", "crates/reports", "crates/app"]
+members = ["crates/core", "crates/api", "crates/print", "crates/link", "crates/reports", "crates/pack", "crates/app"]
 
 [workspace.package]
 version = "1.0.26"
