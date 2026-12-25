@@ -773,6 +773,12 @@ component About inherits VerticalLayout {
     if Pack.active: PackAboutBrand { }
     VerticalLayout {
         spacing: 8px;
+        // Which brand pack dresses this till (support asks).
+        if Pack.active: Row {
+            label: @tr("Brand pack");
+            Text { text: Pack.about; color: Theme.text-2; font-size: Theme.fs-small; vertical-alignment: center; overflow: elide; max-width: 380px; }
+        }
+        if Pack.active: Divider { }
         Row {
             label: @tr("This computer's ID");
             Text { text: Prefs.device-id; color: Theme.text-2; font-size: Theme.fs-small; vertical-alignment: center; }

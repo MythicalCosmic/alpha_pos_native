@@ -517,6 +517,8 @@ T = {
  "White cards are the calmest; colour makes categories easier to tell apart": (
     "Oq kartalar eng sokin; rang esa boʻlimlarni ajratishni osonlashtiradi",
     "Белые карточки спокойнее всего; цвет помогает различать разделы"),
+ # --- brand packs (ui/brand/pack.slint, Settings → About) ---
+ "Brand pack": ("Brend paketi", "Пакет бренда"),
 }
 
 def strings():

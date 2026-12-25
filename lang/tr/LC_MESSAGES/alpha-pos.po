@@ -1394,3 +1394,6 @@ msgstr "Çekmecedeki nakit ve kart terminalinin gün sonu raporu."
 
 msgid "Tap a row, then type the amount on the keypad. Cash is required; the card is optional. The till compares it afterwards."
 msgstr "Bir satıra dokunun, sonra tutarı tuş takımında yazın. Nakit zorunlu; kart isteğe bağlı. Kasa sonra karşılaştırır."
+
+msgid "Brand pack"
+msgstr "Marka paketi"
