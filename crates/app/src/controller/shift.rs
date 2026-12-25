@@ -31,9 +31,7 @@ use crate::{AppWindow, CountRow, ExpenseRow, Icons, MethodTotal, RecipientRow, S
 
 /// Typing past this is a slip of the finger, not money.
 const MAX_SUM: i64 = 99_999_999;
-/// A cash count this close to what the till expects is right (coins):
-/// 1 000 so'm, or a lira in Istanbul.
-const SLACK: Money = crate::brand::CASH_SLACK;
+
 /// Wrong PINs before the confirmation gives up.
 const PIN_TRIES: u32 = 3;
 /// Best sellers on the report.
@@ -268,7 +266,7 @@ impl App {
             ("Payme".into(), shift.payme_collected, "PAYME"),
         ];
         // Sultan Tandir takes cash and card only: no Payme line.
-        if !crate::brand::PAYME {
+        if !crate::brand::payme() {
             parts.retain(|p| p.2 != "PAYME");
         }
         let sum: i64 = parts.iter().map(|p| p.1.map_or(0, |m| m.tiyin())).sum();
@@ -725,7 +723,7 @@ impl App {
                                 {
                                     let mut st = app.shift.borrow_mut();
                                     st.expected = shift.expected_cash;
-                                    st.mismatch = report::cash_differs(Money::from_sum(cash), shift.expected_cash, SLACK);
+                                    st.mismatch = report::cash_differs(Money::from_sum(cash), shift.expected_cash, crate::brand::cash_slack());
                                     st.shift = Some(shift);
                                     st.step = 2;
                                 }

@@ -4,6 +4,7 @@ import { Nav, Screen, Session, OrderState, Calls, Keyboard } from "../state.slin
 import { Button, ButtonKind, IconButton, Tag, Divider, Avatar, Segmented, Pressable } from "../components/basics.slint";
 import { CategoryItem, ProductTile, TicketLine, MemberSlot } from "../components/pos.slint";
 import { Brand, TopBarBrand } from "@brand";
+import { Pack, PackTopBarBrand } from "../brand/pack.slint";
 
 component NavTab inherits Pressable {
     in property <string> label;
@@ -121,8 +122,12 @@ export component TopBar inherits Rectangle {
         padding-left: 12px * Theme.density;
         padding-right: 10px * Theme.density;
         spacing: 10px * Theme.density;
-        // Brand mark (the brand kit's).
-        TopBarBrand {
+        // Brand mark (the brand kit's, or the brand pack's).
+        if !Pack.active: TopBarBrand {
+            bar-width: root.width;
+            cs: root.cs;
+        }
+        if Pack.active: PackTopBarBrand {
             bar-width: root.width;
             cs: root.cs;
         }

@@ -204,7 +204,7 @@ pub fn shift_report(r: &ShiftReport, design: &ReceiptDesign, methods: &[PaymentM
         }
     }
     // Payme is Uzbek: Sultan Tandir in Istanbul takes cash and card only.
-    if crate::brand::PAYME {
+    if crate::brand::payme() {
         doc.pair("Payme", money(shift.payme_collected), Style::NORMAL);
     }
 
@@ -340,11 +340,14 @@ pub fn sample_order() -> Order {
     };
     let som = Money::from_sum;
     // The cafe's own kind of order (Şehir Cafe's menu at Şehir; a bakery in
-    // Istanbul, in lira with placeholder prices, one with kuruş).
-    let items = match crate::brand::KIT {
-        crate::brand::Kit::Shehir => vec![item(1, "Lavash Tandir", 2, som(38_000)), item(2, "Fri", 1, som(15_000)), item(3, "Milliy Cola 0.5 L", 1, som(8_000))],
-        crate::brand::Kit::Sultan => vec![item(1, "Non 1", 4, som(25)), item(2, "Somsa 1", 3, som(30)), item(3, "Choy", 1, Money(750))],
-        crate::brand::Kit::SmartFood => {
+    // Istanbul, in lira with placeholder prices, one with kuruş; another
+    // brand pack's: by its money).
+    use crate::brand::Kit;
+    let items = match crate::brand::flavour() {
+        Some(Kit::Shehir) => vec![item(1, "Lavash Tandir", 2, som(38_000)), item(2, "Fri", 1, som(15_000)), item(3, "Milliy Cola 0.5 L", 1, som(8_000))],
+        Some(Kit::Sultan) => vec![item(1, "Non 1", 4, som(25)), item(2, "Somsa 1", 3, som(30)), item(3, "Choy", 1, Money(750))],
+        None if crate::brand::cents() => vec![item(1, "Lavash", 2, som(12)), item(2, "Fri", 1, som(6)), item(3, "Cola 0,5 l", 1, Money(450))],
+        Some(Kit::SmartFood) | None => {
             vec![item(1, "Lavash tovuqli katta", 2, som(32_000)), item(2, "Kartoshka fri", 1, som(18_000)), item(3, "Coca-Cola 0,5 l", 1, som(14_000))]
         }
     };
@@ -356,7 +359,14 @@ pub fn sample_order() -> Order {
         order_origin: Origin::Pos,
         status: OrderStatus::Completed,
         is_paid: true,
-        phone_number: Some(if crate::phone::PLAN == crate::phone::TURKEY { "905321234567" } else { "998901234567" }.into()),
+        phone_number: Some(
+            match crate::phone::plan() {
+                crate::phone::TURKEY => "905321234567",
+                crate::phone::UZBEKISTAN => "998901234567",
+                _ => "491711234567",
+            }
+            .into(),
+        ),
         total_amount: total,
         items,
         payments: vec![alpha_pos_core::model::PaymentLine { method: "CASH".into(), amount: total }],
@@ -469,7 +479,7 @@ fn totals(doc: &mut Doc, order: &Order) {
     doc.row(
         vec![
             Cell::fill(tr("Jami", "Итого", "Total").to_string()),
-            Cell::fit(format!("{} {}", order.total_amount.display(), crate::brand::currency())).right().heavy(),
+            Cell::fit(crate::brand::with_currency(&order.total_amount.display())).right().heavy(),
         ],
         Style::NORMAL.xlarge().bold(),
     );
@@ -499,7 +509,7 @@ fn footer(doc: &mut Doc, order: &Order, ctx: &Context) {
             doc.pair(tr("MIJOZ TEL", "ТЕЛ. КЛИЕНТА", "CUSTOMER PHONE").to_string(), pretty_phone(phone), Style::NORMAL.small());
         }
     }
-    if ctx.member && d.coin_line && crate::brand::LOYALTY {
+    if ctx.member && d.coin_line && crate::brand::smart_coin() {
         doc.space(8);
         doc.text(
             tr("Smart Coin: tangalaringiz Telegram ilovada", "Smart Coin: ваши монеты — в Telegram", "Smart Coin: your coins are in the Telegram app")
@@ -591,10 +601,10 @@ mod tests {
         if let Ok(lang) = std::env::var("ALPHA_POS_LANG") {
             crate::i18n::set_language(&lang);
         }
-        let logo = Gray::from_png(crate::brand::RECEIPT_LOGO).unwrap();
+        let logo = Gray::from_png(crate::brand::receipt_logo()).unwrap();
         let design = ReceiptDesign::default();
-        let change = if crate::brand::CURRENCY.cents { Money(250) } else { Money::from_sum(4_000) };
-        let ctx = Context { design: &design, methods: &[], logo: Some(&logo), change: Some(change), member: crate::brand::LOYALTY };
+        let change = if crate::brand::cents() { Money(250) } else { Money::from_sum(4_000) };
+        let ctx = Context { design: &design, methods: &[], logo: Some(&logo), change: Some(change), member: crate::brand::smart_coin() };
         let paid = sample_order();
         let mut delivery = sample_order();
         delivery.order_type = OrderType::Delivery;
@@ -605,7 +615,7 @@ mod tests {
         delivery.description = Some("Domofon 25, eshik oldida qoldiring".into());
         let telegram = telegram_order();
         // A shift's Z report: the cafe's money (kuruş in Istanbul), its methods.
-        let tl = crate::brand::CURRENCY.cents;
+        let tl = crate::brand::cents();
         let m = |som: i64, kurus: i64| if tl { Money(kurus) } else { Money::from_sum(som) };
         let shift = Shift {
             id: 12,
@@ -694,12 +704,12 @@ mod tests {
 
     #[test]
     fn the_built_in_logo_reads_and_no_coin_line_without_smart_coin() {
-        let logo = Gray::from_png(crate::brand::RECEIPT_LOGO).expect("the kit's receipt logo is a PNG the printers read");
+        let logo = Gray::from_png(crate::brand::receipt_logo()).expect("the kit's receipt logo is a PNG the printers read");
         assert_eq!(logo.width, 576);
         let design = ReceiptDesign::default();
         let doc = receipt(&sample_order(), &ctx(&design));
         let text = format!("{doc:?}");
-        assert_eq!(text.contains("Smart Coin"), crate::brand::LOYALTY);
+        assert_eq!(text.contains("Smart Coin"), crate::brand::smart_coin());
     }
 
     #[test]

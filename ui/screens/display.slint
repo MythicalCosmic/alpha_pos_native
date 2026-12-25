@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Display, DisplayLine } from "../state.slint";
 import { Brand, Board, DisplayBrand, DisplayIdle, DisplayThanks, DisplayJoin, MirrorCover, BoardTitle, BoardWelcome, BoardTakeover } from "@brand";
+import { Pack, PackDisplayBrand, PackDisplayIdle, PackDisplayThanks, PackDisplayJoin, PackMirrorCover, PackBoardTitle, PackBoardWelcome, PackBoardTakeover } from "../brand/pack.slint";
 
 // The customer's side: big type, calm colours, nothing to tap.
 
@@ -22,8 +23,10 @@ component Mirror inherits HorizontalLayout {
     VerticalLayout {
         width: (root.width - 120px) * 0.56;
         spacing: 24px;
-        DisplayBrand { }
-        if Display.state == "idle": DisplayIdle { vertical-stretch: 1; }
+        if !Pack.active: DisplayBrand { }
+        if Pack.active: PackDisplayBrand { }
+        if Display.state == "idle" && !Pack.active: DisplayIdle { vertical-stretch: 1; }
+        if Display.state == "idle" && Pack.active: PackDisplayIdle { vertical-stretch: 1; }
         if Display.state == "order": list := Flickable {
             vertical-stretch: 1;
             content-height: rows.preferred-height;
@@ -35,7 +38,8 @@ component Mirror inherits HorizontalLayout {
                 for l in Display.lines: LineRow { data: l; }
             }
         }
-        if Display.state == "paid": DisplayThanks { vertical-stretch: 1; }
+        if Display.state == "paid" && !Pack.active: DisplayThanks { vertical-stretch: 1; }
+        if Display.state == "paid" && Pack.active: PackDisplayThanks { vertical-stretch: 1; }
     }
     VerticalLayout {
         horizontal-stretch: 1;
@@ -73,7 +77,8 @@ component Mirror inherits HorizontalLayout {
                 }
             }
         }
-        if !Display.member && Display.join-text != "": DisplayJoin { }
+        if !Display.member && Display.join-text != "" && !Pack.active: DisplayJoin { }
+        if !Display.member && Display.join-text != "" && Pack.active: PackDisplayJoin { }
         Rectangle { vertical-stretch: 1; }
         if Display.state == "order": VerticalLayout {
             spacing: 10px;
@@ -92,7 +97,7 @@ component Mirror inherits HorizontalLayout {
                         Text { horizontal-stretch: 1; text: @tr("Total"); color: #FFFFFFB3; font-size: 24px; font-weight: 700; }
                         Text { text: Display.items; color: #FFFFFF80; font-size: 20px; }
                     }
-                    Text { text: Display.total + " " + Brand.currency; color: #FFFFFF; font-size: 60px; font-weight: 800; }
+                    Text { text: Brand.money(Display.total); color: #FFFFFF; font-size: 60px; font-weight: 800; }
                 }
             }
         }
@@ -181,7 +186,8 @@ component Queue inherits Rectangle {
                 Text { text: Display.date; color: Board.header; font-size: 21px; font-weight: 600; }
                 Text { text: Display.weekday; color: Board.header.with-alpha(90%); font-size: 19px; font-weight: 500; letter-spacing: 1px; }
             }
-            BoardTitle { horizontal-stretch: 1; }
+            if !Pack.active: BoardTitle { horizontal-stretch: 1; }
+            if Pack.active: PackBoardTitle { horizontal-stretch: 1; }
             HorizontalLayout {
                 alignment: end;
                 spacing: 4px;
@@ -192,7 +198,8 @@ component Queue inherits Rectangle {
                 ClockPart { value: Display.ss; }
             }
         }
-        if Display.standby: BoardWelcome { vertical-stretch: 1; }
+        if Display.standby && !Pack.active: BoardWelcome { vertical-stretch: 1; }
+        if Display.standby && Pack.active: PackBoardWelcome { vertical-stretch: 1; }
         if !Display.standby: HorizontalLayout {
             vertical-stretch: 1;
             VerticalLayout {
@@ -253,7 +260,9 @@ export component CustomerWindow inherits Window {
     if Display.mode == "queue": Queue { }
     if Display.mode != "queue": Mirror { }
     // A kit's own full-screen welcome and thanks over the mirror.
-    if Brand.mirror-cover && Display.mode != "queue" && Display.state != "order": MirrorCover { }
+    if Brand.mirror-cover && Display.mode != "queue" && Display.state != "order" && !Pack.active: MirrorCover { }
+    if Brand.mirror-cover && Display.mode != "queue" && Display.state != "order" && Pack.active: PackMirrorCover { }
     // A number that just became ready, for everyone in the hall to see.
-    if Display.mode == "queue" && Display.takeover != "": BoardTakeover { }
+    if Display.mode == "queue" && Display.takeover != "" && !Pack.active: BoardTakeover { }
+    if Display.mode == "queue" && Display.takeover != "" && Pack.active: PackBoardTakeover { }
 }

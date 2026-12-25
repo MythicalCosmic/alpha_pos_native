@@ -282,7 +282,7 @@ impl App {
         );
         pay.set_change(if c.change() > Money::ZERO { c.change().display().into() } else { "".into() });
         let set = self.settings.borrow().quick_cash.clone();
-        let quick = c.quick_amounts_in(&set, crate::brand::CASH_STEPS);
+        let quick = c.quick_amounts_in(&set, crate::brand::cash_steps());
         pay.set_quick(ModelRc::new(VecModel::from(quick.into_iter().map(|m| SharedString::from(m.display())).collect::<Vec<_>>())));
         pay.set_can_confirm(c.can_confirm() || c.total.is_zero());
         pay.set_can_split(c.current() > Money::ZERO && c.current() < c.remaining());
@@ -321,7 +321,7 @@ impl App {
     fn pay_quick(&self, i: usize) {
         self.with_checkout(|c| {
             let set = self.settings.borrow().quick_cash.clone();
-            if let Some(m) = c.quick_amounts_in(&set, crate::brand::CASH_STEPS).get(i).copied() {
+            if let Some(m) = c.quick_amounts_in(&set, crate::brand::cash_steps()).get(i).copied() {
                 c.set_entry(m);
             }
         });
@@ -507,7 +507,7 @@ impl App {
         let pay = ui.global::<Payment>();
         pay.set_done_title(format!("{} · #{number}", tr("Toʻlandi", "Оплачено", "Paid")).into());
         pay.set_done_change(if change > Money::ZERO { change.display().into() } else { "".into() });
-        let member = crate::brand::LOYALTY && self.s.borrow().member.is_some();
+        let member = crate::brand::smart_coin() && self.s.borrow().member.is_some();
         pay.set_member_note(if member {
             tr("Smart Coin tangalari bir daqiqada qoʻshiladi", "Монеты Smart Coin начислятся в течение минуты", "Smart Coin coins arrive within a minute")
         } else {

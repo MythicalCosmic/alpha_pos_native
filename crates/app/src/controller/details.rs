@@ -234,10 +234,18 @@ impl App {
             _ if !typed.chars().any(|c| c.is_ascii_digit()) => None,
             Some(phone) => Some(phone),
             None => {
-                d.set_error(if crate::phone::PLAN == crate::phone::TURKEY {
-                    tr("Telefon raqami notoʻgʻri: 10 ta raqam kiriting", "Неверный телефон: введите 10 цифр", "That phone is not valid: type 10 digits")
-                } else {
-                    tr("Telefon raqami notoʻgʻri: 9 ta raqam kiriting", "Неверный телефон: введите 9 цифр", "That phone is not valid: type 9 digits")
+                d.set_error(match crate::phone::plan() {
+                    crate::phone::TURKEY => {
+                        tr("Telefon raqami notoʻgʻri: 10 ta raqam kiriting", "Неверный телефон: введите 10 цифр", "That phone is not valid: type 10 digits")
+                    }
+                    crate::phone::UZBEKISTAN => {
+                        tr("Telefon raqami notoʻgʻri: 9 ta raqam kiriting", "Неверный телефон: введите 9 цифр", "That phone is not valid: type 9 digits")
+                    }
+                    _ => tr(
+                        "Telefon raqami notoʻgʻri: davlat kodi bilan 7–15 ta raqam kiriting",
+                        "Неверный телефон: введите 7–15 цифр с кодом страны",
+                        "That phone is not valid: type 7 to 15 digits with the country code",
+                    ),
                 });
                 return;
             }

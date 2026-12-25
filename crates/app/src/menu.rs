@@ -220,7 +220,7 @@ pub fn fold(text: &str) -> String {
 pub fn icon_for(name: &str, icons: &Icons) -> Image {
     let n = fold(name);
     // A bakery's bread before anything a cafe sells ("Non 1" is bread there).
-    if crate::brand::KIT == crate::brand::Kit::Sultan
+    if crate::brand::flavour() == Some(crate::brand::Kit::Sultan)
         && let Some(icon) = bakery_icon(&n, icons)
     {
         return icon;

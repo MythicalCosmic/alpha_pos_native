@@ -233,6 +233,7 @@ pub(crate) static BY_EN: &[(&str, &str)] = &[
     ("That address is not valid", "Bu adres geçersiz"),
     ("That code is not valid: check the digits", "Kod geçersiz: rakamları kontrol edin"),
     ("That phone is not valid: type 10 digits", "Telefon geçersiz: 10 hane girin (5XX XXX XX XX)"),
+    ("That phone is not valid: type 7 to 15 digits with the country code", "Telefon geçersiz: ülke koduyla 7–15 hane girin"),
     ("That phone is not valid: type 9 digits", "Telefon geçersiz: 9 hane girin"),
     ("That port is not valid", "Bu port geçerli değil"),
     ("That token is not right: paste the whole token from @BotFather", "Token hatalı: @BotFather'dan aldığınız tokenin tamamını yapıştırın"),

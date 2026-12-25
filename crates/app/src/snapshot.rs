@@ -63,6 +63,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     let lang = std::env::var("ALPHA_POS_LANG").unwrap_or_else(|_| "en".into());
     crate::i18n::set_language(&lang);
     let ui = AppWindow::new()?;
+    crate::brand::dress_app(&ui);
     crate::i18n::select_ui_language(&lang);
     set_screen(&window, size, scale);
     ui.show()?;
@@ -143,7 +144,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         demo::fill(&ui, demo::Look::Day);
         demo::state(&ui, demo::State::Busy);
         let session = ui.global::<crate::Session>();
-        session.set_shift_label(if crate::brand::KIT == crate::brand::Kit::Sultan {
+        session.set_shift_label(if matches!(crate::brand::flavour(), Some(crate::brand::Kit::Sultan) | None) {
             format!("{} #229 · 12.11.2026 19:21", crate::i18n::tr("Smena", "Смена", "Shift")).into()
         } else {
             "Smena #229 · 12.11.2026 19:21 dan beri".into()
@@ -215,7 +216,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
         println!("{path}");
     }
     // The member sheet with the gift shop (Smart Coin only).
-    if crate::brand::LOYALTY {
+    if crate::brand::smart_coin() {
         demo::fill(&ui, demo::Look::Day);
         demo::state(&ui, demo::State::Busy);
         demo::member_sheet(&ui);
@@ -304,6 +305,7 @@ pub fn run(dir: &str, args: &[String]) -> Result<(), Box<dyn std::error::Error>>
     // The hall board on the second monitor, as Smart POS drew it.
     ui.hide()?;
     let board = crate::CustomerWindow::new()?;
+    crate::brand::dress_display(&board);
     board.show()?;
     for (name, standby, takeover) in [("board-standby", true, ""), ("board", false, ""), ("board-ready", false, "27")] {
         demo::board(&board, standby, takeover);

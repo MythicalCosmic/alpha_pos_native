@@ -34,7 +34,7 @@ impl App {
         let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
         // A national number gets the cafe's country code (998, or 90 in Istanbul).
         let phone = crate::phone::full(&digits).unwrap_or(digits);
-        if phone.len() < crate::phone::PLAN.national {
+        if phone.len() < crate::phone::plan().national {
             return;
         }
         if self.history.borrow().phone == phone {
@@ -86,7 +86,7 @@ impl App {
                 });
             }
             if let Some(m) = s.total_spent {
-                parts.push(format!("{} {}", m.display(), crate::brand::currency()));
+                parts.push(crate::brand::with_currency(&m.display()));
             }
             h.set_summary(parts.join(" · ").into());
             h.set_known(true);

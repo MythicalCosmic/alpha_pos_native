@@ -5,6 +5,7 @@ import { Button, ButtonKind, IconButton, Tag, Divider, Segmented, SegmentItem, P
 import { EmptyState } from "../components/status.slint";
 import { PrinterSection, ReceiptSection } from "printers.slint";
 import { Brand, AboutBrand, StatusMark } from "@brand";
+import { Pack, PackAboutBrand, PackStatusMark } from "../brand/pack.slint";
 
 component SectionItem inherits Pressable {
     in property <string> label;
@@ -746,7 +747,8 @@ component DiagLine inherits HorizontalLayout {
 component StatusSection inherits VerticalLayout {
     spacing: 2px;
     HorizontalLayout {
-        if Brand.status-mark: StatusMark { }
+        if Brand.status-mark && !Pack.active: StatusMark { }
+        if Brand.status-mark && Pack.active: PackStatusMark { }
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: 3px;
@@ -767,7 +769,8 @@ component StatusSection inherits VerticalLayout {
 
 component About inherits VerticalLayout {
     spacing: 22px;
-    AboutBrand { }
+    if !Pack.active: AboutBrand { }
+    if Pack.active: PackAboutBrand { }
     VerticalLayout {
         spacing: 8px;
         Row {

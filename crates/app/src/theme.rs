@@ -1,6 +1,8 @@
 //! The looks. Every colour token of the `Theme` global comes from a
 //! `Palette`, which is plain data: a look (Day, Night, Saffron, or Auto,
 //! which follows the clock), optionally re-tinted with the owner's accent.
+//! A brand kit's looks are drawn by hand below; a brand pack's are derived
+//! from its four colours (`derived`), with the same contrast rules.
 //! Density, text size and motion are separate knobs (`apply_feel`).
 
 use slint::{Color, ComponentHandle};
@@ -48,6 +50,14 @@ impl Look {
 }
 
 /// Accent colours offered in Settings (the look's own comes first).
+pub fn accents() -> [u32; 8] {
+    if crate::brand::colors().is_some() { PACK_ACCENTS } else { ACCENTS }
+}
+
+/// A brand pack's: its own primary comes first (the look's), then these.
+const PACK_ACCENTS: [u32; 8] = [0x1F7A8C, 0x2F6BDB, 0x7A5AC8, 0xB23A48, 0x2E7D4F, 0xB7791F, 0xC94C00, 0x3C4655];
+
+/// A brand kit's.
 pub const ACCENTS: [u32; 8] = match crate::brand::KIT {
     // Şehir Cafe: their green first; never Smart Food's orange.
     crate::brand::Kit::Shehir => [0x1E7B4F, 0x1F7A8C, 0x2F6BDB, 0x7A5AC8, 0xB23A48, 0x8A5A3C, 0xB7791F, 0x3C4655],
@@ -370,9 +380,12 @@ const SULTAN_NIGHT: Palette = Palette {
 const SULTAN_LIGHT: Palette =
     Palette { chrome: 0xFFFDF8, chrome_2: 0xF3EADB, on_chrome: 0x24170E, on_chrome_2: 0x6A5848, ..SULTAN_DAY };
 
-/// The palette of a look (Auto must be resolved first with `Look::at`), in
-/// this build's brand kit.
+/// The palette of a look (Auto must be resolved first with `Look::at`): the
+/// brand pack's, else this build's brand kit's.
 pub fn palette(look: Look) -> Palette {
+    if let Some(c) = crate::brand::colors() {
+        return derived(&c, look);
+    }
     match (crate::brand::KIT, look) {
         (crate::brand::Kit::Shehir, Look::Night) => SHEHIR_NIGHT,
         (crate::brand::Kit::Shehir, Look::Saffron) => SHEHIR_LIGHT,
@@ -400,9 +413,14 @@ pub fn tinted(mut p: Palette, accent: u32) -> Palette {
         p.accent_soft = mix(accent, 0xFFFFFF, 0.86);
         p.accent_text = mix(accent, 0x000000, 0.25);
     }
-    // The frame's highlight is the accent in Smart Food's kit; Şehir keeps
-    // its gold whatever the buttons are.
-    if crate::brand::KIT == crate::brand::Kit::SmartFood {
+    // The frame's highlight is the accent in Smart Food's kit and in a pack
+    // of one colour; Şehir (and a pack with a second colour) keeps its own
+    // whatever the buttons are.
+    let follows = match crate::brand::colors() {
+        Some(c) => !c.two_tone(),
+        None => crate::brand::KIT == crate::brand::Kit::SmartFood,
+    };
+    if follows {
         p.highlight = p.accent;
         p.highlight_soft = p.accent_soft;
         p.text_on_highlight = p.text_on_accent;
@@ -514,14 +532,14 @@ fn channels(v: u32) -> [f32; 3] {
 }
 
 /// `a` moved `t` of the way towards `b` (RGB only).
-fn mix(a: u32, b: u32, t: f32) -> u32 {
+pub fn mix(a: u32, b: u32, t: f32) -> u32 {
     let (x, y) = (channels(a), channels(b & 0xFF_FFFF));
     let c = |i: usize| ((x[i] + (y[i] - x[i]) * t).round().clamp(0.0, 255.0)) as u32;
     c(0) << 16 | c(1) << 8 | c(2)
 }
 
 /// Relative luminance (WCAG): 0 = black, 1 = white.
-fn luminance(v: u32) -> f32 {
+pub fn luminance(v: u32) -> f32 {
     let lin = |c: f32| {
         let c = c / 255.0;
         if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
@@ -530,19 +548,189 @@ fn luminance(v: u32) -> f32 {
     0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
 
+/// The contrast ratio of two colours (WCAG): 1 (none) to 21 (black on white).
+pub fn contrast(a: u32, b: u32) -> f32 {
+    let (x, y) = (luminance(a) + 0.05, luminance(b) + 0.05);
+    x.max(y) / x.min(y)
+}
+
+/// White or near-black, whichever reads better on `bg`.
+pub fn readable_on(bg: u32) -> u32 {
+    if contrast(0xFFFFFF, bg) >= contrast(INK, bg) { 0xFFFFFF } else { INK }
+}
+
+/// `prefer` if it reads on `bg` at `ratio`, else white or near-black.
+fn text_on(bg: u32, prefer: u32, ratio: f32) -> u32 {
+    if contrast(prefer, bg) >= ratio { prefer } else { readable_on(bg) }
+}
+
+/// `c` darkened, as little as needed, to read on `bg` at `ratio`.
+pub fn darken_until(c: u32, bg: u32, ratio: f32) -> u32 {
+    shift_until(c, 0x000000, bg, ratio)
+}
+
+/// `c` lightened, as little as needed, to read on `bg` at `ratio`.
+pub fn lighten_until(c: u32, bg: u32, ratio: f32) -> u32 {
+    shift_until(c, 0xFFFFFF, bg, ratio)
+}
+
+fn shift_until(c: u32, towards: u32, bg: u32, ratio: f32) -> u32 {
+    (0..=40).map(|i| mix(c, towards, i as f32 / 40.0)).find(|&v| contrast(v, bg) >= ratio).unwrap_or(towards)
+}
+
+/// The near-black text of the derived looks.
+const INK: u32 = 0x111418;
+
+/// A colour a button can carry text on: `c`, unless neither white nor
+/// near-black reads on it at 4.5:1 (a mid gray), then darkened until white
+/// does (`lighter`: lightened until near-black does, on a dark frame).
+fn button(c: u32, lighter: bool) -> u32 {
+    if contrast(0xFFFFFF, c).max(contrast(INK, c)) >= 4.5 {
+        c
+    } else if lighter {
+        lighten_until(c, INK, 4.5)
+    } else {
+        darken_until(c, 0xFFFFFF, 4.5)
+    }
+}
+
+/// A brand pack's palette for a look, from its four colours. Light by
+/// default: the pack's paper for the canvas, white cards and frame, the
+/// primary for the one main action and the prices; Night: deep surfaces
+/// tinted with the primary, and the main action in whichever brand colour
+/// reads on them; Charcoal (the "saffron" key): Day in a dark frame. Text
+/// on every colour reaches 4.5:1 (on a card 7:1).
+pub fn derived(c: &crate::brand::Colors, look: Look) -> Palette {
+    match look {
+        Look::Night => derived_night(c),
+        Look::Saffron => {
+            let day = derived_day(c);
+            let chrome = mix(0x16181D, c.primary, 0.08);
+            let highlight = button(lighten_until(c.accent, chrome, 3.0), true);
+            Palette {
+                chrome,
+                chrome_2: mix(chrome, 0xFFFFFF, 0.08),
+                on_chrome: 0xFFFFFF,
+                on_chrome_2: mix(0xFFFFFF, chrome, 0.38),
+                highlight,
+                highlight_soft: mix(highlight, chrome, 0.75),
+                text_on_highlight: text_on(highlight, if c.two_tone() { darken_until(c.primary, highlight, 4.5) } else { c.on_primary }, 4.5),
+                ..day
+            }
+        }
+        Look::Day | Look::Auto => derived_day(c),
+    }
+}
+
+fn derived_day(c: &crate::brand::Colors) -> Palette {
+    let paper = c.paper;
+    let text = mix(INK, c.primary, 0.10);
+    let text = darken_until(text, 0xFFFFFF, 12.0);
+    let text_2 = darken_until(mix(text, 0xFFFFFF, 0.32), 0xFFFFFF, 5.5);
+    // The main action: the primary, darkened only if it would vanish on white.
+    let accent = button(if contrast(c.primary, 0xFFFFFF) < 1.3 { darken_until(c.primary, 0xFFFFFF, 1.3) } else { c.primary }, false);
+    let ink = if luminance(c.primary) < 0.08 && contrast(c.primary, 0xFFFFFF) >= 7.0 { c.primary } else { text };
+    let highlight = if c.two_tone() { button(c.accent, false) } else { accent };
+    Palette {
+        dark: false,
+        canvas: paper,
+        sunken: mix(paper, text, 0.045),
+        surface: 0xFFFFFF,
+        raised: 0xFFFFFF,
+        scrim: text << 8 | 0x99,
+        line: mix(paper, text, 0.075),
+        line_strong: mix(paper, text, 0.16),
+        text,
+        text_2,
+        text_3: mix(text, 0xFFFFFF, 0.5),
+        ink,
+        ink_2: mix(ink, 0xFFFFFF, 0.1),
+        text_on_ink: 0xFFFFFF,
+        chrome: mix(paper, 0xFFFFFF, 0.85),
+        chrome_2: mix(paper, text, 0.025),
+        on_chrome: text,
+        on_chrome_2: text_2,
+        accent,
+        accent_pressed: mix(accent, 0x000000, 0.16),
+        accent_soft: mix(accent, 0xFFFFFF, 0.86),
+        accent_text: darken_until(accent, 0xFFFFFF, 4.5),
+        text_on_accent: text_on(accent, c.on_primary, 4.5),
+        highlight,
+        highlight_soft: mix(highlight, 0xFFFFFF, 0.82),
+        text_on_highlight: text_on(highlight, if c.two_tone() { darken_until(c.primary, highlight, 4.5) } else { c.on_primary }, 4.5),
+        success: 0x0E8655,
+        success_soft: 0xDCF2E7,
+        warning: 0xB86E00,
+        warning_soft: 0xFDF0D5,
+        danger: 0xD23B3B,
+        danger_soft: 0xFBE3E1,
+        info: 0x2F6BDB,
+        info_soft: 0xE2EBFC,
+        coin: 0xE0A100,
+        coin_soft: 0xFFF3CC,
+        shadow: text << 8 | 0x14,
+    }
+}
+
+fn derived_night(c: &crate::brand::Colors) -> Palette {
+    let canvas = mix(0x0D0F12, c.primary, 0.08);
+    let surface = mix(canvas, 0xFFFFFF, 0.035);
+    let text = mix(0xF2F4F7, c.primary, 0.04);
+    // The main action: the second colour if it reads on the dark, else the
+    // primary, lightened as much as it takes.
+    let base = if c.two_tone() && contrast(c.accent, surface) >= 4.5 { c.accent } else { c.primary };
+    let accent = button(lighten_until(base, surface, 4.5), true);
+    let on_accent = if c.two_tone() && base == c.accent { darken_until(c.primary, accent, 4.5) } else { mix(accent, 0x000000, 0.85) };
+    let text_on_accent = text_on(accent, on_accent, 4.5);
+    Palette {
+        dark: true,
+        canvas,
+        sunken: mix(canvas, 0x000000, 0.35),
+        surface,
+        raised: mix(canvas, 0xFFFFFF, 0.06),
+        scrim: 0x000000A6,
+        line: mix(canvas, 0xFFFFFF, 0.09),
+        line_strong: mix(canvas, 0xFFFFFF, 0.15),
+        text,
+        text_2: lighten_until(mix(text, canvas, 0.35), surface, 5.0),
+        text_3: mix(text, canvas, 0.55),
+        ink: mix(mix(canvas, c.primary, 0.12), 0xFFFFFF, 0.09),
+        ink_2: mix(mix(canvas, c.primary, 0.12), 0xFFFFFF, 0.15),
+        text_on_ink: 0xFFFFFF,
+        chrome: mix(canvas, 0x000000, 0.35),
+        chrome_2: mix(canvas, 0xFFFFFF, 0.06),
+        on_chrome: 0xFFFFFF,
+        on_chrome_2: mix(0xFFFFFF, canvas, 0.42),
+        accent,
+        accent_pressed: mix(accent, 0x000000, 0.1),
+        accent_soft: mix(accent, surface, 0.78),
+        accent_text: lighten_until(mix(accent, 0xFFFFFF, 0.2), surface, 4.5),
+        text_on_accent,
+        highlight: accent,
+        highlight_soft: mix(accent, surface, 0.78),
+        text_on_highlight: text_on_accent,
+        success: 0x22B47A,
+        success_soft: 0x133628,
+        warning: 0xE5A23A,
+        warning_soft: 0x3A2C14,
+        danger: 0xF26464,
+        danger_soft: 0x3A1A1C,
+        info: 0x6EA2FF,
+        info_soft: 0x17243D,
+        coin: 0xF0B429,
+        coin_soft: 0x3A2E0A,
+        shadow: 0x00000066,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn contrast(a: u32, b: u32) -> f32 {
-        let (x, y) = (luminance(a) + 0.05, luminance(b) + 0.05);
-        x.max(y) / x.min(y)
-    }
-
     #[test]
     fn every_accent_keeps_its_text_readable() {
         for look in [Look::Day, Look::Night, Look::Saffron] {
-            for accent in ACCENTS {
+            for accent in ACCENTS.into_iter().chain(PACK_ACCENTS) {
                 let p = tinted(palette(look), accent);
                 assert!(contrast(p.text_on_accent, p.accent) >= 3.0, "{look:?} {accent:06X}: text on the accent button");
                 assert!(contrast(p.accent_text, p.surface) >= 3.0, "{look:?} {accent:06X}: accent text on a card");
@@ -577,6 +765,67 @@ mod tests {
         // Sultan's gold on its chocolate frame.
         assert!(contrast(SULTAN_DAY.highlight, SULTAN_DAY.chrome) >= 7.0);
         assert!(contrast(SULTAN_NIGHT.highlight, SULTAN_NIGHT.chrome) >= 7.0);
+    }
+
+    /// Brands from the kits, the contract's example, and the hard cases: a
+    /// near-white, a yellow, a black, a mid gray, a pure blue.
+    const BRANDS: [(u32, u32, u32); 11] = [
+        (0xC94C00, 0xC94C00, 0xF4F6F8),
+        (0x00493B, 0xFFCF78, 0xF5F1E8),
+        (0x6B3F1D, 0xD9A441, 0xF7F0E4),
+        (0x8B1E2D, 0xD4A24C, 0xFBF7F2),
+        (0xF8F8F8, 0xF8F8F8, 0xF7F4EF),
+        (0xFFD400, 0x1A1A1A, 0xFFFBEA),
+        (0x000000, 0x000000, 0xF7F4EF),
+        (0x808080, 0x808080, 0xF2F2F2),
+        (0x0000FF, 0xFF00FF, 0xF7F4EF),
+        (0x1BA36D, 0x1BA36D, 0xFFFFFF),
+        (0x777777, 0x777777, 0xFFFFFF),
+    ];
+
+    fn pack_colors((primary, accent, paper): (u32, u32, u32)) -> crate::brand::Colors {
+        crate::brand::Colors { primary, on_primary: readable_on(primary), accent, paper }
+    }
+
+    #[test]
+    fn every_derived_look_reads_well() {
+        for brand in BRANDS {
+            let c = pack_colors(brand);
+            for look in [Look::Day, Look::Night, Look::Saffron] {
+                let p = derived(&c, look);
+                let what = format!("{:06X} {look:?}", brand.0);
+                assert!(contrast(p.text, p.surface) >= 7.0, "{what}: text on a card");
+                assert!(contrast(p.text_2, p.surface) >= 4.5, "{what}: secondary text on a card");
+                assert!(contrast(p.text_on_accent, p.accent) >= 4.5, "{what}: the main button");
+                assert!(contrast(p.accent_text, p.surface) >= 4.5, "{what}: prices and links");
+                assert!(contrast(p.on_chrome, p.chrome) >= 7.0, "{what}: the frame's text");
+                assert!(contrast(p.text_on_highlight, p.highlight) >= 4.5, "{what}: what is chosen on the frame");
+                assert!(contrast(p.text_on_ink, p.ink) >= 7.0, "{what}: strong buttons");
+                assert!(contrast(p.accent, p.surface) >= 1.3, "{what}: a button stands out from its card");
+                assert_eq!(p.dark, look == Look::Night);
+                // The owner's accents keep their text readable on a pack's looks too.
+                for accent in PACK_ACCENTS {
+                    let t = tinted(p, accent);
+                    assert!(contrast(t.text_on_accent, t.accent) >= 3.0, "{what} {accent:06X}");
+                }
+            }
+            // Light by default: the paper and white, the colour only as accents.
+            let day = derived(&c, Look::Day);
+            assert_eq!(day.canvas, c.paper);
+            assert_eq!((day.surface, luminance(day.chrome) > 0.8), (0xFFFFFF, true));
+        }
+    }
+
+    #[test]
+    fn a_kits_colours_give_close_to_its_own_looks() {
+        // tools/kit-to-pack.py: primary = the kit's accent, accent = its
+        // highlight, paper = its canvas.
+        let shehir = derived(&pack_colors((0x00493B, 0xFFCF78, 0xF5F1E8)), Look::Day);
+        assert_eq!((shehir.accent, shehir.highlight, shehir.canvas), (SHEHIR_LIGHT.accent, SHEHIR_LIGHT.highlight, SHEHIR_LIGHT.canvas));
+        let night = derived(&pack_colors((0x00493B, 0xFFCF78, 0xF5F1E8)), Look::Night);
+        assert_eq!(night.accent, SHEHIR_NIGHT.accent, "Şehir's gold leads at night, as in their kit");
+        let sf = derived(&pack_colors((0xC94C00, 0xC94C00, 0xF4F6F8)), Look::Day);
+        assert_eq!((sf.accent, sf.highlight, sf.canvas, sf.chrome > 0xF8F8F8), (DAY.accent, DAY.highlight, DAY.canvas, true));
     }
 
     #[test]

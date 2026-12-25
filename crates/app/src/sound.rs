@@ -1,8 +1,9 @@
 //! Short sounds. `notifier.wav` (built in) is Smart POS's recorded voice
 //! ("your order is ready"); the chime and the kitchen bell are synthesized.
-//! Which sound goes where is the kit's (`brand::READY_VOICE`): Şehir plays the
-//! voice for the customers at the hall board and the bell in the kitchen;
-//! Smart Food plays the voice in the kitchen and the chime at the board.
+//! Which sound goes where is the brand's (`brand::ready_voice`, a pack's
+//! `features.ready_voice`): Şehir plays the voice for the customers at the
+//! hall board and the bell in the kitchen; Smart Food plays the voice in the
+//! kitchen and the chime at the board.
 //! All are played by Windows asynchronously (PlaySoundW): from memory, or,
 //! when Windows refuses that, from a copy in the temp folder. Every refusal is
 //! logged. On other systems (the Linux dev machine) they are silent.
@@ -22,12 +23,12 @@ static BELL: [OnceLock<Vec<u8>>; 3] = [const { OnceLock::new() }; 3];
 
 /// A new order in the kitchen.
 pub fn kitchen(level: usize) {
-    if crate::brand::READY_VOICE { bell(level) } else { voice(level) }
+    if crate::brand::ready_voice() { bell(level) } else { voice(level) }
 }
 
 /// A number turned ready on the hall board.
 pub fn ready(level: usize) {
-    if crate::brand::READY_VOICE { voice(level) } else { chime(level) }
+    if crate::brand::ready_voice() { voice(level) } else { chime(level) }
 }
 
 /// Smart POS's recorded voice (3 s, half a second of silence first, so a

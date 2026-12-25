@@ -90,6 +90,10 @@ pub struct Settings {
     /// Operator phones were set up here at least once (at the first start
     /// the setting is taken over from Smart POS's pairing file).
     pub operator_decided: bool,
+    /// The brand whose defaults this file was given (crates/app/src/brand.rs,
+    /// `adopt`); a file from before brand packs has none.
+    #[serde(default)]
+    pub brand: crate::brand::Record,
 }
 
 /// Who may give discounts on this PC, as Smart POS: managers always,
@@ -281,7 +285,7 @@ pub struct ReceiptDesign {
 impl Default for ReceiptDesign {
     fn default() -> Self {
         ReceiptDesign {
-            title: crate::brand::NAME.into(),
+            title: crate::brand::receipt_title().into(),
             lines: String::new(),
             logo: true,
             // The old till's receipt wording (Smart POS, the cafe's settings).
@@ -302,14 +306,12 @@ impl Default for Settings {
         Settings {
             server: "http://127.0.0.1:8000".into(),
             device_id: random_id(),
-            look: match crate::brand::KIT {
-                crate::brand::Kit::Shehir | crate::brand::Kit::Sultan => "saffron",
-                _ => "day",
-            }
-            .into(),
+            // The brand's look of a fresh install (Şehir Cafe and Sultan Tandir
+            // start in their light look, kept under the "saffron" key).
+            look: crate::brand::look().into(),
             accent: String::new(),
             // The cafe's language (Turkish in Istanbul, Uzbek elsewhere).
-            language: crate::brand::LANGUAGE.into(),
+            language: crate::brand::language().into(),
             pin_length: 4,
             photo_tiles: false,
             columns: 0,
@@ -328,9 +330,9 @@ impl Default for Settings {
             receipt: ReceiptDesign::default(),
             operator: false,
             keyboard: true,
-            keyboard_layout: crate::brand::KEYBOARD_LAYOUT,
+            keyboard_layout: crate::brand::keyboard_layout(),
             // This cafe's update channel (a manifest on its cloud server).
-            update_url: crate::brand::UPDATE_URL.into(),
+            update_url: crate::brand::update_url().into(),
             order_labels: Vec::new(),
             renderer: "auto".into(),
             telegram: TelegramSettings::default(),
@@ -344,6 +346,7 @@ impl Default for Settings {
             windowed: false,
             tile_style: "card".into(),
             operator_decided: false,
+            brand: crate::brand::record(),
         }
     }
 }
@@ -404,7 +407,9 @@ impl Settings {
             s.receipt.thanks = crate::brand::receipt_thanks().into();
             s.receipt.footer = crate::brand::receipt_footer().into();
         }
-        crate::brand::clean_foreign(&mut s);
+        // Another cafe's leftovers go; a new brand's defaults replace the old
+        // brand's where nobody changed them.
+        crate::brand::adopt(&mut s);
         if let Ok(server) = std::env::var("ALPHA_POS_SERVER") {
             s.server = server;
         }
@@ -518,8 +523,8 @@ mod tests {
     #[test]
     fn a_fresh_install_speaks_the_cafes_language_and_old_settings_keep_theirs() {
         let fresh = Settings::default();
-        assert_eq!(fresh.language, crate::brand::LANGUAGE);
-        assert_eq!(fresh.keyboard_layout, crate::brand::KEYBOARD_LAYOUT);
+        assert_eq!(fresh.language, crate::brand::language());
+        assert_eq!(fresh.keyboard_layout, crate::brand::keyboard_layout());
         if crate::brand::KIT == crate::brand::Kit::Sultan {
             assert_eq!((fresh.language.as_str(), fresh.keyboard_layout), ("tr", 4), "Türkçe and the Turkish Q keyboard");
         } else {

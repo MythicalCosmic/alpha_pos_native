@@ -51,7 +51,7 @@ impl App {
     // --- the sheet ------------------------------------------------------------
 
     fn open_member_sheet(&self) {
-        if !crate::brand::LOYALTY {
+        if !crate::brand::smart_coin() {
             return;
         }
         if self.s.borrow().member.is_some() {
@@ -404,7 +404,7 @@ impl App {
     }
 
     fn on_scan(self: &Rc<Self>, raw: &str) {
-        if !crate::brand::LOYALTY {
+        if !crate::brand::smart_coin() {
             // No Smart Coin here: a scanned code is nothing this till knows.
             let text = raw.trim();
             if !text.is_empty() {
@@ -425,7 +425,7 @@ impl App {
     }
 
     pub(super) fn find_member(self: &Rc<Self>, value: String, is_code: bool) {
-        if self.s.borrow().user.is_none() || !crate::brand::LOYALTY {
+        if self.s.borrow().user.is_none() || !crate::brand::smart_coin() {
             return;
         }
         if self.s.borrow().coins_off {
@@ -490,7 +490,7 @@ impl App {
     }
 
     fn coins_unavailable(&self) {
-        if !crate::brand::LOYALTY {
+        if !crate::brand::smart_coin() {
             return;
         }
         self.toast(
@@ -535,7 +535,7 @@ impl App {
 
     /// `name`: what the ticket shows until the till answers (a bought gift's name).
     fn add_gift_named(self: &Rc<Self>, code: String, name: Option<String>) {
-        if self.s.borrow().user.is_none() || !crate::brand::LOYALTY {
+        if self.s.borrow().user.is_none() || !crate::brand::smart_coin() {
             return;
         }
         let bought = name.is_some();
